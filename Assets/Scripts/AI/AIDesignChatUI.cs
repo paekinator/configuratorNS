@@ -8,7 +8,21 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>A runtime feature of the shipped player, using bounded design data from the application service.</summary>
+/// <summary>
+/// A runtime feature of the shipped player, using bounded design data from the application service.
+///
+/// THE PANEL IS A CONVERSATION. Each turn is its own bubble — yours on the
+/// right, the designer's on the left, the app's own notes outlined — and the
+/// composer at the bottom works the way a message box does everywhere else:
+/// it has the keyboard as soon as the panel opens, Enter sends, Shift+Enter
+/// starts a new line, and it keeps the keyboard after sending so the next
+/// refinement can be typed straight away. While a design is being prepared
+/// three dots move in the conversation, so a long request never looks like a
+/// frozen app.
+///
+/// The service calls, the generator hand-off and what is saved between
+/// launches are unchanged; only how a turn is shown and typed is.
+/// </summary>
 public sealed class AIDesignChatUI : MonoBehaviour
 {
     static AIDesignChatUI _instance;
@@ -17,24 +31,45 @@ public sealed class AIDesignChatUI : MonoBehaviour
         _instance.CaptureCode() == _instance._lastCode ? _instance._design : null;
     public static DesignSpec CurrentDesignForCode(string code) => _instance != null &&
         !string.IsNullOrEmpty(code) && code == _instance._lastCode ? _instance._design : null;
+
+    // Geometry, in canvas units. The panel keeps the footprint it has always
+    // had: CadCameraController frames the build beside it by its rectangle.
+    const float PanelWidth = 430f;
+    const float Margin = 20f;
+    const float Inner = PanelWidth - 2f * Margin;        // 390
+    const float HeaderHeight = 78f;
+    const float ComposerBottom = 70f;                    // above the hint line and the action row
+    const float ComposerBar = 46f;                       // the composer's own button row
+    const float ComposerMinText = 44f;                   // two lines
+    const float ComposerMaxText = 132f;                  // six, then it scrolls
+    const float ReferenceRow = 60f;
+    const float BubbleMaxText = 292f;
+    const int MaxBubbles = 60;
+
     Canvas _canvas;
-    TMP_FontAsset _font;
+    TMP_FontAsset _font, _bodyFont, _turnFont;
     Sprite _cardSprite;
     float _cardPpu = 1f;
-    RectTransform _panel;
-    TextMeshProUGUI _transcript, _status, _imageCaption;
+    RectTransform _panel, _content, _composer, _welcome, _working;
+    TextMeshProUGUI _status, _imageCaption, _hint, _title;
     TMP_InputField _prompt;
     ScrollRect _scroll;
     RawImage _image;
     GameObject _imageRow;
-    Button _send, _attach, _share, _reference;
+    Image _divider;
+    UIShape _statusDot;
+    UIWorkingDots _dots;
+    Button _send, _attach, _share, _reference, _launcher;
     Texture2D _preview;
     string _imageBase64, _conversation, _transcriptText = "", _lastCode;
     DesignSpec _design;
     BuildController _build;
     AIDesignGenerator _generator;
+    Coroutine _scrolling;
     bool _busy, _clearImage, _hasReference;
+    readonly List<Bubble> _bubbles = new List<Bubble>();
     [Serializable] sealed class SavedChat { public string conversation, transcript, lastCode; public DesignSpec design; public bool hasReference, clearImage; }
+    sealed class Bubble { public string who; public RectTransform row; public Image fill; public UIShape outline; public TextMeshProUGUI text; }
     Color Ink => UIThemeController.InkColor;
     Color Muted => UIThemeController.MutedColor;
     Color Card => UIThemeController.CardColor;
@@ -57,6 +92,8 @@ public sealed class AIDesignChatUI : MonoBehaviour
         if (_canvas == null || _build == null) yield break;
         var sampleText = _canvas.GetComponentInChildren<TextMeshProUGUI>(true);
         _font = sampleText != null ? sampleText.font : TMP_Settings.defaultFontAsset;
+        _bodyFont = UIType.Regular(_canvas, _font);
+        _turnFont = UIType.Medium(_canvas, _bodyFont);
         var style = UIChrome.FindPanel(_canvas.transform, "PartsPanel")?.GetComponent<Image>();
         if (style != null) { _cardSprite = style.sprite; _cardPpu = style.pixelsPerUnitMultiplier; }
         _generator = gameObject.AddComponent<AIDesignGenerator>();
@@ -73,15 +110,67 @@ public sealed class AIDesignChatUI : MonoBehaviour
     void Update()
     {
         if (!IsOpen) return;
-        if (Input.GetKeyDown(KeyCode.Escape) && !_busy) _panel.gameObject.SetActive(false);
-        if (_prompt != null && _prompt.isFocused && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) && Input.GetKeyDown(KeyCode.Return)) Send();
+        if (Input.GetKeyDown(KeyCode.Escape) && !_busy) Close();
+        if (_send != null && !_busy) _send.interactable = CanSend;
+        if (_statusDot != null) _statusDot.color = _busy ? new Color32(234, 143, 62, 255) : new Color32(66, 126, 220, 255);
     }
+    bool CanSend => _generator != null && (_hasReference || (_prompt != null && !string.IsNullOrWhiteSpace(_prompt.text)));
+
     public static void Open()
     {
         if (_instance?._panel == null) return;
-        _instance._panel.gameObject.SetActive(true);
+        UIAppear.Show(_instance._panel.gameObject);
+        // Over whatever else is open, as before. The baked modals bring
+        // themselves to the front when they are asked a question.
         _instance._panel.SetAsLastSibling();
+        _instance.FocusPrompt();
         _instance.StartCoroutine(_instance.CheckService());
+    }
+    /// <summary>The launcher is a toggle: the button that opens the panel also puts it away.</summary>
+    static void Toggle()
+    {
+        if (_instance?._panel == null) return;
+        var appear = _instance._panel.GetComponent<UIAppear>();
+        bool showing = IsOpen && (appear == null || !appear.Leaving);
+        if (showing && !_instance._busy) _instance.Close();
+        else Open();
+    }
+    void Close()
+    {
+        if (_panel == null) return;
+        // Give the keyboard back to the scene: its shortcuts stand down
+        // while a text field has focus.
+        if (_prompt != null && EventSystem.current != null &&
+            EventSystem.current.currentSelectedGameObject == _prompt.gameObject)
+            EventSystem.current.SetSelectedGameObject(null);
+        UIAppear.Hide(_panel.gameObject);
+    }
+    /// <summary>Put the caret in the composer, so the panel can be typed into without a click.</summary>
+    void FocusPrompt()
+    {
+        if (_prompt == null || !_prompt.interactable) return;
+        _prompt.Select();
+        _prompt.ActivateInputField();
+    }
+    /// <summary>
+    /// The baked modals (Add, and the confirmation) are baked as the last
+    /// children of the canvas, and the wiring check holds the scene to it:
+    /// a modal with something after it draws beneath that thing. This panel
+    /// and its launcher are built at runtime, after them, so they START
+    /// slotted in just below rather than appended.
+    /// </summary>
+    static void PlaceBelowModals(Transform t)
+    {
+        Transform root = t != null ? t.parent : null;
+        if (root == null) return;
+        int index = root.childCount;
+        foreach (string modal in new[] { "AddBlockDialog", "ConfirmDialog" })
+        {
+            Transform m = root.Find(modal);
+            if (m != null) index = Mathf.Min(index, m.GetSiblingIndex());
+        }
+        if (t.GetSiblingIndex() < index) index--;
+        t.SetSiblingIndex(Mathf.Max(0, index));
     }
     /// <summary>True when the start screen may hand a typed line to the designer.</summary>
     public static bool CanAcceptPrompt => _instance != null && _instance._panel != null &&
@@ -100,67 +189,210 @@ public sealed class AIDesignChatUI : MonoBehaviour
         _instance.Send();
         return true;
     }
+
+    // ------------------------------------------------------------------
+    // Build
+    // ------------------------------------------------------------------
+
     void BuildUI()
     {
-        var launcher = Button(_canvas.transform, "Btn_AIDesign", "AI design", 128, 38, Open, true);
-        Place((RectTransform)launcher.transform, 96, 25, 128, 38);
+        _launcher = Button(_canvas.transform, "Btn_AIDesign", "AI design", 128, 38, Toggle, true);
+        Place((RectTransform)_launcher.transform, 96, 25, 128, 38);
+        PlaceBelowModals(_launcher.transform);
+
         _panel = Rect("AIDesignPanel", _canvas.transform);
-        var bg = _panel.gameObject.AddComponent<Image>(); StyleImage(bg); bg.color = Card;
+        var bg = _panel.gameObject.AddComponent<Image>(); StyleImage(bg, 18f); bg.color = Card;
         float height = Mathf.Clamp(((RectTransform)_canvas.transform).rect.height - 350, 440, 730);
-        Place(_panel, 96, 80, 430, height);
-        Label(_panel, "Title", "Design with AI", 22, 20, 18, 310, 30, true);
-        var close = Button(_panel, "Close", "Close", 65, 30, () => _panel.gameObject.SetActive(false));
-        Place((RectTransform)close.transform, 345, 18, 65, 30);
-        _status = Label(_panel, "Status", "Prompt, image, or both", 12, 20, 52, 260, 22);
+        Place(_panel, 96, 80, PanelWidth, height);
+        UiPolish.SoftShadow(_panel);
+        UIAppear.Attach(_panel.gameObject);
+        PlaceBelowModals(_panel);
+
+        // --- Header: what this is, how it is doing, and the two ways out ---
+        _title = Label(_panel, "Title", "Design with AI", 20, Margin, 15, 240, 28, true);
+        var close = Button(_panel, "Close", "×", 30, 30, Close);
+        Place((RectTransform)close.transform, PanelWidth - 16 - 30, 14, 30, 30);
+        close.GetComponentInChildren<TextMeshProUGUI>().fontSize = 17;
+        var reset = Button(_panel, "NewChat", "New chat", 86, 30, NewChat);
+        Place((RectTransform)reset.transform, PanelWidth - 16 - 30 - 8 - 86, 14, 86, 30);
+        _statusDot = UIShape.Create(_panel, "StatusDot", 4f, 0f, new Color32(66, 126, 220, 255));
+        Place(_statusDot.rectTransform, Margin, 51, 8, 8);
+        _status = Label(_panel, "Status", "Prompt, image, or both", 12, Margin + 15, 45, Inner - 15, 20, false, true);
         _status.textWrappingMode = TextWrappingModes.NoWrap; _status.overflowMode = TextOverflowModes.Ellipsis;
-        var sample = Button(_panel, "SampleBedroom", "Sample bedroom", 125, 26, LoadSample);
-        Place((RectTransform)sample.transform, 285, 50, 125, 26);
+        _status.alignment = TextAlignmentOptions.MidlineLeft;
+        _divider = Rect("HeaderRule", _panel).gameObject.AddComponent<Image>();
+        _divider.raycastTarget = false;
+        Place(_divider.rectTransform, Margin, HeaderHeight - 4, Inner, 1);
 
-        _imageRow = Rect("ReferenceImage", _panel).gameObject;
-        Place((RectTransform)_imageRow.transform, 20, 81, 390, 116);
-        _image = Rect("Preview", _imageRow.transform).gameObject.AddComponent<RawImage>();
-        Place(_image.rectTransform, 0, 0, 145, 108);
-        _image.raycastTarget = false;
-        _imageCaption = Label(_imageRow.transform, "Caption", "Reference attached", 12, 160, 8, 210, 46);
-        var remove = Button(_imageRow.transform, "Remove", "Remove image", 126, 30, ClearImage);
-        Place((RectTransform)remove.transform, 160, 66, 126, 30);
-        _imageRow.SetActive(false);
-
+        // --- Conversation ---
         var scrollRoot = Rect("Conversation", _panel);
         scrollRoot.anchorMin = new Vector2(0, 0); scrollRoot.anchorMax = new Vector2(1, 1);
-        scrollRoot.offsetMin = new Vector2(20, 210); scrollRoot.offsetMax = new Vector2(-20, -84);
         _scroll = scrollRoot.gameObject.AddComponent<ScrollRect>();
         _scroll.horizontal = false; _scroll.movementType = ScrollRect.MovementType.Clamped;
+        _scroll.scrollSensitivity = 32;
         var viewport = Rect("Viewport", scrollRoot);
         Stretch(viewport); viewport.gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.001f);
         viewport.gameObject.AddComponent<RectMask2D>();
-        var content = Rect("Content", viewport);
-        content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(0.5f, 1);
-        content.sizeDelta = Vector2.zero;
-        _transcript = content.gameObject.AddComponent<TextMeshProUGUI>();
-        _transcript.font = _font; _transcript.fontSize = 15; _transcript.color = Ink;
-        _transcript.richText = false; _transcript.textWrappingMode = TextWrappingModes.Normal;
-        _transcript.raycastTarget = false; _transcript.margin = new Vector4(0, 4, 10, 10);
-        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        _scroll.viewport = viewport; _scroll.content = content;
+        _content = Rect("Content", viewport);
+        _content.anchorMin = new Vector2(0, 1); _content.anchorMax = new Vector2(1, 1); _content.pivot = new Vector2(0.5f, 1);
+        _content.sizeDelta = Vector2.zero;
+        var column = _content.gameObject.AddComponent<VerticalLayoutGroup>();
+        column.padding = new RectOffset(0, 0, 8, 12); column.spacing = 8;
+        column.childControlWidth = true; column.childForceExpandWidth = true;
+        column.childControlHeight = true; column.childForceExpandHeight = false;
+        _content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        _scroll.viewport = viewport; _scroll.content = _content;
+        BuildWelcome();
+        BuildWorkingRow();
 
-        _prompt = MakeInput(_panel, "Prompt", "Describe a design, or attach a reference image…");
-        Bottom((RectTransform)_prompt.transform, 20, 100, 390, 96);
-        _attach = Button(_panel, "AttachImage", "Attach image", 124, 36, AttachImage);
-        Bottom((RectTransform)_attach.transform, 20, 54, 124, 36);
-        _send = Button(_panel, "Send", "Generate", 126, 36, Send, true);
-        Bottom((RectTransform)_send.transform, 284, 54, 126, 36);
-        var reset = Button(_panel, "NewChat", "New chat", 118, 36, NewChat);
-        Bottom((RectTransform)reset.transform, 154, 54, 118, 36);
-        _share = Button(_panel, "Share", "Share design", 126, 30, Share);
-        Bottom((RectTransform)_share.transform, 20, 12, 126, 30);
-        _reference = Button(_panel, "SaveReference", "Save as reference", 170, 30, () => StartCoroutine(SaveReference()));
-        Bottom((RectTransform)_reference.transform, 156, 12, 170, 30);
-        var undo = Button(_panel, "Undo", "Undo", 74, 30, () => { var h = FindFirstObjectByType<BuildHistory>(); if (h != null) h.Undo(); });
-        Bottom((RectTransform)undo.transform, 336, 12, 74, 30);
+        // --- Reference image, as a chip above the composer ---
+        _imageRow = Rect("ReferenceImage", _panel).gameObject;
+        var chip = _imageRow.AddComponent<Image>(); StyleImage(chip, 12f); chip.color = Surface; chip.raycastTarget = false;
+        _image = Rect("Preview", _imageRow.transform).gameObject.AddComponent<RawImage>();
+        Place(_image.rectTransform, 6, 6, 60, 40);
+        _image.raycastTarget = false;
+        _imageCaption = Label(_imageRow.transform, "Caption", "Reference attached", 12, 76, 8, Inner - 76 - 40, 36, false, true);
+        _imageCaption.overflowMode = TextOverflowModes.Ellipsis;
+        var remove = Button(_imageRow.transform, "Remove", "×", 28, 28, ClearImage);
+        Place((RectTransform)remove.transform, Inner - 28 - 10, 12, 28, 28);
+        remove.GetComponentInChildren<TextMeshProUGUI>().fontSize = 16;
+        _imageRow.SetActive(false);
+
+        // --- Composer: ONE box that is the text field, with its two buttons
+        // inside it. Clicking anywhere in the box puts the caret in the text,
+        // and the focus ring goes round the whole box. ---
+        _prompt = MakeComposer(_panel, "Prompt", "Describe a design, or attach a reference image…");
+        _composer = (RectTransform)_prompt.transform;
+        _prompt.onSubmit.AddListener(_ => Send());
+        _prompt.onValueChanged.AddListener(_ => LayoutComposer());
+        _attach = Button(_composer, "AttachImage", "Attach image", 108, 32, AttachImage);
+        Bottom((RectTransform)_attach.transform, 8, 8, 108, 32);
+        _send = Button(_composer, "Send", "Generate", 104, 32, Send, true);
+        Bottom((RectTransform)_send.transform, Inner - 104 - 8, 8, 104, 32);
+
+        _hint = Label(_panel, "Hint", "Enter to send · Shift+Enter for a new line", 11, 0, 0, Inner, 16, false, true);
+        Bottom(_hint.rectTransform, Margin + 2, 48, Inner - 4, 16);
+        _hint.textWrappingMode = TextWrappingModes.NoWrap; _hint.alignment = TextAlignmentOptions.MidlineLeft;
+
+        // --- What can be done with the design on screen ---
+        _share = Button(_panel, "Share", "Share design", 106, 28, Share);
+        Bottom((RectTransform)_share.transform, Margin, 14, 106, 28);
+        _reference = Button(_panel, "SaveReference", "Save as reference", 138, 28, () => StartCoroutine(SaveReference()));
+        Bottom((RectTransform)_reference.transform, Margin + 106 + 6, 14, 138, 28);
+        var undo = Button(_panel, "Undo", "Undo", 62, 28, () => { var h = FindFirstObjectByType<BuildHistory>(); if (h != null) h.Undo(); });
+        Bottom((RectTransform)undo.transform, Margin + 106 + 6 + 138 + 6, 14, 62, 28);
+
         _panel.gameObject.SetActive(false);
+        LayoutComposer();
         Restyle();
     }
+    /// <summary>
+    /// What an empty conversation shows instead of nothing: what this does,
+    /// and two things to click — a prompt to start from, and the sample that
+    /// costs no credit.
+    /// </summary>
+    void BuildWelcome()
+    {
+        _welcome = Rect("Welcome", _content);
+        float y = 6;
+        Label(_welcome, "Heading", "What would you like to build?", 16, 0, y, Inner, 24, true);
+        y += 30;
+        y += Paragraph(_welcome, "Intro",
+            "Describe a piece of furniture or a room arrangement. Attach a bedroom photo to guide its proportions, layout and colours.",
+            13.5f, y, Muted) + 16;
+        var tryLabel = Label(_welcome, "Try", "TRY", 10.5f, 0, y, Inner, 14, true);
+        tryLabel.characterSpacing = 6; tryLabel.color = Muted;
+        y += 20;
+        const string example = "A low bed with a tall sage headboard and two cream bedside tables.";
+        y += Suggestion("Example", example, y, () => { _prompt.text = example; FocusPrompt(); _prompt.MoveTextEnd(false); }) + 8;
+        y += Suggestion("SampleBedroom", "Load the sample bedroom · uses no AI credit", y, LoadSample) + 16;
+        y += Paragraph(_welcome, "Then",
+            "Then refine it here: ‘Make the headboard lower’ or ‘Change the panels to blue.’ Generated designs use the available modular parts. You can edit every part and undo each generation.",
+            12.5f, y, Muted) + 4;
+        _welcome.gameObject.AddComponent<LayoutElement>().preferredHeight = y;
+    }
+    float Paragraph(RectTransform parent, string name, string value, float size, float y, Color color)
+    {
+        var text = Label(parent, name, value, size, 0, y, Inner, 20, false, true);
+        text.color = color;
+        float height = Mathf.Ceil(text.GetPreferredValues(value, Inner, 0).y);
+        Place(text.rectTransform, 0, y, Inner, height);
+        return height;
+    }
+    /// <summary>A clickable line in the welcome state; returns its height.</summary>
+    float Suggestion(string name, string label, float y, UnityEngine.Events.UnityAction action)
+    {
+        const float padX = 14, padY = 10;
+        var rt = Rect(name, _welcome);
+        var image = rt.gameObject.AddComponent<Image>(); StyleImage(image, 12f); image.color = Surface;
+        var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
+        UiPolish.HoverTint(button);
+        var text = Label(rt, "Label", label, 13.5f, padX, padY, Inner - 2 * padX, 20, false, true);
+        float height = Mathf.Ceil(text.GetPreferredValues(label, Inner - 2 * padX, 0).y);
+        Place(text.rectTransform, padX, padY, Inner - 2 * padX, height);
+        Place(rt, 0, y, Inner, height + 2 * padY);
+        return height + 2 * padY;
+    }
+    void BuildWorkingRow()
+    {
+        _working = Rect("Working", _content);
+        _working.gameObject.AddComponent<LayoutElement>().preferredHeight = 32;
+        var bubble = Rect("Bubble", _working);
+        var image = bubble.gameObject.AddComponent<Image>(); StyleImage(image, 14f); image.color = Surface; image.raycastTarget = false;
+        Place(bubble, 0, 0, 62, 32);
+        _dots = UIWorkingDots.Create(bubble, Ink, 7f);
+        var dots = (RectTransform)_dots.transform;
+        dots.anchorMin = dots.anchorMax = new Vector2(0, 0.5f);
+        dots.anchoredPosition = new Vector2(15, -1);
+        _working.gameObject.SetActive(false);
+    }
+
+    // ------------------------------------------------------------------
+    // Layout that changes: the composer grows with what is typed
+    // ------------------------------------------------------------------
+
+    void LayoutComposer()
+    {
+        if (_composer == null || _prompt == null || _prompt.textComponent == null) return;
+        // Measure with a closing character, so a trailing new line already
+        // has its row before anything is typed on it.
+        float textWidth = Inner - 28;
+        float needed = _prompt.textComponent.GetPreferredValues(_prompt.text + "|", textWidth, 0).y;
+        float textHeight = Mathf.Clamp(Mathf.Ceil(needed), ComposerMinText, ComposerMaxText);
+        float composerHeight = textHeight + ComposerBar + 12;
+        Bottom(_composer, Margin, ComposerBottom, Inner, composerHeight);
+
+        float top = ComposerBottom + composerHeight + 8;
+        bool reference = _imageRow != null && _imageRow.activeSelf;
+        if (_imageRow != null) Bottom((RectTransform)_imageRow.transform, Margin, top, Inner, ReferenceRow - 8);
+        if (reference) top += ReferenceRow;
+
+        var scroll = (RectTransform)_scroll.transform;
+        scroll.offsetMin = new Vector2(Margin, top);
+        scroll.offsetMax = new Vector2(-Margin, -HeaderHeight);
+    }
+    void ScrollToEnd()
+    {
+        if (_scrolling != null) StopCoroutine(_scrolling);
+        if (isActiveAndEnabled) _scrolling = StartCoroutine(ScrollRoutine());
+    }
+    IEnumerator ScrollRoutine()
+    {
+        yield return null;   // the new row is laid out on this frame's canvas update
+        float from = _scroll.verticalNormalizedPosition;
+        for (float t = 0; t < 1f; t += UIMotion.DeltaTime / 0.24f)
+        {
+            _scroll.verticalNormalizedPosition = Mathf.Lerp(from, 0f, UIMotion.EaseOut(t));
+            yield return null;
+        }
+        _scroll.verticalNormalizedPosition = 0f;
+        _scrolling = null;
+    }
+
+    // ------------------------------------------------------------------
+    // Service, reference image, turns
+    // ------------------------------------------------------------------
+
     IEnumerator CheckService()
     {
         if (_busy) yield break;
@@ -177,18 +409,19 @@ public sealed class AIDesignChatUI : MonoBehaviour
         try { path = AIImageInput.Pick(); }
         catch (Exception)
         { Append("APP", "Windows could not open the image picker. Close any open file dialog and try again."); return; }
-        if (string.IsNullOrEmpty(path)) return;
+        if (string.IsNullOrEmpty(path)) { FocusPrompt(); return; }
         if (!AIImageInput.Load(path, out var preview, out var encoded, out var error))
         { Append("APP", error); return; }
         if (_preview != null) Destroy(_preview);
         _preview = preview; _imageBase64 = encoded; _image.texture = preview; _clearImage = false; _hasReference = true;
         _image.enabled = true;
         float ratio = (float)preview.width / preview.height;
-        float width = Mathf.Min(145, 108 * ratio);
-        Place(_image.rectTransform, (145 - width) / 2, 0, width, width / ratio);
+        float width = Mathf.Min(60, 40 * ratio);
+        Place(_image.rectTransform, 6 + (60 - width) / 2, 6 + (40 - width / ratio) / 2, width, width / ratio);
         _imageCaption.text = Path.GetFileName(path) + "\nUsed when you generate.";
-        _imageRow.SetActive(true); LayoutTranscript();
+        _imageRow.SetActive(true); LayoutComposer();
         _status.text = "Reference ready · add a prompt or press Generate";
+        FocusPrompt();
     }
     void ClearImage()
     {
@@ -196,23 +429,23 @@ public sealed class AIDesignChatUI : MonoBehaviour
         if (_preview != null) Destroy(_preview);
         _preview = null; _imageBase64 = null; _image.texture = null;
         _clearImage = true; _hasReference = false;
-        _imageRow.SetActive(false); LayoutTranscript();
+        _imageRow.SetActive(false); LayoutComposer();
         SaveChat();
-    }
-    void LayoutTranscript()
-    {
-        var rt = (RectTransform)_scroll.transform;
-        rt.offsetMax = new Vector2(-20, _imageRow.activeSelf ? -207 : -84);
     }
     void NewChat()
     {
         if (_busy) return;
         _conversation = null; _transcriptText = ""; _design = null; _lastCode = null;
         ClearImage(); ShowWelcome(); SaveChat();
+        if (IsOpen) FocusPrompt();
     }
+    /// <summary>An empty conversation: every bubble goes and the welcome returns.</summary>
     void ShowWelcome()
     {
-        _transcript.text = "Describe a piece of furniture or a room arrangement. Attach a bedroom photo to guide its proportions, layout and colours.\n\nTry: ‘A low bed with a tall sage headboard and two cream bedside tables.’\n\nThen refine it here: ‘Make the headboard lower’ or ‘Change the panels to blue.’\n\nGenerated designs use the available modular parts. You can edit every part and undo each generation.";
+        foreach (Bubble bubble in _bubbles) if (bubble.row != null) Destroy(bubble.row.gameObject);
+        _bubbles.Clear();
+        if (_welcome != null) _welcome.gameObject.SetActive(true);
+        if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
     }
     void LoadSample()
     {
@@ -240,7 +473,9 @@ public sealed class AIDesignChatUI : MonoBehaviour
         if (message.Length > 4000) { Append("APP", "Please shorten the prompt to 4,000 characters."); return; }
         if (message.Length == 0) message = "Create a modular design closely inspired by this image. Match its visible furniture layout, proportions and colours.";
         _prompt.text = "";
-        EventSystem.current?.SetSelectedGameObject(null);
+        // The composer keeps the keyboard: the next refinement is typed
+        // without a click. Clicking the scene still takes it back.
+        FocusPrompt();
         Append("YOU", message);
         StartCoroutine(SendRoutine(message));
     }
@@ -356,17 +591,76 @@ public sealed class AIDesignChatUI : MonoBehaviour
     void SetBusy(bool value, string text)
     {
         _busy = value; _status.text = text;
-        _send.interactable = _attach.interactable = _share.interactable = _reference.interactable = !value;
+        _send.interactable = !value && CanSend;
+        _attach.interactable = _share.interactable = _reference.interactable = !value;
         _send.GetComponentInChildren<TextMeshProUGUI>().text = value ? "Working…" : "Generate";
+        if (_working != null)
+        {
+            _working.gameObject.SetActive(value);
+            _working.SetAsLastSibling();
+            if (value) ScrollToEnd();
+        }
     }
     void Append(string who, string text)
     {
         if (string.IsNullOrEmpty(text)) return;
         _transcriptText += (_transcriptText.Length > 0 ? "\n\n" : "") + who + "\n" + text;
         if (_transcriptText.Length > 40000) _transcriptText = _transcriptText.Substring(_transcriptText.Length - 40000);
-        _transcript.text = _transcriptText;
-        Canvas.ForceUpdateCanvases(); _scroll.verticalNormalizedPosition = 0;
+        AddBubble(who, text);
         SaveChat();
+    }
+    /// <summary>
+    /// One turn, as its own bubble. Yours sit on the right in the accent
+    /// colour; the designer's on the left; the app's own notes (a sample
+    /// loaded, a request that failed) are outlined rather than filled, so a
+    /// status is never mistaken for something the designer said.
+    /// </summary>
+    void AddBubble(string who, string text)
+    {
+        if (_content == null) return;
+        if (_welcome != null) _welcome.gameObject.SetActive(false);
+        const float padX = 13, padY = 9;
+        bool mine = who == "YOU", note = who == "APP";
+
+        var row = Rect("Turn_" + who, _content);
+        var bubbleRt = Rect("Bubble", row);
+        var fill = bubbleRt.gameObject.AddComponent<Image>(); StyleImage(fill, 14f); fill.raycastTarget = false;
+        var label = Label(bubbleRt, "Text", text, note ? 13.5f : 14.5f, padX, padY, BubbleMaxText, 20, false, true);
+        // What was said is the content of this panel: a step heavier than the
+        // captions round it, so it reads at a glance on the grey.
+        if (_turnFont != null) label.font = _turnFont;
+        Vector2 size = label.GetPreferredValues(text, BubbleMaxText, 0);
+        float width = Mathf.Min(BubbleMaxText, Mathf.Ceil(size.x) + 1), height = Mathf.Ceil(size.y);
+        Place(label.rectTransform, padX, padY, width, height);
+
+        float corner = mine ? 1 : 0;
+        bubbleRt.anchorMin = bubbleRt.anchorMax = bubbleRt.pivot = new Vector2(corner, 1);
+        bubbleRt.anchoredPosition = Vector2.zero;
+        bubbleRt.sizeDelta = new Vector2(width + 2 * padX, height + 2 * padY);
+        row.gameObject.AddComponent<LayoutElement>().preferredHeight = bubbleRt.sizeDelta.y;
+
+        var bubble = new Bubble { who = who, row = row, fill = fill, text = label };
+        if (note) bubble.outline = UIShape.Create(bubbleRt, "Outline", 14f, 1f, Color.clear);
+        Paint(bubble);
+        _bubbles.Add(bubble);
+        while (_bubbles.Count > MaxBubbles)
+        {
+            if (_bubbles[0].row != null) Destroy(_bubbles[0].row.gameObject);
+            _bubbles.RemoveAt(0);
+        }
+
+        // It grows out of the side it belongs to — once, when it is said, not
+        // again each time the panel is opened.
+        UIAppear.Attach(bubbleRt.gameObject, 0.9f, 0.2f).once = true;
+        if (_working != null) _working.SetAsLastSibling();
+        ScrollToEnd();
+    }
+    void Paint(Bubble bubble)
+    {
+        bool mine = bubble.who == "YOU", note = bubble.who == "APP";
+        bubble.fill.color = mine ? Accent : note ? Card : Surface;
+        bubble.text.color = mine ? Color.white : Ink;
+        if (bubble.outline != null) bubble.outline.color = new Color(Ink.r, Ink.g, Ink.b, 0.16f);
     }
     string ChatPath => Path.Combine(Application.persistentDataPath, "AIDesignChat.json");
     void SaveChat()
@@ -393,28 +687,50 @@ public sealed class AIDesignChatUI : MonoBehaviour
         _conversation = null; _transcriptText = ""; _hasReference = false; _clearImage = false;
         ShowWelcome();
     }
+
+    // ------------------------------------------------------------------
+    // Style
+    // ------------------------------------------------------------------
+
     void Restyle()
     {
         if (_panel == null) return;
         _panel.GetComponent<Image>().color = Card;
-        foreach (var text in _panel.GetComponentsInChildren<TextMeshProUGUI>(true)) text.color = Ink;
+        _title.color = Ink;
         _status.color = Muted;
-        _prompt.GetComponent<Image>().color = Surface;
+        _hint.color = Muted;
+        _imageCaption.color = Ink;
+        _divider.color = new Color(Ink.r, Ink.g, Ink.b, 0.10f);
+        _composer.GetComponent<Image>().color = Surface;
+        _imageRow.GetComponent<Image>().color = Surface;
+        _prompt.textComponent.color = Ink;
         if (_prompt.placeholder is TMP_Text hint) hint.color = Muted;
         _prompt.caretColor = Ink;
         _prompt.selectionColor = new Color(Accent.r, Accent.g, Accent.b, .25f);
+        if (_dots != null) _dots.SetColor(Ink);
         foreach (var button in _panel.GetComponentsInChildren<Button>(true))
         {
-            bool primary = button == _send;
-            button.GetComponent<Image>().color = primary ? Accent : Surface;
+            // The composer is grey, so its quiet button is the card colour;
+            // everywhere else a quiet button is the grey.
+            bool primary = button == _send, inComposer = button.transform.parent == _composer;
+            button.GetComponent<Image>().color = primary ? Accent : inComposer ? Card : Surface;
             button.GetComponentInChildren<TextMeshProUGUI>().color = primary ? Color.white : Ink;
         }
+        foreach (Bubble bubble in _bubbles) if (bubble.row != null) Paint(bubble);
+        var launcherLabel = _launcher != null ? _launcher.GetComponentInChildren<TextMeshProUGUI>() : null;
+        if (_launcher != null) _launcher.GetComponent<Image>().color = Accent;
+        if (launcherLabel != null) launcherLabel.color = Color.white;
     }
-    void StyleImage(Image image)
+    /// <summary>The house card sprite, at a corner radius in canvas units.</summary>
+    void StyleImage(Image image, float radius = 0f)
     {
         if (_cardSprite == null) return;
         image.sprite = _cardSprite; image.type = Image.Type.Sliced;
-        image.pixelsPerUnitMultiplier = _cardPpu;
+        // A sliced sprite's corner is its border, in canvas units, divided by
+        // this multiplier (50 units for the builder's rounded sprite: see
+        // ConfiguratorUIBuilder.Panel). A pill asks for half its height.
+        float corner = _cardSprite.border.x * _canvas.referencePixelsPerUnit / Mathf.Max(0.01f, _cardSprite.pixelsPerUnit);
+        image.pixelsPerUnitMultiplier = radius > 0f && corner > 0f ? corner / radius : _cardPpu;
     }
     RectTransform Rect(string name, Transform parent)
     {
@@ -426,10 +742,15 @@ public sealed class AIDesignChatUI : MonoBehaviour
     { rt.anchorMin = rt.anchorMax = new Vector2(0, 1); rt.pivot = new Vector2(0, 1); rt.anchoredPosition = new Vector2(x, -y); rt.sizeDelta = new Vector2(w, h); }
     static void Bottom(RectTransform rt, float x, float y, float w, float h)
     { rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = Vector2.zero; rt.anchoredPosition = new Vector2(x, y); rt.sizeDelta = new Vector2(w, h); }
-    TextMeshProUGUI Label(Transform parent, string name, string value, float size, float x, float y, float width, float height, bool bold = false)
+    /// <summary>
+    /// <paramref name="body"/> sets running text in the regular weight. The
+    /// font borrowed from the scene is the SemiBold the buttons use, which is
+    /// right for a title or a label and heavy for a paragraph.
+    /// </summary>
+    TextMeshProUGUI Label(Transform parent, string name, string value, float size, float x, float y, float width, float height, bool bold = false, bool body = false)
     {
         var rt = Rect(name, parent); Place(rt, x, y, width, height);
-        var text = rt.gameObject.AddComponent<TextMeshProUGUI>(); text.font = _font; text.text = value;
+        var text = rt.gameObject.AddComponent<TextMeshProUGUI>(); text.font = body ? _bodyFont : _font; text.text = value;
         text.fontSize = size; text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
         text.color = Ink; text.richText = false; text.raycastTarget = false; text.textWrappingMode = TextWrappingModes.Normal;
         return text;
@@ -437,21 +758,28 @@ public sealed class AIDesignChatUI : MonoBehaviour
     Button Button(Transform parent, string name, string label, float width, float height, UnityEngine.Events.UnityAction action, bool primary = false)
     {
         var rt = Rect(name, parent); rt.sizeDelta = new Vector2(width, height);
-        var image = rt.gameObject.AddComponent<Image>(); StyleImage(image); image.color = primary ? Accent : Surface;
+        // Every button here is a pill: its corner is half its height.
+        var image = rt.gameObject.AddComponent<Image>(); StyleImage(image, height * 0.5f); image.color = primary ? Accent : Surface;
         var button = rt.gameObject.AddComponent<Button>(); button.targetGraphic = image; button.onClick.AddListener(action);
-        var text = Label(rt, "Label", label, 13, 5, 0, width - 10, height); text.alignment = TextAlignmentOptions.Center;
+        UiPolish.HoverTint(button);
+        var text = Label(rt, "Label", label, 12.5f, 5, 0, width - 10, height); text.alignment = TextAlignmentOptions.Center;
+        Stretch(text.rectTransform);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
         text.color = primary ? Color.white : Ink; return button;
     }
-    TMP_InputField MakeInput(Transform parent, string name, string placeholder)
+    TMP_InputField MakeComposer(Transform parent, string name, string placeholder)
     {
-        var rt = Rect(name, parent); var image = rt.gameObject.AddComponent<Image>(); StyleImage(image); image.color = Surface;
-        var input = rt.gameObject.AddComponent<TMP_InputField>();
-        var viewport = Rect("Viewport", rt); Stretch(viewport); viewport.offsetMin = new Vector2(12, 8); viewport.offsetMax = new Vector2(-12, -8);
+        var rt = Rect(name, parent); var image = rt.gameObject.AddComponent<Image>(); StyleImage(image, 14f); image.color = Surface;
+        var input = UIComposerInput.Create(rt.gameObject);
+        // The text sits above the composer's own button row.
+        var viewport = Rect("Viewport", rt); Stretch(viewport); viewport.offsetMin = new Vector2(14, ComposerBar + 2); viewport.offsetMax = new Vector2(-14, -10);
         viewport.gameObject.AddComponent<RectMask2D>();
-        var text = Label(viewport, "Text", "", 15, 0, 0, 366, 80); Stretch(text.rectTransform); text.richText = false;
-        var hint = Label(viewport, "Placeholder", placeholder, 14, 0, 0, 366, 80); Stretch(hint.rectTransform); hint.color = Muted;
+        var text = Label(viewport, "Text", "", 15, 0, 0, 362, 80, false, true); Stretch(text.rectTransform);
+        if (_turnFont != null) text.font = _turnFont;
+        var hint = Label(viewport, "Placeholder", placeholder, 14, 0, 0, 362, 80, false, true); Stretch(hint.rectTransform); hint.color = Muted;
+        input.targetGraphic = image;
         input.textViewport = viewport; input.textComponent = text; input.placeholder = hint;
-        input.lineType = TMP_InputField.LineType.MultiLineNewline; input.characterLimit = 4000; input.richText = false;
+        input.characterLimit = 4000;
         return input;
     }
 }

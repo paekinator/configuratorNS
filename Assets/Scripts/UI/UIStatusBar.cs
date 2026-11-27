@@ -93,15 +93,30 @@ public class UIStatusBar : MonoBehaviour
         }
         float available = Mathf.Max(1f, right - left - 2f * NeighbourClearance);
         float wanted = Mathf.Ceil(statusText.GetPreferredValues(statusText.text).x) + TextInset;
-        pill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
-            Mathf.Min(Mathf.Max(160f, wanted), available));
+        float target = Mathf.Min(Mathf.Max(160f, wanted), available);
+
+        // The pill GLIDES to the width of a new message instead of snapping
+        // to it. It may never be wider than the room between its neighbours,
+        // so it is still clamped every frame; in batch mode it snaps, so the
+        // layout checks measure the settled pill.
+        if (_width < 0f || Application.isBatchMode)
+            _width = target;
+        else
+            _width = Mathf.Abs(_width - target) < 0.5f
+                ? target
+                : UIMotion.Approach(_width, target, 20f, UIMotion.DeltaTime);
+        pill.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Min(_width, available));
         // Use local position rather than an assumed screen-centre anchor.
         Vector3 position = pill.localPosition;
         position.x = (left + right) * 0.5f + (pill.pivot.x - 0.5f) * pill.rect.width;
         pill.localPosition = position;
     }
 
-    void LateUpdate() { RefreshLayout(); RefreshDot(); }
+    void LateUpdate() { RefreshLayout(); RefreshDot(); RefreshFreshness(); }
+
+    float _width = -1f;
+    string _shown;
+    float _fresh = 1f;
 
     void Update()
     {
@@ -111,7 +126,34 @@ public class UIStatusBar : MonoBehaviour
         // The pill is the only place this message appears. The dock footer
         // briefly mirrored it, which put the same sentence on screen twice;
         // the footer carries the active page's standing description instead.
-        statusText.text = Compose();
+        string message = Compose();
+        statusText.text = message;
+
+        // A new message fades in. The pill is where the next step is told,
+        // and a sentence that swaps for another in one frame is easy to miss;
+        // one that arrives is noticed.
+        //
+        // Only after the last one has stood for a moment, though. While a
+        // part is being aimed the line flips between "click to place" and
+        // "this spot is blocked" as the pointer moves, and restarting a fade
+        // on every flip would leave the guidance permanently half-faded.
+        if (message != _shown)
+        {
+            if (_shown != null && Time.unscaledTime - _shownAt > 0.7f)
+                _fresh = 0f;
+            _shown = message;
+            _shownAt = Time.unscaledTime;
+        }
+    }
+
+    float _shownAt;
+
+    void RefreshFreshness()
+    {
+        if (statusText == null || _fresh >= 1f)
+            return;
+        _fresh = Mathf.Min(1f, _fresh + UIMotion.DeltaTime / 0.24f);
+        statusText.alpha = Mathf.Lerp(0.3f, 1f, UIMotion.EaseOut(_fresh));
     }
 
     /// <summary>

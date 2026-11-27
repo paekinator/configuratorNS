@@ -421,7 +421,10 @@ public class SpacePanelUI : MonoBehaviour
 
     void AdoptCardStyle()
     {
-        Transform partsPanel = _canvas.transform.Find("PartsPanel");
+        // FindPanel: PartsPanel is nested in the dock body, where a direct
+        // Transform.Find on the canvas no longer reaches it (BuildPanel
+        // already looks it up this way).
+        Transform partsPanel = UIChrome.FindPanel(_canvas.transform, "PartsPanel");
         if (partsPanel == null)
             return;
 

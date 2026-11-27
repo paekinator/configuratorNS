@@ -73,6 +73,12 @@ public class SpacePlanningUI : MonoBehaviour
     public static void Hide()
     {
         if (_instance == null) return;
+        // Let go of the keyboard first: the scene's shortcuts stand down
+        // while a text field is selected.
+        var events = UnityEngine.EventSystems.EventSystem.current;
+        GameObject selected = events != null ? events.currentSelectedGameObject : null;
+        if (selected != null && selected.transform.IsChildOf(_instance._panel))
+            events.SetSelectedGameObject(null);
         _instance._panel.gameObject.SetActive(false);
         _instance._backdrop.SetActive(false);
         _instance.SuppressControls(false);
@@ -91,7 +97,11 @@ public class SpacePlanningUI : MonoBehaviour
     {
         _canvas = canvas;
         _build = FindFirstObjectByType<BuildController>();
-        Transform existing = canvas.transform.Find("PartsPanel");
+        // FindPanel, not Transform.Find: PartsPanel is a page inside the dock
+        // body now, not a child of the canvas. The direct lookup returned
+        // null, so this dialog lost the card sprite and the font and came up
+        // as a square white box set in the default typeface.
+        Transform existing = UIChrome.FindPanel(canvas.transform, "PartsPanel");
         if (existing != null)
         {
             var image = existing.GetComponent<Image>();
@@ -108,6 +118,7 @@ public class SpacePlanningUI : MonoBehaviour
         _panel.anchorMin = _panel.anchorMax = new Vector2(0.5f, 0.5f);
         _panel.pivot = new Vector2(0.5f, 0.5f);
         _panel.sizeDelta = new Vector2(PanelWidth, 492f);
+        UiPolish.SoftShadow(_panel);
         Text(_panel, "Title", "What space would you like to fill?", 21f, 24f, -22f, 460f, 34f);
         Text(_panel, "Intro", "Measure the available width, depth and height. Then combine Frames and Panels to make your design.",
             13f, 24f, -67f, 492f, 46f);
@@ -131,6 +142,7 @@ public class SpacePlanningUI : MonoBehaviour
         _fitCard.pivot = new Vector2(1f, 0f);
         _fitCard.anchoredPosition = new Vector2(-24f, 106f);
         _fitCard.sizeDelta = new Vector2(354f, 94f);
+        UiPolish.SoftShadow(_fitCard, 0.6f);
         _fitText = Text(_fitCard, "Fit", "", 11.5f, 14f, -10f, 326f, 72f);
         _fitCard.gameObject.AddComponent<Button>().onClick.AddListener(Show);
         _fitCard.gameObject.SetActive(false);
@@ -160,6 +172,10 @@ public class SpacePlanningUI : MonoBehaviour
         _panel.SetAsLastSibling();
         SuppressControls(true);
         PositionResponsive();
+        // The first field has the keyboard: type a width, Tab to the next,
+        // Enter to apply.
+        _width.Select();
+        _width.ActivateInputField();
     }
 
     bool SetTarget()
@@ -364,7 +380,12 @@ public class SpacePlanningUI : MonoBehaviour
         _nextMeasure = 0f;
     }
 
-    RectTransform Card(string name, Transform parent)
+    /// <summary>
+    /// <paramref name="ppu"/> tightens the corner, as on the start screen
+    /// this dialog shares its construction with: 1.2 for a panel, 1.6 for a
+    /// field, 1.8 for a button.
+    /// </summary>
+    RectTransform Card(string name, Transform parent, float ppu = 1.2f)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -374,7 +395,7 @@ public class SpacePlanningUI : MonoBehaviour
         {
             image.sprite = _cardSprite;
             image.type = Image.Type.Sliced;
-            image.pixelsPerUnitMultiplier = _cardPpu;
+            image.pixelsPerUnitMultiplier = _cardPpu * ppu;
         }
         return (RectTransform)go.transform;
     }
@@ -398,7 +419,7 @@ public class SpacePlanningUI : MonoBehaviour
     TMP_InputField Input(string label, float x, string initial)
     {
         Text(_panel, label + "Label", label + " (mm)", 12f, x, -131f, 150f, 20f);
-        RectTransform rt = Card(label + "Input", _panel);
+        RectTransform rt = Card(label + "Input", _panel, 1.6f);
         Place(rt, x, -158f, 150f, 42f);
         var input = rt.gameObject.AddComponent<TMP_InputField>();
         var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
@@ -418,13 +439,15 @@ public class SpacePlanningUI : MonoBehaviour
         input.lineType = TMP_InputField.LineType.SingleLine;
         input.text = initial;
         input.customCaretColor = true;
+        // Enter in any of the three applies the size, like the first button.
+        input.onSubmit.AddListener(_ => { if (!input.wasCanceled) Apply(); });
         return input;
     }
 
     void Button(RectTransform parent, string name, string label, float x, float y, float width,
         UnityEngine.Events.UnityAction action, float height = 38f)
     {
-        RectTransform rt = Card("Btn_" + name, parent);
+        RectTransform rt = Card("Btn_" + name, parent, 1.8f);
         Place(rt, x, y, width, height);
         var button = rt.gameObject.AddComponent<Button>();
         button.onClick.AddListener(action);

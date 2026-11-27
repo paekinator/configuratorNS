@@ -85,6 +85,13 @@ public class BuildKitPanelUI : MonoBehaviour
             ClosePanel();
     }
 
+    /// <summary>
+    /// The header total's own driver, on the header button. Set by
+    /// BuildKitHeaderLive when it attaches; see there for why the header
+    /// cannot be kept live from this component.
+    /// </summary>
+    [System.NonSerialized] public BuildKitHeaderLive header;
+
     void LateUpdate()
     {
         bool due = _refreshAtFrame >= 0 && Time.frameCount >= _refreshAtFrame;
@@ -103,7 +110,11 @@ public class BuildKitPanelUI : MonoBehaviour
             return;
 
         string total = "A$" + _stats.TotalPrice.ToString("N0") + (_stats.HasIncompletePricing ? "*" : "");
-        if (headerTotal != null)
+        // The header has its own driver once the scene is running; it is
+        // told to read now so the panel and the button never disagree.
+        if (header != null)
+            header.Refresh();
+        else if (headerTotal != null)
             headerTotal.text = total;
 
         if (panel == null || !panel.activeSelf)

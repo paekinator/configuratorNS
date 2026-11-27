@@ -1180,6 +1180,40 @@ public static class UIWiringCheck
                 failures.Add("PiecesPanel exists; the block library is the Blocks tab now "
                              + "and a second door to it is how the two got out of step");
 
+            // --- the modals cover the whole canvas ----------------------
+            // Each modal's backdrop is stretched to its HOST, and the hosts
+            // were baked as bare 100-unit rectangles: the dimming layer was
+            // a small square hidden behind the card, so nothing was dimmed
+            // and the dock, the rail and the scene stayed clickable behind an
+            // open question. The dialog scripts stretch their host at Awake
+            // (and the builder bakes it stretched from now on).
+            if (root is RectTransform canvasRect)
+            {
+                foreach (string modal in new[] { "ConfirmDialog", "AddBlockDialog" })
+                {
+                    checks++;
+                    if (root.Find(modal) is RectTransform modalHost &&
+                        (modalHost.rect.width < canvasRect.rect.width - 1f ||
+                         modalHost.rect.height < canvasRect.rect.height - 1f))
+                        failures.Add(modal + " does not cover the canvas ("
+                                     + Mathf.RoundToInt(modalHost.rect.width) + "x"
+                                     + Mathf.RoundToInt(modalHost.rect.height)
+                                     + "); its backdrop would dim and block nothing");
+                }
+            }
+
+            // --- the header price has a driver that is always on --------
+            // BuildKitPanelUI sits on the panel, which is baked switched
+            // off, so it cannot keep the header total current: a component
+            // on an inactive object is never updated. BuildKitHeaderLive on
+            // the button does it. Without it the "live" price reads A$0
+            // until the panel is first opened and is stale after it closes.
+            checks++;
+            Transform liveKit = root.Find("Btn_BuildKit");
+            if (liveKit != null && liveKit.GetComponent<BuildKitHeaderLive>() == null)
+                failures.Add("Btn_BuildKit has no BuildKitHeaderLive; the header price "
+                             + "would only change while the Build Kit panel is open");
+
             // Nothing but DockTabs may decide what the dock body shows.
             // This has now gone wrong three times, each time because a second
             // script called SetActive on a panel from its own OnEnable and so

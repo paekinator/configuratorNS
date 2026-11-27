@@ -40,7 +40,7 @@ public class StartScreenUI : MonoBehaviour
     RectTransform _panel;
     GameObject _backdrop;
     RectTransform _content;
-    TMP_FontAsset _font;
+    TMP_FontAsset _font, _bodyFont, _fieldFont;
     Sprite _cardSprite;
     float _cardPpu = 1f;
     readonly List<Behaviour> _suppressed = new List<Behaviour>();
@@ -161,6 +161,11 @@ public class StartScreenUI : MonoBehaviour
             if (image != null) { _cardSprite = image.sprite; _cardPpu = image.pixelsPerUnitMultiplier; }
             _font = parts.GetComponentInChildren<TMP_Text>(true)?.font;
         }
+        // The borrowed font is the SemiBold of a card title. Titles, section
+        // captions and buttons keep it; sentences and typed values are set a
+        // weight or two lighter, as the baked panels set theirs.
+        _bodyFont = UIType.Regular(canvas, _font);
+        _fieldFont = UIType.Medium(canvas, _font);
 
         _backdrop = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
         _backdrop.transform.SetParent(transform, false);
@@ -250,17 +255,48 @@ public class StartScreenUI : MonoBehaviour
         _intent.ActivateInputField();
     }
 
+    /// <summary>
+    /// A row of goal chips, each as wide as its own label plus a shared
+    /// padding, so the row runs edge to edge and every label has the same
+    /// room. They were all one fixed width: "Display fixture" and "Other
+    /// product" reached both edges of a chip that "Seating" rattled about
+    /// in. <paramref name="width"/> is the size before measuring.
+    /// </summary>
     void ChipRow(IEnumerable<StartGoal> goals, float y, float width)
     {
-        float x = Inset;
+        const float gap = 8f;
+        var chips = new List<RectTransform>();
+        var labels = new List<float>();
+        float text = 0f;
+
         foreach (StartGoal goal in goals)
         {
             StartGoal captured = goal;
             bool remembered = PlayerPrefs.GetString(LastGoalKey, string.Empty) == goal.Id;
-            Button("Goal_" + goal.Id, goal.Label, x, y, width, 34f,
+            RectTransform chip = Button("Goal_" + goal.Id, goal.Label, Inset, y, width, 34f,
                 remembered ? Accent : Surface, remembered ? Color.white : Ink,
                 () => Choose(captured, captured.Size), 11.5f);
-            x += width + 8f;
+            var label = chip.GetComponentInChildren<TextMeshProUGUI>();
+            float wanted = label != null ? Mathf.Ceil(label.preferredWidth) : width - 20f;
+            chips.Add(chip);
+            labels.Add(wanted);
+            text += wanted;
+        }
+
+        if (chips.Count == 0)
+            return;
+
+        // Share what is left of the row as padding; cap it so a short row
+        // does not stretch into a few very wide chips.
+        float padding = (Inner - gap * (chips.Count - 1) - text) / (2f * chips.Count);
+        padding = Mathf.Clamp(padding, 8f, 22f);
+
+        float x = Inset;
+        for (int i = 0; i < chips.Count; i++)
+        {
+            float chipWidth = labels[i] + 2f * padding;
+            Place(chips[i], x, y, chipWidth, 34f);
+            x += chipWidth + gap;
         }
     }
 
@@ -394,6 +430,8 @@ public class StartScreenUI : MonoBehaviour
         input.contentType = TMP_InputField.ContentType.IntegerNumber;
         input.characterLimit = 5;
         input.text = valueMm.ToString(CultureInfo.InvariantCulture);
+        // Enter in a size field is Continue; Tab moves between the three.
+        input.onSubmit.AddListener(_ => { if (!input.wasCanceled) Apply(); });
         return input;
     }
 
@@ -549,7 +587,8 @@ public class StartScreenUI : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
         go.transform.SetParent(parent, false);
         var text = go.GetComponent<TextMeshProUGUI>();
-        if (_font != null) text.font = _font;
+        TMP_FontAsset font = bold || _bodyFont == null ? _font : _bodyFont;
+        if (font != null) text.font = font;
         text.fontSize = size;
         text.color = color;
         text.text = value;
@@ -585,7 +624,8 @@ public class StartScreenUI : MonoBehaviour
         input.customCaretColor = true;
         input.caretColor = Ink;
         input.selectionColor = new Color(Accent.r, Accent.g, Accent.b, 0.35f);
-        if (_font != null) input.fontAsset = _font;
+        TMP_FontAsset typed = _fieldFont != null ? _fieldFont : _font;
+        if (typed != null) input.fontAsset = typed;
         if (!string.IsNullOrEmpty(placeholder))
         {
             var ghost = Text(area, "Placeholder", placeholder, fontSize, 0f, 0f, 0f, 0f, Muted, false);
@@ -597,7 +637,7 @@ public class StartScreenUI : MonoBehaviour
         return input;
     }
 
-    void Button(string name, string label, float x, float y, float width, float height,
+    RectTransform Button(string name, string label, float x, float y, float width, float height,
         Color bg, Color fg, UnityEngine.Events.UnityAction action, float fontSize = 12.5f)
     {
         RectTransform rt = CardRect("Btn_" + name, _content, 1.8f);
@@ -609,6 +649,7 @@ public class StartScreenUI : MonoBehaviour
         Stretch(text.rectTransform);
         text.alignment = TextAlignmentOptions.Center;
         UiPolish.HoverTint(button);
+        return rt;
     }
 
     void SuppressControls(bool suppress)

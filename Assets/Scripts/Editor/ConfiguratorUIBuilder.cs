@@ -2425,6 +2425,11 @@ public static class ConfiguratorUIBuilder
     static void BuildAddBlockDialog(Transform canvas)
     {
         var host = NewUI("AddBlockDialog", canvas);
+        // Over the whole canvas: the backdrop below stretches to its HOST,
+        // and a default 100x100 host left it a small square behind the card
+        // that dimmed and blocked nothing. UIAddBlockDialog also does this at
+        // Awake, for scenes baked before this line.
+        Stretch((RectTransform)host.transform);
         var ui = Undo.AddComponent<UIAddBlockDialog>(host);
 
         RectTransform backdrop = Panel("Backdrop", host.transform, new Color(0f, 0f, 0f, 0.45f), 0f);
@@ -2532,6 +2537,9 @@ public static class ConfiguratorUIBuilder
     static void BuildConfirmDialog(Transform canvas)
     {
         var host = NewUI("ConfirmDialog", canvas);
+        // Over the whole canvas, for the same reason as the Add dialog's
+        // host: its backdrop is what stops clicks reaching the scene.
+        Stretch((RectTransform)host.transform);
         var ui = Undo.AddComponent<UIConfirmDialog>(host);
 
         RectTransform backdrop = Panel("Backdrop", host.transform, new Color(0f, 0f, 0f, 0.45f), 0f);

@@ -51,6 +51,18 @@ public class ProjectPanelUI : MonoBehaviour
     static ProjectLibrary.Mode CurrentMode =>
         SpaceModeController.Active ? ProjectLibrary.Mode.Lite : ProjectLibrary.Mode.Pro;
 
+    void Awake()
+    {
+        // Enter in the name box saves, like the button beside it. Only with a
+        // name typed: an empty Enter should not quietly create "Project 3".
+        if (nameInput != null)
+            nameInput.onSubmit.AddListener(typed =>
+            {
+                if (!nameInput.wasCanceled && !string.IsNullOrWhiteSpace(typed))
+                    SaveNewProject();
+            });
+    }
+
     void OnEnable() => UIThemeController.ThemeChanged += RestyleRows;
 
     void OnDisable() => UIThemeController.ThemeChanged -= RestyleRows;
@@ -86,6 +98,14 @@ public class ProjectPanelUI : MonoBehaviour
         panel.SetActive(true);
         panel.transform.SetAsLastSibling();
         Refresh();
+
+        // Open with the caret in the name box: naming and saving is what the
+        // panel leads with, and it should not need a click to start typing.
+        if (nameInput != null)
+        {
+            nameInput.Select();
+            nameInput.ActivateInputField();
+        }
     }
 
     public void ClosePanel()

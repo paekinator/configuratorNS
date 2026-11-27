@@ -377,6 +377,24 @@ supplied simplified meshes.
   - `UI/BuildKitPanelUI.cs` — the live price button and its panel (parts list, quote, your space, design code)
   - `UI/DockPageCaption.cs`, `UI/DockCollapse.cs` — the dock's page caption in the status pill; collapse and auto-collapse
 
+### Interaction layer (`UI/Interaction/`)
+How controls look and feel under the pointer and the keyboard. All of it is attached at runtime by one
+host, so it reaches baked controls, template clones and code-built panels alike; nothing here is baked
+and no UI rebuild is needed after changing it.
+- `UIInteractionLayer.cs` — the host. Watches for buttons, text fields and known panels as they appear
+  and dresses them; replaces the baked child shadows; Tab between a dialog's fields; the text cursor.
+  A new runtime panel that should arrive with a fade goes in its `Panels` / `Backdrops` / `Hosts` name lists.
+- `UIPressFeedback.cs` — visible hover/pressed tint (retunes the Selectable's ColorBlock) and a press dip.
+- `UITextFieldPolish.cs` — hover outline, focus ring in the highlight colour, wider caret.
+- `UIComposerInput.cs` — a `TMP_InputField` where Enter sends and Shift+Enter is a new line (the AI prompt).
+- `UIAppear.cs` — fade-and-settle on enable; `UIAppear.Show/Hide` for an animated close where the owner
+  tracks its own open state. Closing is otherwise instant on purpose: the regressions read `activeSelf`.
+- `UISoftShadow.cs` — a panel's shadow in its own mesh, behind its fill. Use `UiPolish.SoftShadow(panel)`.
+- `UIShape.cs`, `UIWorkingDots.cs`, `UIMotion.cs`, `UIType.cs` — rounded-rect graphic, the "working" dots,
+  shared timings and curves, the three DM Sans weights for runtime panels.
+- `UI/BuildKitHeaderLive.cs` — keeps the header price current (BuildKitPanelUI is on a panel that is off).
+- `UiPolish.Round(image, radius)` gives a code-built Image the house rounded corner.
+
 ### Start and profiles
 - `Start/StartScreenUI.cs` — "What are you making?": intent line and chips, then the size; lands in the right workspace. Shown once per device, Start again in the project menu, never in batch mode.
 - `Start/StartPresets.cs` — the goals (spaces, products), their preset sizes and keywords in one table; `StartIntent` reads a typed line into a goal and sizes. `StartIntentSelfTest` runs in `ConfiguratorValidation`.

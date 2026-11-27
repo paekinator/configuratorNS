@@ -204,6 +204,48 @@ public class UIPartsPalette : MonoBehaviour
         float available = viewportWidth - grid.padding.horizontal - (count - 1) * grid.spacing.x;
         float width = Mathf.Clamp(available / count, MinCardWidth, UIChrome.PartCardSize.x);
         grid.cellSize = new Vector2(width, UIChrome.PartCardSize.y);
+        FitTitles(width);
+    }
+
+    /// <summary>Where a card's title starts, and the margin it keeps on the right.</summary>
+    const float TitleLeft = 52f;
+    const float TitleRight = 8f;
+
+    /// <summary>
+    /// One title size for the whole row, small enough for the LONGEST title.
+    ///
+    /// With seven cards the cells shrink to about 180 units, and "Load
+    /// bearing bar" at the design size is wider than the 116 that leaves
+    /// beside the icon: it ran out of its card and under the next one, and
+    /// "Horizontal beam" touched the edge. Shrinking only the long ones
+    /// would give a row of mixed sizes, so every title takes the size the
+    /// longest needs. At the design width nothing changes.
+    /// </summary>
+    void FitTitles(float cardWidth)
+    {
+        float room = cardWidth - TitleLeft - TitleRight;
+        float size = cardTitleSize;
+
+        foreach (Button card in _spawned)
+        {
+            TextMeshProUGUI title = card != null ? FindLabel(card.transform) : null;
+            if (title == null || string.IsNullOrEmpty(title.text))
+                continue;
+
+            title.fontSize = cardTitleSize;
+            float wanted = title.GetPreferredValues(title.text).x;
+            if (wanted > room && wanted > 0f)
+                size = Mathf.Min(size, cardTitleSize * room / wanted);
+        }
+
+        // Whole quarter points, and never so small the row stops reading as titles.
+        size = Mathf.Max(12.5f, Mathf.Floor(size * 4f) / 4f);
+        foreach (Button card in _spawned)
+        {
+            TextMeshProUGUI title = card != null ? FindLabel(card.transform) : null;
+            if (title != null)
+                title.fontSize = size;
+        }
     }
 
     /// <summary>
@@ -334,8 +376,12 @@ public class UIPartsPalette : MonoBehaviour
             rt.anchorMin = new Vector2(0f, 1f);
             rt.anchorMax = new Vector2(1f, 1f);
             rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = new Vector2(52f, -10f);
-            rt.sizeDelta = new Vector2(-64f, 28f);
+            rt.anchoredPosition = new Vector2(TitleLeft, -10f);
+            rt.sizeDelta = new Vector2(-(TitleLeft + TitleRight), 28f);
+            // If a title still does not fit (a very narrow window), end it
+            // with an ellipsis inside its own card rather than under the next.
+            tmp.textWrappingMode = TextWrappingModes.NoWrap;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
         }
 
         Transform subChild = btn.transform.Find("Sub");

@@ -54,6 +54,10 @@ public class UIAddBlockDialog : MonoBehaviour
             // a pasted code short. Codes have no upper length.
             codeInput.characterLimit = 0;
         }
+        // The host is baked 100 units square, so the backdrop stretched to
+        // it dimmed and blocked nothing (see UIConfirmDialog.FillCanvas), and
+        // a click outside the card never reached the dismiss button.
+        UIConfirmDialog.FillCanvas(transform);
         Close();
     }
 
@@ -84,6 +88,9 @@ public class UIAddBlockDialog : MonoBehaviour
             codeInput.text = string.Empty;
         Note(string.Empty, false);
 
+        // In front of anything built at runtime after this was baked.
+        transform.SetAsLastSibling();
+
         if (backdrop != null)
         {
             backdrop.SetActive(true);
@@ -93,6 +100,14 @@ public class UIAddBlockDialog : MonoBehaviour
         {
             card.SetActive(true);
             card.transform.SetAsLastSibling();
+        }
+
+        // The code box is the one place to type here: give it the caret, so
+        // a code can be pasted (Ctrl+V) without finding the box first.
+        if (codeInput != null)
+        {
+            codeInput.Select();
+            codeInput.ActivateInputField();
         }
     }
 

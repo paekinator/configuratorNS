@@ -251,6 +251,11 @@ public class WorkflowReviewUI : MonoBehaviour
         _dialog.offsetMin = _dialog.offsetMax = Vector2.zero;
         go.GetComponent<Image>().color = UIThemeController.CardColor;
         if (_theme != null) _theme.RegisterCard(go.GetComponent<Image>());
+        // The same card as every other dialog: rounded, on a soft shadow.
+        // This one was three sprite-less Images, so the guide, the parts list
+        // and the quote came up as hard-cornered boxes.
+        UiPolish.Round(go.GetComponent<Image>(), 20f);
+        UiPolish.SoftShadow(_dialog);
         _title = Text(_dialog, "Title", "", 21);
         Place(_title.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(24, -58), new Vector2(-88, -20));
         Button close = Button(_dialog, "Close", Close);
@@ -261,6 +266,7 @@ public class WorkflowReviewUI : MonoBehaviour
         Stretch((RectTransform)inputGo.transform, new Vector2(24, 104), new Vector2(-24, -72));
         inputGo.GetComponent<Image>().color = UIThemeController.SurfaceColor;
         if (_theme != null) _theme.RegisterSurface(inputGo.GetComponent<Image>());
+        UiPolish.Round(inputGo.GetComponent<Image>(), 12f);
         _body = inputGo.GetComponent<TMP_InputField>();
         var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(RectMask2D));
         viewport.transform.SetParent(inputGo.transform, false);
@@ -294,7 +300,13 @@ public class WorkflowReviewUI : MonoBehaviour
         go.transform.SetParent(parent, false);
         var text = go.GetComponent<TextMeshProUGUI>();
         var donor = _canvas.GetComponentInChildren<TextMeshProUGUI>();
-        if (donor != null) text.font = donor.font;
+        if (donor != null)
+        {
+            // The donor is a SemiBold button label: right for the title and
+            // the buttons, heavy for a page of running text.
+            bool heading = name == "Title" || name == "Label";
+            text.font = heading ? donor.font : UIType.Regular(_canvas, donor.font);
+        }
         text.text = value; text.fontSize = size; text.color = UIThemeController.InkColor;
         if (_theme != null) _theme.RegisterInkText(text);
         text.raycastTarget = false;
@@ -307,6 +319,7 @@ public class WorkflowReviewUI : MonoBehaviour
         go.transform.SetParent(parent, false);
         go.GetComponent<Image>().color = UIThemeController.SurfaceColor;
         if (_theme != null) _theme.RegisterSurface(go.GetComponent<Image>());
+        UiPolish.Round(go.GetComponent<Image>(), 11f);
         var button = go.GetComponent<Button>();
         button.onClick.AddListener(action);
         UiPolish.HoverTint(button);

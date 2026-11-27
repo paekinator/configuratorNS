@@ -95,6 +95,12 @@ public sealed class CustomColorInputUI : MonoBehaviour
         button.onClick.AddListener(Commit);
         _input.onSubmit.AddListener(_ => { if (!_input.wasCanceled) Commit(); });
         _input.onValueChanged.AddListener(_ => RefreshPreview());
+
+        // These three were sprite-less Images: hard-cornered boxes beside the
+        // rounded swatches and buttons of the popovers they sit in.
+        UiPolish.Round(_field, 8f);
+        UiPolish.Round(_button, 8f);
+        UiPolish.Round(_preview, 5f);
         Restyle();
     }
 

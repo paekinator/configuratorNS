@@ -28,6 +28,8 @@ public class UIConfirmDialog : MonoBehaviour
     public TextMeshProUGUI confirmLabel;
 
     Action _onConfirm;
+    float _bakedConfirmWidth = -1f;
+    float _bakedCancelX;
 
     void Awake()
     {
@@ -35,7 +37,28 @@ public class UIConfirmDialog : MonoBehaviour
             confirmButton.onClick.AddListener(Confirm);
         if (cancelButton != null)
             cancelButton.onClick.AddListener(Cancel);
+        FillCanvas(transform);
         Hide();
+    }
+
+    /// <summary>
+    /// Stretch a modal's host over the whole canvas.
+    ///
+    /// The host is baked as a bare 100x100 rectangle at the centre, and the
+    /// backdrop is stretched to its HOST — so the dimming layer was a
+    /// 100-unit square hidden behind the card. Nothing was dimmed, and
+    /// nothing behind the question was blocked: the dock, the rail and the
+    /// scene all stayed clickable while it waited for an answer. The card is
+    /// anchored to the host's centre, so it does not move.
+    /// </summary>
+    public static void FillCanvas(Transform host)
+    {
+        if (!(host is RectTransform rt))
+            return;
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
     }
 
     void Update()
@@ -65,6 +88,12 @@ public class UIConfirmDialog : MonoBehaviour
             messageText.text = message;
         if (confirmLabel != null)
             confirmLabel.text = confirmText;
+        FitConfirmButton();
+
+        // In front of everything, whenever it is asked. The host is baked as
+        // the canvas's last child, but panels built at runtime are added
+        // after it and would otherwise draw over the question.
+        transform.SetAsLastSibling();
 
         if (backdrop != null)
         {
@@ -76,6 +105,33 @@ public class UIConfirmDialog : MonoBehaviour
             card.SetActive(true);
             card.transform.SetAsLastSibling();
         }
+    }
+
+    /// <summary>
+    /// Widen the confirm button to its label. It is baked 112 wide for
+    /// "Delete"; "Delete collection" or "Discard and start" ran past both
+    /// edges. It is pinned by its right edge, so it grows to the left and
+    /// Cancel moves over by the same amount.
+    /// </summary>
+    void FitConfirmButton()
+    {
+        if (confirmButton == null || confirmLabel == null)
+            return;
+
+        var confirm = (RectTransform)confirmButton.transform;
+        var cancel = cancelButton != null ? (RectTransform)cancelButton.transform : null;
+        if (_bakedConfirmWidth < 0f)
+        {
+            _bakedConfirmWidth = confirm.sizeDelta.x;
+            _bakedCancelX = cancel != null ? cancel.anchoredPosition.x : 0f;
+        }
+
+        float wanted = Mathf.Ceil(confirmLabel.GetPreferredValues(confirmLabel.text).x) + 36f;
+        float width = Mathf.Max(_bakedConfirmWidth, wanted);
+        confirm.sizeDelta = new Vector2(width, confirm.sizeDelta.y);
+        if (cancel != null)
+            cancel.anchoredPosition = new Vector2(_bakedCancelX - (width - _bakedConfirmWidth),
+                                                  cancel.anchoredPosition.y);
     }
 
     void Confirm()
