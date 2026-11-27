@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using TMPro;
@@ -263,7 +264,54 @@ public class StartScreenUI : MonoBehaviour
         }
     }
 
+    bool _askingDesigner;
+
+    /// <summary>A typed line goes to the AI designer when its service is
+    /// reachable, so the sentence becomes furniture. Without the service the
+    /// keyword reader below still turns the line into a goal and a size.</summary>
     void ReadIntent()
+    {
+        if (_askingDesigner) return;
+        string line = _intent != null ? _intent.text.Trim() : string.Empty;
+        if (line.Length >= 3 && AIDesignChatUI.CanAcceptPrompt)
+        {
+            StartCoroutine(AskDesigner(line));
+            return;
+        }
+        ReadIntentLocally();
+    }
+
+    IEnumerator AskDesigner(string line)
+    {
+        _askingDesigner = true;
+        if (_feedback != null)
+        {
+            _feedback.text = "Checking the designer…";
+            _feedback.color = Muted;
+        }
+        bool ready = false;
+        yield return AIDemoService.Request<AIDemoService.Health>("/health", null,
+            (health, error) => ready = error == null && health != null && health.aiConfigured, 3);
+        _askingDesigner = false;
+
+        // The card may have been closed or changed while the check ran.
+        if (_panel == null || !_panel.gameObject.activeSelf) yield break;
+        if (!ready)
+        {
+            ReadIntentLocally();
+            yield break;
+        }
+
+        MarkSeen();
+        Close();
+        var mode = Object.FindFirstObjectByType<SpaceModeController>();
+        if (mode != null && SpaceModeController.Active)
+            mode.ExitSpaceMode();
+        if (!AIDesignChatUI.SubmitPrompt(line))
+            SelectionStatus.Set("The designer is busy. Open AI design, top left, and send your line again.", 10f);
+    }
+
+    void ReadIntentLocally()
     {
         StartIntent.Reading reading = StartIntent.Read(_intent != null ? _intent.text : string.Empty);
         if (!reading.HasGoal)

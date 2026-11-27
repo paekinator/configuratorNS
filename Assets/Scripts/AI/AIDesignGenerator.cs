@@ -213,7 +213,7 @@ public sealed class AIDesignGenerator : MonoBehaviour
 
     BuiltObject BuildObject(DesignSpecNormalizer.ResolvedObject p, DesignBuildReport report)
     {
-        var b = new BuiltObject { plan = p, yaw = Quaternion.Euler(0, p.spec.yawDegrees, 0), axes = new Vector3[p.spec.bays + 1, p.depthBays + 1] };
+        var b = new BuiltObject { plan = p, yaw = Quaternion.Euler(0, UnityYaw(p.spec), 0), axes = new Vector3[p.spec.bays + 1, p.depthBays + 1] };
         var poses = new List<TemplatePartPose>();
         for (int x = 0; x <= p.spec.bays; x++)
         for (int z = 0; z <= p.depthBays; z++)
@@ -266,7 +266,8 @@ public sealed class AIDesignGenerator : MonoBehaviour
             int low = rowList[i - 1], high = rowList[i];
             if (p.spec.backPanel || p.spec.kind == "wardrobe" || p.spec.kind == "divider")
                 for (int x = 0; x < p.spec.bays; x++)
-                    Wall(b, b.axes[x, p.depthBays], b.axes[x + 1, p.depthBays], low, high, b.yaw * Vector3.back, p.spec.accentColor, ref custom);
+                    Wall(b, b.axes[x, p.depthBays], b.axes[x + 1, p.depthBays], low, high, b.yaw * Vector3.back, p.spec.accentColor, ref custom,
+                        bothFaces: p.spec.kind == "bed" || p.spec.kind == "divider");
             if (p.spec.sidePanels || p.spec.kind == "wardrobe")
                 for (int z = 0; z < p.depthBays; z++)
                 {
@@ -277,7 +278,7 @@ public sealed class AIDesignGenerator : MonoBehaviour
         if (p.rearPostSize > p.postSize)
             for (int x = 0; x < p.spec.bays; x++)
                 Wall(b, b.axes[x, p.depthBays], b.axes[x + 1, p.depthBays], p.postSize - 1, p.rearPostSize - 1,
-                    b.yaw * Vector3.back, p.spec.accentColor, ref custom);
+                    b.yaw * Vector3.back, p.spec.accentColor, ref custom, bothFaces: true);
         // A mesh at the correct pose is insufficient: the actual attachment
         // graph must contain all of this object's frame parts in one module.
         ModuleSolver.Module module = null;
@@ -321,11 +322,21 @@ public sealed class AIDesignGenerator : MonoBehaviour
             }
         if (added != 1) throw new InvalidOperationException("The connector preview passed but the real H" + size + " did not commit.");
     }
-    void Wall(BuiltObject b, Vector3 a, Vector3 c, int low, int high, Vector3 normal, string color, ref int custom)
+    /// <summary>The DesignSpec turns furniture counter-clockwise seen from above
+    /// (90 puts the back toward -x, the left wall), which is how a plan is
+    /// normally read. Unity's Y rotation runs the other way, so it is negated
+    /// here once. Without this a shelf on the left wall faced the wall.</summary>
+    static float UnityYaw(DesignObject o) => Mathf.Repeat(-o.yawDegrees, 360f);
+
+    /// <summary>A panel covers one face of an opening. Headboards and dividers
+    /// are seen from behind, so <paramref name="bothFaces"/> closes the rear
+    /// face too; storage backs stand against a wall and stay single-sided.</summary>
+    void Wall(BuiltObject b, Vector3 a, Vector3 c, int low, int high, Vector3 normal, string color, ref int custom, bool bothFaces = false)
     {
         Vector3 center = (a + c) * .5f;
         center.y = b.baseY + (low + high) * .5f * NeospaceUnits.ModuleMeters;
         b.roots.Add(PanelAt(center, normal, color, ref custom));
+        if (bothFaces) b.roots.Add(PanelAt(center, -normal, color, ref custom));
     }
     GameObject PanelAt(Vector3 center, Vector3 normal, string color, ref int custom)
     {
@@ -380,7 +391,7 @@ public sealed class AIDesignGenerator : MonoBehaviour
                 Vector3 center = Mm(o.xMm, 0, o.zMm);
                 Transform support = FindSupport(center, o.id);
                 center.y = SurfaceTop(b);
-                DecorInstance mattress = MakeDecor("neospace.decor.mattress", center, o.yawDegrees, variant);
+                DecorInstance mattress = MakeDecor("neospace.decor.mattress", center, UnityYaw(o), variant);
                 for (int f = 0; mattress != null && mattress.IsLoading && f < 300; f++) yield return null;
                 if (mattress == null || mattress.IsMissing) { report.warnings.Add("Mattress model unavailable."); continue; }
                 Seat(mattress, center, support);
@@ -391,12 +402,12 @@ public sealed class AIDesignGenerator : MonoBehaviour
                 {
                     Vector3 at = center + b.yaw * Mm(pillows == 2 ? (n == 0 ? -size.x * .24f : size.x * .24f) : 0, 0, size.z * .5f - 280);
                     at.y = mattressTop;
-                    DecorInstance pillow = MakeDecor("neospace.decor.sleeping-pillow", at, o.yawDegrees);
+                    DecorInstance pillow = MakeDecor("neospace.decor.sleeping-pillow", at, UnityYaw(o));
                     for (int f = 0; pillow != null && pillow.IsLoading && f < 300; f++) yield return null;
                     if (pillow != null && !pillow.IsMissing) Seat(pillow, at, mattress.transform);
                 }
                 Vector3 throwAt = center + b.yaw * Mm(size.x * .18f, 0, -size.z * .25f); throwAt.y = mattressTop;
-                DecorInstance blanket = MakeDecor("neospace.decor.throw-or-blanket", throwAt, o.yawDegrees + 8);
+                DecorInstance blanket = MakeDecor("neospace.decor.throw-or-blanket", throwAt, UnityYaw(o) + 8);
                 for (int f = 0; blanket != null && blanket.IsLoading && f < 300; f++) yield return null;
                 if (blanket != null && !blanket.IsMissing) { blanket.transform.localScale = new Vector3(1.6f, 1, 1.5f); Seat(blanket, throwAt, mattress.transform); }
             }
@@ -404,7 +415,7 @@ public sealed class AIDesignGenerator : MonoBehaviour
             {
                 string asset = o.kind == "desk" ? "neospace.decor.laptop" : o.kind == "bedside" ? "neospace.decor.desk-lamp" : "neospace.decor.small-potted-plant";
                 Vector3 at = Mm(o.xMm, 0, o.zMm); at.y = SurfaceTop(b);
-                DecorInstance item = MakeDecor(asset, at, o.yawDegrees + 180);
+                DecorInstance item = MakeDecor(asset, at, UnityYaw(o) + 180);
                 for (int f = 0; item != null && item.IsLoading && f < 300; f++) yield return null;
                 if (item != null && !item.IsMissing) Seat(item, at, FindSupport(at, o.id));
             }

@@ -83,6 +83,23 @@ public sealed class AIDesignChatUI : MonoBehaviour
         _instance._panel.SetAsLastSibling();
         _instance.StartCoroutine(_instance.CheckService());
     }
+    /// <summary>True when the start screen may hand a typed line to the designer.</summary>
+    public static bool CanAcceptPrompt => _instance != null && _instance._panel != null &&
+        _instance._prompt != null && _instance._generator != null && !_instance._busy;
+
+    /// <summary>The front door: opens the panel and sends the line as the
+    /// first turn of a new chat, exactly as if it had been typed here.</summary>
+    public static bool SubmitPrompt(string message)
+    {
+        if (!CanAcceptPrompt) return false;
+        message = (message ?? "").Trim();
+        if (message.Length == 0 || message.Length > 4000) return false;
+        Open();
+        _instance.NewChat();
+        _instance._prompt.text = message;
+        _instance.Send();
+        return true;
+    }
     void BuildUI()
     {
         var launcher = Button(_canvas.transform, "Btn_AIDesign", "AI design", 128, 38, Open, true);
@@ -357,6 +374,11 @@ public sealed class AIDesignChatUI : MonoBehaviour
         try { File.WriteAllText(ChatPath, JsonUtility.ToJson(new SavedChat { conversation = _conversation, transcript = _transcriptText, lastCode = _lastCode, design = _design, hasReference = _hasReference && !string.IsNullOrEmpty(_conversation), clearImage = _clearImage })); }
         catch { }
     }
+    /// <summary>Every launch starts a new conversation with no reference photo.
+    /// Only the link between the scene and the last generated design is kept,
+    /// so "make the headboard lower" still works on a design built last time.
+    /// A previous chat's photo used to stay attached, almost out of sight, and
+    /// steered every later request toward that photo.</summary>
     void LoadChat()
     {
         try
@@ -364,20 +386,12 @@ public sealed class AIDesignChatUI : MonoBehaviour
             if (File.Exists(ChatPath))
             {
                 var saved = JsonUtility.FromJson<SavedChat>(File.ReadAllText(ChatPath));
-                _conversation = saved.conversation; _transcriptText = saved.transcript ?? "";
                 _design = saved.design; _lastCode = saved.lastCode;
-                _hasReference = saved.hasReference;
-                _clearImage = saved.clearImage;
             }
         }
         catch { }
-        if (_transcriptText.Length > 0) _transcript.text = _transcriptText; else ShowWelcome();
-        if (_hasReference)
-        {
-            _image.enabled = false;
-            _imageCaption.text = "Previous reference retained\nAttach a new image to replace it.";
-            _imageRow.SetActive(true); LayoutTranscript();
-        }
+        _conversation = null; _transcriptText = ""; _hasReference = false; _clearImage = false;
+        ShowWelcome();
     }
     void Restyle()
     {

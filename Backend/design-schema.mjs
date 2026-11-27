@@ -14,7 +14,7 @@ export const designSchema = object({
   objects: array(object({
     id: string(64, '^[a-zA-Z0-9_-]+$'),
     kind: { type: 'string', enum: ['bed','bedside','shelf','wardrobe','desk','bench','divider'] },
-    xMm: integer(-30000,30000), zMm: integer(-30000,30000), yawDegrees: { type: 'number', enum: [0,90,180,270] },
+    xMm: integer(-30000,30000), zMm: integer(-30000,30000), yawDegrees: { type: 'number', enum: [0,90,180,270], description: 'Counter-clockwise seen from above. The back faces +z at 0, -x (left) at 90, -z at 180, +x (right) at 270; the open front faces the opposite way.' },
     widthMm: integer(200,6000), depthMm: integer(150,4500), heightMm: integer(200,2500),
     levels: { ...integer(1,6), description: 'Horizontal surface count, not compartment count. Multiple surfaces include bottom and top and are evenly spaced. Beds, desks and benches use one top surface.' },
     bays: integer(1,5), headboardHeightMm: integer(0,2500),
