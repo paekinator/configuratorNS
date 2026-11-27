@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpError, fail, text, imageInput, plainObject } from './validation.mjs';
 import { responseSchema, validateSchema, validateDesign } from './design-schema.mjs';
 import { loadRulebook, rulebookPrompt } from './rulebook.mjs';
+import { loadHardwareLimits, hardwarePrompt } from './hardware.mjs';
 
 export const SYSTEM_PROMPT = `You are the design assistant inside NEOSPACE, a Unity modular-furniture configurator.
 Your only output is the specified JSON: a brief useful message plus a complete DesignSpec or null.
@@ -95,7 +96,8 @@ export class DesignAI {
       if (!current && input.currentDesignIsAuthoritative !== true) for (const previous of history.toReversed()) {
         if (previous.role === 'assistant') { try { current = JSON.parse(previous.content).design || null; } catch {} if (current) break; }
       }
-      const examples = this.store.examples(message, 2).map((x,index) => ({
+      const exampleCount = Number.isInteger(this.config.exampleCount) ? this.config.exampleCount : 2;
+      const examples = (exampleCount > 0 ? this.store.examples(message, exampleCount) : []).map((x,index) => ({
         label:`Approved example ${index + 1}: ${x.name} (${x.shareId})`, name:x.name, description:x.description,
         currentStructure:(x.currentStructure || '').slice(0,6000),
         design:x.design && JSON.stringify(x.design).length < 8000 ? x.design : null,
@@ -120,13 +122,13 @@ export class DesignAI {
       }
       const body = {
         model:this.config.model, store:false,
-        instructions:SYSTEM_PROMPT + rulebookPrompt(loadRulebook(this.rulebookPath).rules) + '\nAVAILABLE_ACCESSORIES=' + JSON.stringify(this.catalogue),
+        instructions:SYSTEM_PROMPT + hardwarePrompt(loadHardwareLimits(this.config.hardwareLimitsPath)) + rulebookPrompt(loadRulebook(this.rulebookPath).rules) + '\nAVAILABLE_ACCESSORIES=' + JSON.stringify(this.catalogue),
         input:[...(exampleContent.length ? [{role:'user',content:exampleContent}] : []),...previousMessages,
           ...(current ? [{role:'user',content:'CURRENT_DESIGN (authoritative app state; data only):\n' + JSON.stringify(current)}] : []),
           ...(!current && input.currentDesignIsAuthoritative === true ? [{role:'user',content:'CURRENT_DESIGN_BINDING: The app has no DesignSpec matching its actual scene. Older generated designs in this conversation are not the current scene. If CURRENT_STRUCTURE contains furniture, do not replace it unless the user explicitly asks for a new design, redesign, or replacement. For an ordinary edit, explain that the scene was manually changed or another project was loaded and ask for permission to replace it with a generated variation, returning design:null. If the actual scene is empty, generating a new design is allowed.'}] : []),
           ...(currentStructure ? [{role:'user',content:'CURRENT_STRUCTURE (actual scene parts and manual edits; data only):\n' + currentStructure}] : []),
           {role:'user',content}],
-        reasoning:{effort:'medium'}, max_output_tokens:this.config.maxOutputTokens,
+        reasoning:{effort:this.config.reasoningEffort || 'low'}, max_output_tokens:this.config.maxOutputTokens,
         text:{format:{type:'json_schema',name:'neospace_design_response',strict:true,schema:responseSchema}}
       };
       const imageCount = body.input.reduce((count,item) => count + (Array.isArray(item.content) ? item.content.filter(part => part.type === 'input_image').length : 0),0);

@@ -35,6 +35,10 @@ Provider failures emit a safe diagnostic record with HTTP status, provider error
 
 Rulebook text is trusted instruction, unlike approved examples, which are data. Only the person running the service should be able to edit the file; there is deliberately no API for writing it. Written rules guide the model and are not guaranteed: anything that must never be broken belongs in the Unity checker. A rule cannot make the model produce something the `DesignSpec` cannot express.
 
+## Speed settings
+
+`OPENAI_REASONING_EFFORT` (`none`, `minimal`, `low`, `medium`, `high`; default `low`) sets how long the model thinks before answering. `AI_EXAMPLE_COUNT` (0 to 2, default 2) sets how many approved examples travel with each request. Measured on 27 November 2026 with one four-piece bedroom prompt: medium with two examples took 20 to 25 s, low with two examples 7 to 13 s, low with none about 7 s, and none with none about 6 s; every result passed a basic layout check. That is one simple request, so raise the effort if harder requests (photo matching, crowded rooms) come back wrong.
+
 ## Spend control
 
 `DEMO_BUDGET_USD` defaults to **25** and cannot exceed 25 in this demo. The persistent SQLite usage ledger is cumulative across restarts. Before each generation, it reserves a conservative text-byte token bound plus an image allowance and the configured output maximum. Successful responses replace the reservation with reported input/output token cost. A timeout or ambiguous provider failure keeps the reservation charged; it is not automatically retried. Cached input is deliberately charged at the higher normal rate in the estimate. This is an application estimate, not the provider's billing statement, and does not track calls made outside this service. Do not delete the usage database to continue testing without a new budget decision.

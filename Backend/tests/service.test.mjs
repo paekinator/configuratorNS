@@ -25,7 +25,7 @@ function spec() { return {
     headboardHeightMm:1100,panelColor:'#A1B2C3',frameColor:'#EEEEDD',accentColor:'#ABC4B2',backPanel:false,sidePanels:false}],decor:[]
 }; }
 // rulebookPath is blank so the owner's real rulebook never changes these tests.
-function config(overrides={}) { return {...readConfig({}),apiKey:'test-only-not-a-real-key',rulebookPath:'',...overrides}; }
+function config(overrides={}) { return {...readConfig({}),apiKey:'test-only-not-a-real-key',rulebookPath:'',hardwareLimitsPath:'',...overrides}; }
 function output(value, usage={input_tokens:1000,output_tokens:100}) {
   return {ok:true,status:200,json:async()=>({status:'completed',usage,output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}]})};
 }

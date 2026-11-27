@@ -34,10 +34,18 @@ export function readConfig(env = process.env) {
   if (!['127.0.0.1', 'localhost', '::1'].includes(host) && token.length < 24) {
     throw new Error('Non-loopback hosting requires DEMO_ACCESS_TOKEN with at least 24 characters.');
   }
+  // How long the model thinks before answering, and how many approved examples
+  // travel with each request. Both trade speed and cost against quality.
+  // Measured 2026-11-27 on a four-piece bedroom: medium about 22 s, low about 7 s,
+  // none about 6 s, all correct. Low is the default; raise it for harder requests.
+  const reasoningEffort = env.OPENAI_REASONING_EFFORT || 'low';
+  if (!['none', 'minimal', 'low', 'medium', 'high'].includes(reasoningEffort)) throw new Error('OPENAI_REASONING_EFFORT must be none, minimal, low, medium or high.');
   return {
+    reasoningEffort, exampleCount: Math.floor(number(env, 'AI_EXAMPLE_COUNT', 2, 0, 2)),
     host, port: number(env, 'PORT', 8787, 1, 65535), token,
     dbPath: env.DATABASE_PATH ? resolve(env.DATABASE_PATH) : resolve(backendRoot, 'data', 'demo.sqlite'),
     rulebookPath: env.RULEBOOK_PATH ? resolve(env.RULEBOOK_PATH) : resolve(backendRoot, 'rulebook.md'),
+    hardwareLimitsPath: env.HARDWARE_LIMITS_PATH ? resolve(env.HARDWARE_LIMITS_PATH) : resolve(workspaceRoot, 'Assets', 'Resources', 'Hardware', 'hardware-limits.json'),
     apiKey: env.OPENAI_API_KEY || '', model,
     apiUrl: 'https://api.openai.com/v1/responses',
     maxUsd: number(env, 'DEMO_BUDGET_USD', 25, 0, 25),

@@ -118,9 +118,18 @@ public static class DesignSpecNormalizer
             { error = o.id + ": requested dimensions or position are outside the supported range."; return false; }
             o.bays = Mathf.Clamp(o.bays, 1, 5);
             if (o.kind == "bed") o.bays = Mathf.Max(2, o.bays);
-            int depthBays = o.kind == "bed" ? 2 : Mathf.Max(1, Mathf.CeilToInt(o.depthMm / 1450f));
-            int widthSize = NearestH((o.widthMm - 41f) / o.bays);
-            int depthSize = NearestH((o.depthMm - 41f) / depthBays);
+            // Hardware limit: no distance between posts longer than this kind may
+            // carry. Bays are added rather than trusting the model to remember.
+            float maxSpan = Mathf.Max(176f, HardwareLimits.MaxSpanMm(o.kind));
+            int askedBays = o.bays;
+            // Judge the catalogue span the request would snap to, not the raw
+            // request: 1100 mm snaps to a 1056 mm span and needs no extra bay.
+            while (o.bays < 5 && Skeleton.HSkeletonLength(NearestH((o.widthMm - 41f) / o.bays)) > maxSpan + .5f) o.bays++;
+            int depthBays = Mathf.Max(o.kind == "bed" ? 2 : 1, Mathf.CeilToInt((o.depthMm - 41f) / Mathf.Min(maxSpan, 1408f) - .001f));
+            int widthSize = SpanSize((o.widthMm - 41f) / o.bays, maxSpan);
+            int depthSize = SpanSize((o.depthMm - 41f) / depthBays, maxSpan);
+            if (o.bays != askedBays)
+                warnings.Add(o.id + ": " + o.bays + " bays, so no distance between posts exceeds " + Mathf.RoundToInt(maxSpan) + " mm.");
             int postSize = NearestV(o.heightMm);
             int rearSize = o.kind == "bed" && o.headboardHeightMm > o.heightMm ? NearestV(o.headboardHeightMm) : postSize;
             int widthSpan = Mathf.RoundToInt(Skeleton.HSkeletonLength(widthSize));
@@ -133,6 +142,8 @@ public static class DesignSpecNormalizer
             o.yawDegrees = Mathf.Repeat(Mathf.Round(o.yawDegrees / 90f) * 90f, 360f);
             o.xMm = Mathf.RoundToInt(o.xMm / 88f) * 88;
             o.zMm = Mathf.RoundToInt(o.zMm / 88f) * 88;
+            if (o.kind != "bed" && o.heightMm > HardwareLimits.Get("maxFreestandingHeightToDepth", 4f) * o.depthMm)
+                warnings.Add(o.id + ": tall for its depth. Stand it against a wall and fix it to the wall.");
             if (oldW != o.widthMm || oldD != o.depthMm || oldH != o.heightMm)
                 warnings.Add(o.id + ": catalogue dimensions " + o.widthMm + " × " + o.depthMm + " × " + o.heightMm + " mm (W × D × H)." );
             int maxRow = postSize - 1;
@@ -175,6 +186,18 @@ public static class DesignSpecNormalizer
         foreach (int size in CatalogueData.HSizes)
         { float d = Mathf.Abs(Skeleton.HSkeletonLength(size) - mm); if (d < delta) { best = size; delta = d; } }
         return best;
+    }
+    /// <summary>The catalogue span closest to the request that does not exceed the hardware limit.</summary>
+    static int SpanSize(float mm, float maxSpanMm)
+    {
+        int best = 0; float delta = float.PositiveInfinity;
+        foreach (int size in CatalogueData.HSizes)
+        {
+            float span = Skeleton.HSkeletonLength(size);
+            if (best != 0 && span > maxSpanMm + .5f) continue;
+            float d = Mathf.Abs(span - mm); if (d < delta) { best = size; delta = d; }
+        }
+        return best != 0 ? best : NearestH(mm);
     }
     static int NearestV(float mm)
     {

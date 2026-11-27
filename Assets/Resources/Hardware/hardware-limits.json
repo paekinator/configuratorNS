@@ -1,0 +1,52 @@
+{
+  "about": "NEOSPACE hardware limits. One place for every number that says what may be built. To change a limit, edit its value and set status to confirmed. Status meanings: measured = from a physical test; assumed = a cautious guess to be replaced by a test; unknown = no number exists yet. Nothing here is a certified safe working load.",
+  "safetyFactor": 4,
+  "safetyFactorNote": "Assumed. Working limits below are the measured failure value divided by this factor.",
+  "limits": [
+    {
+      "id": "jointCantileverFailureNm", "value": 147, "unit": "N.m", "status": "measured",
+      "basis": "ADC12 joint strength model, 11 Sep 2026: the current hook fractured at 15 kg held 1.0 m out.",
+      "rule": ""
+    },
+    {
+      "id": "jointDownwardShearFailureKn", "value": 7.4, "unit": "kN", "status": "measured",
+      "basis": "Same document: derived from a two-joint test, equal sharing assumed, beam bending not included.",
+      "rule": ""
+    },
+    {
+      "id": "maxCantileverMm", "value": 352, "unit": "mm", "status": "assumed",
+      "basis": "147 N.m / safety factor 4 = 36.75 N.m working. At 352 mm that is about 10 kg at the tip.",
+      "rule": "A beam or surface may overhang its last post by at most {value} mm, and only for light storage. Nothing a person sits, lies or leans on may overhang at all."
+    },
+    {
+      "id": "maxCantileverTipLoadKg", "value": 10, "unit": "kg", "status": "assumed",
+      "basis": "See maxCantileverMm.",
+      "rule": "An overhanging surface is for light items only, about {value} kg at most."
+    },
+    {
+      "id": "maxPeopleSpanMm", "value": 1056, "unit": "mm", "status": "assumed",
+      "basis": "No beam bending test exists. Chosen as a cautious catalogue span (H11) for loads from people.",
+      "rule": "Beds, benches and anything a person sits or lies on: at most {value} mm between posts in either direction. Use more bays to stay under it."
+    },
+    {
+      "id": "maxWorkSurfaceSpanMm", "value": 1408, "unit": "mm", "status": "assumed",
+      "basis": "No beam bending test exists. Chosen as catalogue span H15 for desks and tables.",
+      "rule": "Desks and tables: at most {value} mm between posts in either direction."
+    },
+    {
+      "id": "maxShelfSpanMm", "value": 1056, "unit": "mm", "status": "assumed",
+      "basis": "No panel or beam bending test exists. Chosen as catalogue span H11 for loaded shelves.",
+      "rule": "Shelves and wardrobes: at most {value} mm between posts along the width. Wider storage needs more bays."
+    },
+    {
+      "id": "maxFreestandingHeightToDepth", "value": 4, "unit": "ratio", "status": "assumed",
+      "basis": "Common furniture practice for tip-over risk; not tested on this hardware.",
+      "rule": "A piece taller than {value} times its depth can tip over. Stand it with its back to a wall and state in assumptions that it must be fixed to the wall."
+    },
+    {
+      "id": "loadRating", "value": 0, "unit": "kg", "status": "unknown",
+      "basis": "No finished-part load test exists.",
+      "rule": "No load rating exists for any design. Never state how much weight a design can carry."
+    }
+  ]
+}
