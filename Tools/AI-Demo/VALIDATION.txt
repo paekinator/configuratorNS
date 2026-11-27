@@ -1,0 +1,98 @@
+NEOSPACE AI demo - validation handoff, 10 November 2026 (Sydney)
+
+Live prompt, reference-image and follow-up generation now have successful
+provider responses and real Unity construction/render evidence. Earlier
+credit_balance_exhausted failures remain archived; they describe the previous
+credential/billing state. The service retains its cumulative US$25 spending
+cap and persistent usage ledger. Final testing health reports estimated usage
+US$0.362765, uncertain charges US$0, with 12 ledger requests including earlier
+failed requests. This is the app estimate, not the provider billing statement.
+The tested photograph's furniture arrangement and main palette are reproduced
+using modular parts. This is not exact photographic or arbitrary-room fidelity.
+
+Completed checks:
+- Backend: 13 automated tests passed, covering persistence, immutable short
+  IDs, request/image validation, reference retrieval, chat context, spending
+  reservations, access checks and provider-error handling. Provider behaviour
+  in these tests is simulated; this is not evidence of live model fidelity.
+- Unity: latest live image-only design passed 196 pure checks and 42 runtime checks with zero
+  failures, including codec compatibility, exact RGB preservation, generation,
+  undo/redo, rejected-input preservation, actual code reopening and rendering.
+  The added selection-colour regression verifies blue and coral materials
+  immediately after deselection and after the finish controller's retry poll.
+  Panels now apply their current colour immediately when selection ends.
+- Authored fixtures passed: sample bedroom (87 frames / 21 panels / 9 decor),
+  compact study (43 / 9 / 5), rotated wardrobe/shelf/divider (95 / 44 / 1).
+  The additional fixtures each passed 185 pure + 26 runtime checks.
+- The public reference JPG loaded through AIImageInput.Load as a 600 x 600
+  preview and valid JPEG base64. Malformed and oversized headers were rejected.
+- The corrected Windows player's native JPG picker was smoke-tested: its
+  file dialog opened, a local JPG loaded and the thumbnail appeared in-app.
+- Standalone Project > Open from code restored NS-B6TK-UENL-X6Q6 through
+  the local service, showing the bedroom and 87 frames / 21 panels / 9 decor.
+
+Live model evidence is under Logs/ai-demo/live-20261110. Each case preserves
+the unmodified provider response/design; its unity subdirectory contains the
+runtime report, normalized spec, original/reopened codes and rendered images.
+- 01-prompt: four structures built; exposed a colour-field misunderstanding.
+  Its cream headboard/navy platform are preserved as pre-fix evidence.
+- 02-image: photo plus prompt built three structures, 39 frames, 8 panels and
+  6 accessories. The olive headboard, cream bed and timber bedside arrangement
+  match the photo's major furniture and palette.
+- 03-prompt-corrected: clarified the backend colour contract, then obtained a
+  fresh model response. Its navy headboard and cream platform render correctly;
+  four structures contain 71 frames, 15 panels and 7 accessories.
+- 04-refinement: a live follow-up changed only bed.accentColor to #365C82.
+  Every other furniture field was unchanged; the rendered headboard is blue.
+These four cases each passed 185 pure + 42 runtime checks with zero failures.
+- 05-image-only: a blank prompt plus the photograph produced three structures,
+  39 frames, 8 panels and 6 accessories. It passed the expanded 196 pure + 42
+  runtime checks, including 11 HTTP JSON boundary regressions.
+The first standalone live request exposed JsonUtility turning a null nested
+currentDesign into an empty object, rejected before any provider call. HTTP
+requests/responses now use the project's existing Newtonsoft JSON runtime.
+Tests cover new chats, detached manual edits, populated designs, manual saves
+and clarification responses. wire-regression.json records actual old/new JSON.
+The photo approximation uses rectangular tables instead of round pedestals,
+flat headboard panels instead of upholstery and native bedding/desk lamps.
+Room architecture, curtains, rug and wall decorations are not recreated.
+
+Persistence caveat: the first reopen can shift derived panel addresses by at
+most 1 mm per coordinate due to existing pose quantization. Counts, catalogue
+identities and RGB values survived. The latest sample's second reopen was byte-stable, with
+no further drift. Use reopened-configuration.txt for fixed shared examples.
+Sample and storage fixtures report custom-size panel openings; the compact
+study uses catalogue panels throughout. These checks are not load certification.
+
+Evidence is under Logs/ai-demo/sample-bedroom, compact-study and
+rotated-storage: report.json, normalized-spec.json, configuration.txt,
+reopened-configuration.txt, design.png and viewport.png. The latest sample
+also includes reference-preview.jpg. Provider diagnostics: provider-check.json.
+
+The executable path and evidence for the current successful release build are in
+Logs/ai-demo/windows-build-report.json; Start-Demo.ps1 uses that report.
+The current build is Builds/AI-Demo-Windows-20261110-134214-362. Its real
+standalone Generate workflow succeeded after the HTTP JSON fix: the user
+prompt produced 88 frame parts and 20 panels, with a navy headboard, ivory
+bedside tables, timber frames and a left shelf. The full live flow was recorded.
+The same executable then generated the green-headboard photo arrangement
+(39 frames / 8 panels / 6 accessories) and accepted a live follow-up changing
+the headboard to warm terracotta #C76B4B. Exact persisted normalized snapshots
+show only bed.accentColor changed from #93A06E; furniture IDs, dimensions,
+positions, camera, other colours and explicit decor were unchanged. Full-code
+inspection also confirms identical frame/panel geometry and accessory content,
+transforms and attachments. Accessory instance GUIDs are regenerated when the
+generator rebuilds the scene; matching attachment references are updated.
+Evidence: live-20261110/06-standalone, including exact stored assistant JSON
+exported from SQLite opened read-only, before/after app state and comparisons.
+The native picker, short-ID and authored Sample bedroom smoke tests also
+passed on preceding builds. The latest source passed the expanded checks in
+Logs/ai-demo/live-20261110/05-image-only/unity before rebuilding.
+The player ZIP contains 210 entries; excluded credential/database/debug files
+were absent. Package path, size and SHA-256 are in Logs/ai-demo/package-check.json.
+The final local service status is in Logs/ai-demo/live-20261110/final-health.json.
+
+The backend and short-ID database are local to this PC. No online service was
+deployed. Other computers require a separately configured accessible backend;
+full NS1-/NSS1- backup codes remain self-contained. Saving references performs
+retrieval from approved examples, not automatic neural-network training.

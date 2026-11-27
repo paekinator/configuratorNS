@@ -1,0 +1,31 @@
+NEOSPACE AI demo — quick start
+
+On this development PC, double-click Start-Local-Demo.cmd in this folder.
+It starts the local service and the latest built Windows player.
+
+1. Click AI design at the top left.
+2. Sample bedroom loads an explicitly authored preview without an API call.
+3. Attach a saved JPG/PNG, describe your design, and press Generate.
+4. Refine it in the same chat. Each completed generation is one Undo step.
+5. Share design creates a short database ID. Full backup code remains available.
+6. Save as reference explicitly adds the current design, thumbnail and part
+   description to the local example library for future requests.
+7. Use Colours or a part's colour popover to enter any #RRGGBB demo colour.
+
+AI generation requires available OpenAI API credit. The API key is configured
+only in the workspace backend. If the app reports no credit, fund the selected
+OpenAI organisation at https://platform.openai.com/settings/organization/billing/.
+The backend testing budget is capped at US$25 cumulatively.
+
+The saved sample is a construction preview, not evidence of live photo matching.
+At this handoff, live generation returned credit_balance_exhausted; no successful
+model response or photo-to-design fidelity has been validated. See VALIDATION.txt.
+The current generator supports beds, bedsides, shelves, wardrobes, desks,
+benches and dividers. Dimensions snap to available structural parts; custom
+panel openings are reported. Curved upholstery and the complete architecture
+of a photographed room are approximations or outside this demo's geometry.
+
+Short IDs currently resolve on this PC's local database. Other computers need
+an accessible service hosting that database to use these IDs or AI chat.
+Full backup codes remain portable and can be loaded without a backend. Hosting preparation is in
+Backend/README.md; no online service has been deployed.
