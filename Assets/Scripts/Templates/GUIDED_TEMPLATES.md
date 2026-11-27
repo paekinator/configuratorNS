@@ -25,9 +25,9 @@ Additive extension for less-experienced users. **Expert mode (default) is unchan
 ## Parts tab: three category tools, sizes picked on a scale
 
 Nobody browsing the palette should need to know what a "V13" is, so the old
-one-button-per-size grid is gone. The Parts tab now has **four cards** —
-**Vertical frame**, **Horizontal beam**, **Twist beam** and **Panel** (no
-separate bottom button anymore) — and the size is chosen **while placing**,
+one-button-per-size grid is gone. The Parts tab now has **five part cards** —
+**Vertical frame**, **Horizontal beam**, **Twist beam**, **Load bearing bar**
+and **Panel** (no separate bottom button anymore) — and the size is chosen **while placing**,
 on the same measure scale the guided tools use (`FreePartSession`):
 
 - **Vertical frame** — click **open ground** (snaps to the 88 mm grid;
@@ -44,6 +44,11 @@ on the same measure scale the guided tools use (`FreePartSession`):
   frame); a horizontal scale locks to the aimed axis with a tick at **every
   catalogue length**. Click to place. The far end may land on another frame
   (it pairs up) or hang free.
+- **Load bearing bar** — the same two steps and the same scale (ticks only at
+  the produced bar sizes H3/5/7/9/11/15). The bar is a shelf support, not a
+  bay edge: it may run through a bay that already holds a panel, a panel may
+  be laid over it afterwards, and it never creates, splits or removes a panel
+  slot. Placed bars ride along when a panel layer is dragged up or down.
 - **Every tool shows a live ghost** of the exact part while you scale:
   vertical frames grow through the V sizes on the spot, and the beam tools
   run the real span pipeline in preview mode (`TryPreviewConnectorSpan`), so
@@ -135,10 +140,10 @@ sit on the Ignore Raycast layer and never block picking.
 
 Walkthrough controls: **W/A/S/D** move, **Q/E** up/down, **Shift** sprints,
 right-drag looks around. (Shift+click is selection, so vertical movement lives
-on Q/E, not Space/Shift.) A **fullscreen button** sits in the bottom-right
-corner above the hint pill (`FullscreenBootstrap` injects it) — use it to
-enter *and* leave fullscreen, because in a browser Esc always exits fullscreen
-and Esc is also the cancel-tool key.
+on Q/E, not Space/Shift.) Open **View** using the camera icon on the utility
+rail. Its full-width **Enter fullscreen** button changes to **Exit fullscreen**
+while fullscreen is active. In a browser, **Esc** also leaves fullscreen;
+the browser handles that key, which the configurator also uses to cancel tools.
 
 ## Undo / redo / clear
 

@@ -434,7 +434,7 @@ public static class SpaceMerge
             List<BeamSplit.Segment> plan = BeamSplit.Plan(beam.Size, kv.Value);
             if (plan == null)
             {
-                o.Block($"{beam.Id} can't be split there · no catalogue pieces make up that division.");
+                o.Block($"{beam.Id} can't be split there · no catalogue parts make up that division.");
                 continue;
             }
             o.BeamPlans[kv.Key] = plan;
@@ -481,7 +481,7 @@ public static class SpaceMerge
                 o.Link(i, j);
             }
             else
-                o.Block($"{a.Id} and {b.Id} overlap partially · line the pieces up so posts either match or contain each other.");
+                o.Block($"{a.Id} and {b.Id} overlap partially · line the designs up so posts either match or contain each other.");
             return;
         }
 
@@ -1308,6 +1308,7 @@ public static class SpaceMerge
             GameObject go = Object.Instantiate(prefab, _derivedRoot);
             go.name = "Merged_" + segId;
             StripToVisual(go);
+            CarryFrameColor(beam.Tr, go.transform);
             SetLayer(go, beam.Tr != null ? beam.Tr.gameObject.layer : 0);
             go.transform.rotation = beam.Rot;
             go.transform.position = Vector3.zero;
@@ -1435,16 +1436,38 @@ public static class SpaceMerge
             _derivedRoot.gameObject.SetActive(show);
     }
 
+    /// <summary>
+    /// A split segment keeps the colour its whole beam had. Only the
+    /// whole-frame entry travels: per-part entries are addressed from the
+    /// original beam's centre and would not line up on the segment.
+    /// </summary>
+    static void CarryFrameColor(Transform source, Transform target)
+    {
+        PartColorTag tag = PartColorTag.Get(source);
+        if (tag == null)
+            return;
+        PartColor whole = tag.Lookup(DressingKey.WholeFrame);
+        if (!whole.IsDefault)
+            PartColorTag.SetWholeFrameColor(target, whole, notify: false);
+    }
+
     static void StripToVisual(GameObject go)
     {
         for (int pass = 0; pass < 4; pass++)
         {
             MonoBehaviour[] scripts = go.GetComponentsInChildren<MonoBehaviour>(true);
-            if (scripts.Length == 0)
-                break;
+            int stripped = 0;
             foreach (MonoBehaviour mb in scripts)
-                if (mb != null)
-                    Object.DestroyImmediate(mb);
+            {
+                // Part colours are data, not behaviour: the re-cut panel
+                // copies keep the colour of the sheet they came from.
+                if (mb == null || mb is PartColorTag)
+                    continue;
+                Object.DestroyImmediate(mb);
+                stripped++;
+            }
+            if (stripped == 0)
+                break;
         }
         foreach (Rigidbody rb in go.GetComponentsInChildren<Rigidbody>(true))
             if (rb != null)

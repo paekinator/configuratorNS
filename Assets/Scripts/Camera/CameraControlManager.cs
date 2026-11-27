@@ -74,8 +74,16 @@ public class CameraControlManager : MonoBehaviour
             cadController = FindFirstObjectByType<CadCameraController>();
     }
 
-    void Start()
+    void Start() => EnsureInitialized();
+
+    /// <summary>
+    /// Finish startup before another dialog captures the camera controls.
+    /// Onboarding can keep this component disabled past its first Start.
+    /// </summary>
+    public void EnsureInitialized()
     {
+        if (_applied)
+            return;
         Apply((CameraControlScheme)PlayerPrefs.GetInt(PrefKey, (int)DefaultScheme), save: false);
     }
 

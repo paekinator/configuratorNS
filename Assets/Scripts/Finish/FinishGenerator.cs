@@ -90,10 +90,21 @@ public static class FinishGenerator
 
     public struct Placement
     {
-        public string Model;      // "Veneer H7" | "Cap Side" | "Cap End"
+        public string Model;      // "Veneer H7" | "Cap Side" | "Cap End" | "Foot"
         public Vector3 Center;    // world plate centre BEFORE thickness offset
         public Vector3 LengthDir; // world dir the part runs along (veneer/cap side)
         public Vector3 Normal;    // world outward dir the plate faces
+
+        /// <summary>The frame this part dresses (null in offline plans).</summary>
+        public Transform Host;
+
+        /// <summary>
+        /// The part's address on that frame — what an individually chosen
+        /// colour is stored under (see <see cref="PartColorTag"/>): channel
+        /// face in this planner's face order, offset along the frame axis
+        /// from its centre in whole millimetres, and the part kind.
+        /// </summary>
+        public DressingKey Key;
     }
 
     public sealed class Result
@@ -102,7 +113,8 @@ public static class FinishGenerator
         public readonly List<string> Warnings = new List<string>();
         readonly HashSet<(string, int, int, int)> _seen = new HashSet<(string, int, int, int)>();
 
-        internal void Add(string model, Vector3 center, Vector3 lengthDir, Vector3 normal)
+        internal void Add(string model, Vector3 center, Vector3 lengthDir, Vector3 normal,
+                          Transform host, int face, float slotMm, DressingKind kind)
         {
             // Dedupe by model + position (0.5 mm grid) so shared corners
             // never stack duplicate caps.
@@ -112,7 +124,11 @@ public static class FinishGenerator
                 Mathf.RoundToInt(center.z * 2000f));
             if (!_seen.Add(key))
                 return;
-            Parts.Add(new Placement { Model = model, Center = center, LengthDir = lengthDir, Normal = normal });
+            Parts.Add(new Placement
+            {
+                Model = model, Center = center, LengthDir = lengthDir, Normal = normal,
+                Host = host, Key = DressingKey.Make(face, slotMm, kind)
+            });
         }
     }
 
@@ -141,6 +157,13 @@ public static class FinishGenerator
 
         foreach (FrameOverlapResolver.FrameRecord frame in frames)
         {
+            // A load bearing bar has no channels and takes no veneer or cap.
+            // It is in the list only so the frames it plugs into break their
+            // covering at its joints (PlanVChannels / PlanHChannels read every
+            // non-vertical record's peg ends).
+            if (BeamPartUtility.IsLoadBearingBar(frame.PartId))
+                continue;
+
             if (BeamPartUtility.IsVertical(frame.PartId))
             {
                 PlanVEnds(frame, frames, panels, result, modelDimensions);
@@ -162,7 +185,8 @@ public static class FinishGenerator
                           List<FrameOverlapResolver.FrameRecord> all, List<PanelBox> panels,
                           Result result, Dictionary<string, PartDimensions> modelDimensions)
     {
-        float halfBody = NeospaceUnits.Mm(Skeleton.VBodyLength(v.Size)) * 0.5f;
+        float halfBodyMm = Skeleton.VBodyLength(v.Size) * 0.5f;
+        float halfBody = NeospaceUnits.Mm(halfBodyMm);
         Vector3 axis = v.LengthAxis;
         Vector3 topEnd = v.Center + axis * halfBody;
         Vector3 bottomEnd = v.Center - axis * halfBody;
@@ -175,24 +199,25 @@ public static class FinishGenerator
         Vector3 across = FaceNormals(v)[0];
 
         if (!ContinuedBeyond(v, all, topEnd, axis, tol) && !RestsOnBeamFace(v, all, topEnd, axis))
-            AddEndCapIfExposed(topEnd, across, axis, panels, result, modelDimensions);
+            AddEndCapIfExposed(topEnd, across, axis, panels, result, modelDimensions, v.Root, halfBodyMm);
 
         bool grounded = bottomEnd.y < tol;
         if (grounded)
         {
             // Normal points up. The controller seats the foot under the post
             // and lowers the visible floor without moving the build geometry.
-            result.Add("Foot", bottomEnd, across, axis);
+            result.Add("Foot", bottomEnd, across, axis, v.Root, 0, -halfBodyMm, DressingKind.Foot);
         }
         else if (!ContinuedBeyond(v, all, bottomEnd, -axis, tol) &&
                  !RestsOnBeamFace(v, all, bottomEnd, -axis))
         {
-            AddEndCapIfExposed(bottomEnd, across, -axis, panels, result, modelDimensions);
+            AddEndCapIfExposed(bottomEnd, across, -axis, panels, result, modelDimensions, v.Root, -halfBodyMm);
         }
     }
 
     static void AddEndCapIfExposed(Vector3 end, Vector3 lengthDir, Vector3 outward,
-        List<PanelBox> panels, Result result, Dictionary<string, PartDimensions> modelDimensions)
+        List<PanelBox> panels, Result result, Dictionary<string, PartDimensions> modelDimensions,
+        Transform host, float slotMm)
     {
         PartDimensions size = Dimensions("Cap End", modelDimensions);
         // Match Place: the actual cap sits beyond the post's body end by its
@@ -220,7 +245,7 @@ public static class FinishGenerator
                     NeospaceUnits.Mm(size.HalfThicknessMm), panel))
                     return;
             }
-        result.Add("Cap End", end, lengthDir, outward);
+        result.Add("Cap End", end, lengthDir, outward, host, 0, slotMm, DressingKind.CapEnd);
     }
 
     /// <summary>
@@ -382,7 +407,8 @@ public static class FinishGenerator
                 foreach ((int pos, int m) in runs)
                 {
                     float centreMm = (HoleOffsetMm(pos, n) + HoleOffsetMm(pos + m + 1, n)) * 0.5f;
-                    result.Add($"Veneer H{m}", FacePoint(v.Center, axis, fn, centreMm), axis, fn);
+                    result.Add($"Veneer H{m}", FacePoint(v.Center, axis, fn, centreMm), axis, fn,
+                        v.Root, fi, centreMm, DressingKind.Veneer);
                     seated.Add(pos);
                     seated.Add(pos + m + 1);
                 }
@@ -409,7 +435,7 @@ public static class FinishGenerator
                 if (mask.Overlaps("Cap Side", offMm))
                     continue;
                 Vector3 capCenter = FacePoint(v.Center, axis, fn, offMm);
-                result.Add("Cap Side", capCenter, axis, fn);
+                result.Add("Cap Side", capCenter, axis, fn, v.Root, fi, offMm, DressingKind.CapSide);
             }
         }
     }
@@ -536,7 +562,8 @@ public static class FinishGenerator
                 foreach ((int pos, int m) in runs)
                 {
                     float centreMm = (BoundaryMm(pos) + BoundaryMm(pos + m + 1)) * 0.5f;
-                    result.Add($"Veneer H{m}", FacePoint(h.Center, axis, fn, centreMm), axis, fn);
+                    result.Add($"Veneer H{m}", FacePoint(h.Center, axis, fn, centreMm), axis, fn,
+                        h.Root, fi, centreMm, DressingKind.Veneer);
                     seated.Add(pos);
                     seated.Add(pos + m + 1);
                 }
@@ -559,7 +586,8 @@ public static class FinishGenerator
                     continue;
                 if (mask.Overlaps("Cap Side", BoundaryMm(pos)))
                     continue;
-                result.Add("Cap Side", FacePoint(h.Center, axis, fn, BoundaryMm(pos)), axis, fn);
+                result.Add("Cap Side", FacePoint(h.Center, axis, fn, BoundaryMm(pos)), axis, fn,
+                    h.Root, fi, BoundaryMm(pos), DressingKind.CapSide);
             }
         }
     }
@@ -1023,7 +1051,8 @@ public static class FinishGenerator
             {
                 if (!child.gameObject.activeSelf)
                     continue;
-                if (FrameOverlapResolver.TryBuildRecord(child, out FrameOverlapResolver.FrameRecord rec))
+                if (FrameOverlapResolver.TryBuildRecord(child, out FrameOverlapResolver.FrameRecord rec) ||
+                    FrameOverlapResolver.TryBuildLoadBearingRecord(child, out rec))
                     result.Add(rec);
             }
         }

@@ -76,7 +76,7 @@ public static class ProjectLibrary
             : Mode.Pro;
 
     public static string NameOf(Mode mode) =>
-        mode == Mode.Lite ? UIChrome.LiteLabel : UIChrome.ProLabel;
+        mode == Mode.Lite ? UIChrome.SpaceLabel : UIChrome.DesignLabel;
 
     // ------------------------------------------------------------------
     // Records

@@ -61,6 +61,17 @@ public class SpacePanelUI : MonoBehaviour
         UIThemeController.ThemeChanged -= OnThemeChanged;
     }
 
+    void OnEnable()
+    {
+        SpaceDecorVisibility.Changed += RefreshDecorToggle;
+        RefreshDecorToggle();
+    }
+
+    void OnDisable()
+    {
+        SpaceDecorVisibility.Changed -= RefreshDecorToggle;
+    }
+
     void OnThemeChanged()
     {
         if (_listContent == null)
@@ -230,14 +241,16 @@ public class SpacePanelUI : MonoBehaviour
 
     /// <summary>
     /// The bottom row of the panel: "Copy code" (the shareable NSS1 code of
-    /// the current arrangement) beside "Palette" (the colour popover — one
-    /// palette governs the whole space, so it lives here too).
+    /// the current arrangement), "Colours" (the Space colour-groups panel —
+    /// pieces are recoloured by group here, never with the free palette,
+    /// which is a Design tool) and the "Decor on / Decor off" view toggle
+    /// for the furnishings that arrive with placed designs.
     /// </summary>
     void BuildCopyCodeButton()
     {
-        float half = (PanelWidth - 40f) * 0.5f;
+        float third = (PanelWidth - 48f) / 3f;
 
-        Button copy = MakeBottomButton("Btn_CopySpaceCode", "Copy code", 16f, half);
+        Button copy = MakeBottomButton("Btn_CopySpaceCode", "Copy code", 16f, third);
         copy.onClick.AddListener(() =>
         {
             var codeUi = FindFirstObjectByType<ConfigurationCodeUI>();
@@ -245,8 +258,20 @@ public class SpacePanelUI : MonoBehaviour
                 codeUi.CopySpaceCode();
         });
 
-        Button palette = MakeBottomButton("Btn_Palette", "Palette", 24f + half, half);
-        palette.onClick.AddListener(FinishPaletteUI.Toggle);
+        Button colours = MakeBottomButton("Btn_Colours", "Colours", 24f + third, third);
+        colours.onClick.AddListener(PartColorPopover.Open);
+
+        Button decor = MakeBottomButton("Btn_DecorToggle", SpaceDecorVisibility.Label, 32f + 2f * third, third);
+        _decorToggleLabel = decor.GetComponentInChildren<TextMeshProUGUI>(true);
+        decor.onClick.AddListener(SpaceDecorVisibility.Toggle);
+    }
+
+    TextMeshProUGUI _decorToggleLabel;
+
+    void RefreshDecorToggle()
+    {
+        if (_decorToggleLabel != null)
+            _decorToggleLabel.text = SpaceDecorVisibility.Label;
     }
 
     Button MakeBottomButton(string name, string text, float x, float width)

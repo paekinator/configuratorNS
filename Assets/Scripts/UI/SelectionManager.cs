@@ -24,6 +24,9 @@ public class SelectionManager : MonoBehaviour
 
     void Update()
     {
+        if (DecorController.OwnsInput || (DecorController.Instance != null && DecorController.Instance.Selected != null))
+            return;
+
         if (UIInteractionState.CurrentMode != UIInteractionState.Mode.Select)
             return;
 
@@ -304,6 +307,18 @@ public class SelectionManager : MonoBehaviour
         var toDelete = new List<SelectableBeam>(_selected);
         ClearSelection();
 
+        // Decor riding on these parts goes with them. Identities are read
+        // while the supports are still live, before anything is destroyed.
+        var supports = new List<Transform>(toDelete.Count);
+        for (int i = 0; i < toDelete.Count; i++)
+        {
+            var sel = toDelete[i];
+            if (sel == null) continue;
+            var panel = sel.GetComponent<PanelInstance>();
+            supports.Add(panel != null ? panel.transform : sel.transform.root);
+        }
+        DecorScene.RemoveAttached(supports, null);
+
         bool deletedAnything = false;
 
         for (int i = 0; i < toDelete.Count; i++)
@@ -323,7 +338,9 @@ public class SelectionManager : MonoBehaviour
                 }
                 else
                 {
-                    Destroy(sel.gameObject.transform.root.gameObject);
+                    // The panel object itself: its scene root is the shared
+                    // PanelsRoot container that holds every panel.
+                    Destroy(pi.gameObject);
                 }
 
                 deletedAnything = true;

@@ -154,10 +154,11 @@ public static class CurrentProject
         if (SpaceModeController.Active)
         {
             var space = Object.FindFirstObjectByType<SpaceInteractionController>();
-            if (space == null || space.InstanceCount == 0)
+            if (space == null)
                 return null;
 
-            parts = space.InstanceCount;
+            parts = space.InstanceCount + DecorScene.Capture().Count;
+            if (parts == 0) return null;
             try
             {
                 return SpaceCodec.Encode(space.CurrentStates());
@@ -169,7 +170,7 @@ public static class CurrentProject
         }
 
         ConfigurationModel model = ConfigurationCapture.Capture(build);
-        parts = model.Beams.Count + model.Panels.Count;
+        parts = model.Beams.Count + model.Panels.Count + model.Decor.Count;
         return parts == 0 ? null : ConfigurationCode.Encode(model);
     }
 }

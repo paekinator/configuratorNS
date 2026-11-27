@@ -28,6 +28,7 @@ public partial class BuildController
                 case BeamKind.V:
                     return HostKind.V;
                 case BeamKind.H:
+                case BeamKind.LoadBearing:   // a bar's pegs host exactly like an H beam's pegs
                     return HostKind.H;
                 case BeamKind.TwistH:
                     return HostKind.T;
@@ -39,6 +40,7 @@ public partial class BuildController
             case BeamKind.V:
                 return HostKind.V;
             case BeamKind.H:
+            case BeamKind.LoadBearing:
                 return HostKind.H;
             case BeamKind.TwistH:
                 return HostKind.T;

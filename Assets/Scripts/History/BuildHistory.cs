@@ -4,7 +4,8 @@ using System.Text;
 using UnityEngine;
 
 /// <summary>
-/// Snapshot-based undo / redo / clear for the whole build (beams AND panels).
+/// Snapshot-based undo / redo / clear for the whole build, including decor,
+/// colour groups and the design's palette pair.
 ///
 /// Every mutating tool calls <see cref="NotifyChanged"/> after it finishes; the
 /// capture itself is deferred to the NEXT frame so that (a) several changes made
@@ -31,6 +32,7 @@ public class BuildHistory : MonoBehaviour
         public string PartId;
         public Vector3 Pos;
         public Quaternion Rot;
+        public List<DressingColorEntry> Colors;   // coloured veneers/caps on this frame; null = none
     }
 
     struct PanelState
@@ -38,15 +40,23 @@ public class BuildHistory : MonoBehaviour
         public Vector3 Center;
         public Vector3 Normal;
         public int Side;
+        public PartColor Color;
     }
 
     class Snapshot
     {
         public readonly List<BeamState> Beams = new List<BeamState>();
         public readonly List<PanelState> Panels = new List<PanelState>();
+        public readonly List<ColorGroupRecord> Groups = new List<ColorGroupRecord>();
+        public readonly List<DecorRecord> Decor = new List<DecorRecord>();
         public bool FinishApplied;
+        // The design's palette pair as swatch codes (FinishStyle); a palette
+        // change is one undo step like any other. Not part of IsEmpty: an
+        // empty grid is empty whatever colour it would dress in.
+        public int PanelSwatch;
+        public int DressingSwatch;
         public string Signature;
-        public bool IsEmpty => Beams.Count == 0 && Panels.Count == 0;
+        public bool IsEmpty => Beams.Count == 0 && Panels.Count == 0 && Decor.Count == 0;
     }
 
     readonly List<Snapshot> _timeline = new List<Snapshot>();
@@ -88,7 +98,7 @@ public class BuildHistory : MonoBehaviour
     /// </summary>
     public static event System.Action Changed;
 
-    /// <summary>Call after any change to placed beams or panels.</summary>
+    /// <summary>Call after any completed structural or decor change.</summary>
     public static void NotifyChanged()
     {
         Changed?.Invoke();
@@ -182,7 +192,13 @@ public class BuildHistory : MonoBehaviour
             if (id == null)
                 continue;
 
-            snap.Beams.Add(new BeamState { PartId = id, Pos = root.position, Rot = root.rotation });
+            PartColorTag colors = root.GetComponent<PartColorTag>();
+            snap.Beams.Add(new BeamState
+            {
+                PartId = id, Pos = root.position, Rot = root.rotation,
+                Colors = colors != null && colors.dressing != null && colors.dressing.Count > 0
+                    ? colors.DressingSnapshot() : null
+            });
         }
 
         foreach (PanelInstance pi in FindObjectsByType<PanelInstance>(FindObjectsSortMode.None))
@@ -196,9 +212,17 @@ public class BuildHistory : MonoBehaviour
             {
                 Center = pi.transform.position,
                 Normal = pi.transform.forward,
-                Side = pi.side >= 0 ? 1 : -1
+                Side = pi.side >= 0 ? 1 : -1,
+                Color = PartColorTag.PanelColorOf(pi.gameObject)
             });
         }
+
+        // Colour groups and the palette are design state: a recolour of a
+        // group or a new palette swatch is one undo step like any other change.
+        snap.Groups.AddRange(PartColorGroups.Snapshot());
+        snap.PanelSwatch = FinishStyle.PanelSwatchCode;
+        snap.DressingSwatch = FinishStyle.DressingSwatchCode;
+        snap.Decor.AddRange(DecorScene.Capture());
 
         snap.Signature = BuildSignature(snap);
         return snap;
@@ -206,26 +230,43 @@ public class BuildHistory : MonoBehaviour
 
     static string BuildSignature(Snapshot snap)
     {
-        var lines = new List<string>(snap.Beams.Count + snap.Panels.Count);
+        var lines = new List<string>(snap.Beams.Count + snap.Panels.Count + snap.Groups.Count);
 
         foreach (BeamState b in snap.Beams)
         {
             lines.Add($"B|{b.PartId}|{Key(b.Pos)}|" +
-                      $"{Mathf.RoundToInt(b.Rot.eulerAngles.x)},{Mathf.RoundToInt(b.Rot.eulerAngles.y)},{Mathf.RoundToInt(b.Rot.eulerAngles.z)}");
+                      $"{Mathf.RoundToInt(b.Rot.eulerAngles.x)},{Mathf.RoundToInt(b.Rot.eulerAngles.y)},{Mathf.RoundToInt(b.Rot.eulerAngles.z)}" +
+                      $"|{ColorsKey(b.Colors)}");
         }
         foreach (PanelState p in snap.Panels)
-            lines.Add($"P|{Key(p.Center)}|{Key(p.Normal * 10f)}|{p.Side}");
+            lines.Add($"P|{Key(p.Center)}|{Key(p.Normal * 10f)}|{p.Side}|{p.Color.Group}/{p.Color.Swatch}");
+        // The name is design state too: renaming a group is its own undo step.
+        foreach (ColorGroupRecord g in snap.Groups)
+            lines.Add($"G|{g.Group}={g.Swatch}|{g.Name}");
 
         lines.Sort(System.StringComparer.Ordinal);
 
         var sb = new StringBuilder(lines.Count * 32);
         sb.AppendLine(snap.FinishApplied ? "F|1" : "F|0");
+        sb.AppendLine($"S|{snap.PanelSwatch},{snap.DressingSwatch}");
+        sb.AppendLine("D|" + DecorRecordCodec.Signature(snap.Decor));
         foreach (string line in lines)
             sb.AppendLine(line);
         return sb.ToString();
 
         static string Key(Vector3 v) =>
             $"{Mathf.RoundToInt(v.x * 500f)},{Mathf.RoundToInt(v.y * 500f)},{Mathf.RoundToInt(v.z * 500f)}";
+
+        static string ColorsKey(List<DressingColorEntry> colors)
+        {
+            if (colors == null || colors.Count == 0)
+                return string.Empty;
+            var key = new StringBuilder(colors.Count * 12);
+            foreach (DressingColorEntry e in colors)
+                key.Append(e.Key.Face).Append(':').Append(e.Key.SlotMm).Append(':').Append(e.Key.Kind)
+                   .Append('=').Append(e.Color.Group).Append('/').Append(e.Color.Swatch).Append(';');
+            return key.ToString();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -298,16 +339,36 @@ public class BuildHistory : MonoBehaviour
         Snapshot current = ReadScene();
         if (current.IsEmpty)
         {
+            // An empty grid can still wear the last design's colour state (a
+            // loaded palette, orphan groups). A new design starts clean, and
+            // that reset is its own undoable step when it changed anything.
+            PartColorGroups.Clear();
+            FinishStyle.ResetToPreferred();
+            if (ReadScene().Signature != current.Signature)
+            {
+                NotifyChanged();
+                _restoring = false;
+                _captureAtFrame = -1;
+                CaptureNow();
+                SelectionStatus.Set("Colours reset for a new design · Ctrl+Z (Cmd+Z) to undo.", 3f);
+                yield break;
+            }
             _restoring = false;
             SelectionStatus.Set("The grid is already empty.", 2f);
             yield break;
         }
 
-        int total = current.Beams.Count + current.Panels.Count;
+        int total = current.Beams.Count + current.Panels.Count + current.Decor.Count;
 
         // Finish dressing follows the structure automatically: clearing all
         // parts triggers FinishController's rebuild, which dresses nothing.
+        // The colour groups and the palette go with the design they belonged
+        // to (undo brings them back with it): the new, empty design starts
+        // from the user's preferred palette, not the pair a loaded design
+        // brought along.
         DestroyAllParts();
+        PartColorGroups.Clear();
+        FinishStyle.ResetToPreferred();
         yield return null;
 
         if (panelSlotManager != null)
@@ -339,7 +400,19 @@ public class BuildHistory : MonoBehaviour
             // re-validation — the snapshot is a scene state that already passed
             // validation when it was built (re-checking would wrongly reject
             // beams plugged into their hosts).
-            buildController.PlacePartsBatch(poses, seatVerticalsOnFloor: false, validateOverlap: false);
+            var placed = buildController.PlacePartsBatch(poses, seatVerticalsOnFloor: false, validateOverlap: false);
+
+            // Part colours ride on the frame roots; find each coloured frame
+            // among the instances by identity and pose (the result skips
+            // anything the pipeline reused).
+            foreach (BeamState b in snap.Beams)
+            {
+                if (b.Colors == null || b.Colors.Count == 0)
+                    continue;
+                Transform root = PlacedPartLookup.Find(placed.Instances, b.PartId, b.Pos, b.Rot);
+                if (root != null)
+                    PartColorTag.SetDressing(root, b.Colors);
+            }
         }
         else if (panelSlotManager != null)
         {
@@ -358,10 +431,21 @@ public class BuildHistory : MonoBehaviour
                 int side = Vector3.Dot(slot.normal, p.Normal) >= 0f ? p.Side : -p.Side;
                 if (!panelSlotManager.CanPlacePanel(slot, side))
                     continue;
-                if (panelSlotManager.PlacePanel(slot, side) != null)
-                    panelsBack++;
+                GameObject panel = panelSlotManager.PlacePanel(slot, side);
+                if (panel == null)
+                    continue;
+                panelsBack++;
+                if (!p.Color.IsDefault)
+                    PartColorTag.SetPanelColor(panel, p.Color, notify: false);
             }
         }
+
+        PartColorGroups.Restore(snap.Groups);
+        // The step's palette comes back with it (in memory only: undo never
+        // rewrites the user's preferred palette).
+        FinishStyle.ApplyDesignPalette(snap.PanelSwatch, snap.DressingSwatch);
+        DecorScene.Restore(snap.Decor);
+        PartColorTag.NotifyChanged();
 
         yield return null;
         if (FinishController.Instance != null || snap.FinishApplied)
@@ -410,6 +494,7 @@ public class BuildHistory : MonoBehaviour
 
     void DestroyAllParts()
     {
+        DecorScene.Clear();
         int ghostMask = buildController != null ? buildController.ghostLayerMask.value : 0;
 
         foreach (BeamConnections conn in FindObjectsByType<BeamConnections>(FindObjectsSortMode.None))

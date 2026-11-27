@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using System.Collections.Generic;
 
 /// <summary>
 /// Professional CAD-style viewport navigation, modelled on Rhino's perspective
@@ -136,6 +137,7 @@ public class CadCameraController : MonoBehaviour
 
     Camera _cam;
     DragMode _mode = DragMode.None;
+    bool _poseInitialized;
 
     // Turntable: the camera always looks at _pivot from _distance.
     float _yaw;
@@ -149,10 +151,15 @@ public class CadCameraController : MonoBehaviour
 
     float _lastMiddleClickTime = -10f;
     Vector2 _lastPointer;
+    float _viewCenterX = .5f;
     float _viewCenterY = .5f;
+    bool _followUsableViewport;
+    float _contentFitFraction = .75f;
     BuildController _build;
     Bounds _builtBounds;
     bool _hasBuiltBounds;
+    Bounds _planningSceneBounds;
+    bool _hasPlanningSceneBounds;
     float _nextBoundsPoll;
     public Vector3 ViewTarget => _pivot;
     public float ViewYaw => _yaw;
@@ -167,21 +174,23 @@ public class CadCameraController : MonoBehaviour
 
     struct ViewPose
     {
-        public float yaw, pitch, distance, size, centerY, heightFraction;
+        public float yaw, pitch, distance, size, centerX, centerY, widthFraction, heightFraction;
         public Vector3 pivot;
     }
 
     ViewPose CapturePose() => new ViewPose
     {
         yaw = _yaw, pitch = _pitch, pivot = _pivot, distance = _distance,
-        size = _cam.orthographicSize, centerY = _viewCenterY, heightFraction = _presetHeightFraction
+        size = _cam.orthographicSize, centerX = _viewCenterX, centerY = _viewCenterY,
+        widthFraction = _presetWidthFraction, heightFraction = _presetHeightFraction
     };
 
     void RestorePose(ViewPose pose)
     {
         _yaw = pose.yaw; _pitch = pose.pitch; _pivot = pose.pivot;
         _distance = pose.distance; _cam.orthographicSize = pose.size;
-        _viewCenterY = pose.centerY; _presetHeightFraction = pose.heightFraction;
+        _viewCenterX = pose.centerX; _viewCenterY = pose.centerY;
+        _presetWidthFraction = pose.widthFraction; _presetHeightFraction = pose.heightFraction;
         ApplyPose();
     }
 
@@ -197,7 +206,9 @@ public class CadCameraController : MonoBehaviour
             pivot = Vector3.Lerp(_transitionFrom.pivot, _transitionTo.pivot, t),
             distance = Mathf.Lerp(_transitionFrom.distance, _transitionTo.distance, t),
             size = Mathf.Lerp(_transitionFrom.size, _transitionTo.size, t),
+            centerX = Mathf.Lerp(_transitionFrom.centerX, _transitionTo.centerX, t),
             centerY = Mathf.Lerp(_transitionFrom.centerY, _transitionTo.centerY, t),
+            widthFraction = Mathf.Lerp(_transitionFrom.widthFraction, _transitionTo.widthFraction, t),
             heightFraction = Mathf.Lerp(_transitionFrom.heightFraction, _transitionTo.heightFraction, t)
         });
         if (_transitionElapsed >= presetTransitionSeconds)
@@ -207,7 +218,12 @@ public class CadCameraController : MonoBehaviour
         }
     }
 
-    void OnDisable() => _transitioning = false;
+    void OnDisable()
+    {
+        _transitioning = false;
+        _mode = DragMode.None;
+        _lastMiddleClickTime = -10f;
+    }
 
     void RefreshBuiltBounds(bool force = false)
     {
@@ -216,6 +232,10 @@ public class CadCameraController : MonoBehaviour
         if (_build == null) _build = FindFirstObjectByType<BuildController>();
         _hasBuiltBounds = StructureBounds.TryCompute(_build, out var info);
         if (_hasBuiltBounds) _builtBounds = info.WorldBounds;
+        // A planning frame includes decor too. Cache the visible model bounds
+        // with the existing half-second poll rather than scanning every frame.
+        _hasPlanningSceneBounds = SpacePlanningUI.TryGetTarget(out var target) && target.IsValid &&
+            TryGetSceneBounds(out _planningSceneBounds);
     }
 
     /// <summary>Four standard corners plus a true top-down view; mouse navigation stays enabled.</summary>
@@ -224,6 +244,7 @@ public class CadCameraController : MonoBehaviour
         if (_cam == null) _cam = Camera.main;
         if (_cam == null) return;
         ViewPose from = CapturePose();
+        _followUsableViewport = false;
         _transitioning = false;
         RefreshBuiltBounds(true);
         _cam.orthographic = true;
@@ -234,24 +255,15 @@ public class CadCameraController : MonoBehaviour
         if (!_hasBuiltBounds && GroundGridController.Active != null &&
             GroundGridController.Active.TryGetViewFrame(out Vector2 center, out _))
             _pivot = new Vector3(center.x, GroundHeight, center.y);
-        // Centre the build in the usable scene above the dock, preserving the
-        // actual build centre as the orbit target rather than moving it away.
-        var canvas = GameObject.Find("UI_Canvas")?.GetComponent<Canvas>();
-        var dock = canvas != null ? canvas.transform.Find("Dock") as RectTransform : null;
-        float bottom = .04f;
-        if (dock != null && dock.gameObject.activeInHierarchy)
-        {
-            var corners = new Vector3[4]; dock.GetWorldCorners(corners);
-            var camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            bottom = Mathf.Clamp01(RectTransformUtility.WorldToScreenPoint(camera, corners[1]).y / Screen.height + .06f);
-        }
-        _viewCenterY = (Mathf.Min(bottom, .7f) + .90f) * .5f;
-        _presetHeightFraction = Mathf.Max(.2f, .90f - bottom);
+        if (TryGetPlanningBounds(out Bounds planning))
+            _pivot = planning.center;
+        RefreshUsableView();
         _distance = MinStandoff;
         _cam.orthographicSize = ZoomOutLimit();
         ApplyPose();
         RefreshStandoff();
         _cam.farClipPlane = Mathf.Max(_cam.farClipPlane, _distance * 2f + 50f);
+        _poseInitialized = true;
         if (animate && Application.isPlaying)
         {
             _transitionFrom = from;
@@ -262,7 +274,77 @@ public class CadCameraController : MonoBehaviour
         }
     }
 
+    // Centre the build in the usable scene above the dock, preserving the
+    // actual build centre as the orbit target rather than moving it away.
+    void RefreshUsableView(float fillFraction = 1f)
+    {
+        var canvas = GameObject.Find("UI_Canvas")?.GetComponent<Canvas>();
+        var dock = canvas != null ? canvas.transform.Find("Dock") as RectTransform : null;
+        float bottom = .04f;
+        float left = .05f;
+        var camera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        if (dock != null && dock.gameObject.activeInHierarchy)
+        {
+            var corners = new Vector3[4]; dock.GetWorldCorners(corners);
+            bottom = Mathf.Clamp01(RectTransformUtility.WorldToScreenPoint(camera, corners[1]).y / Mathf.Max(1, Screen.height) + .06f);
+        }
+        var aiPanel = canvas != null ? canvas.transform.Find("AIDesignPanel") as RectTransform : null;
+        if (aiPanel != null && aiPanel.gameObject.activeInHierarchy)
+        {
+            var corners = new Vector3[4]; aiPanel.GetWorldCorners(corners);
+            left = Mathf.Max(left, RectTransformUtility.WorldToScreenPoint(camera, corners[2]).x / Mathf.Max(1, Screen.width) + .025f);
+        }
+        bottom = Mathf.Min(bottom, .7f);
+        left = Mathf.Min(left, .75f);
+        _viewCenterX = (left + .95f) * .5f;
+        _viewCenterY = (bottom + .90f) * .5f;
+        _presetWidthFraction = Mathf.Max(.1f, (.95f - left) * fillFraction);
+        _presetHeightFraction = Mathf.Max(.1f, (.90f - bottom) * fillFraction);
+    }
+
+    float _presetWidthFraction = .9f;
     float _presetHeightFraction = 1f;
+
+    /// <summary>Fit the actual projected content, rather than the maximum
+    /// zoom-out sphere or room envelope. Bounds are individual visible parts,
+    /// avoiding empty corners of the complete room's world-axis bounds.</summary>
+    public void FrameContentBounds(IReadOnlyList<Bounds> content, float yaw, float pitch, float fillFraction = .75f)
+    {
+        if (_cam == null) _cam = GetComponent<Camera>() != null ? GetComponent<Camera>() : Camera.main;
+        if (_cam == null || content == null || content.Count == 0) return;
+        _transitioning = false;
+        _mode = DragMode.None;
+        _yaw = yaw;
+        _pitch = Mathf.Clamp(pitch, MinPitch, maxPitch);
+        _cam.orthographic = true;
+        _contentFitFraction = Mathf.Clamp(fillFraction, .5f, .9f);
+        _followUsableViewport = true;
+        RefreshUsableView(_contentFitFraction);
+        Quaternion facing = Quaternion.Euler(_pitch, _yaw, 0);
+        Quaternion inverse = Quaternion.Inverse(facing);
+        Bounds projected = default;
+        bool any = false;
+        foreach (Bounds bounds in content)
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = bounds.center + Vector3.Scale(bounds.extents,
+                    new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                corner = inverse * corner;
+                if (!any) { projected = new Bounds(corner, Vector3.zero); any = true; }
+                else projected.Encapsulate(corner);
+            }
+        _pivot = facing * projected.center;
+        float vertical = projected.extents.y / _presetHeightFraction;
+        float horizontal = projected.extents.x / Mathf.Max(.01f, _cam.aspect * _presetWidthFraction);
+        _cam.orthographicSize = Mathf.Max(minViewSize, vertical, horizontal);
+        _distance = MinStandoff;
+        _poseInitialized = true;
+        RefreshBuiltBounds(true);
+        ApplyPose();
+        SeatPivotOnGround();
+        RefreshStandoff();
+        _cam.farClipPlane = Mathf.Max(_cam.farClipPlane, _distance * 2 + 50);
+    }
 
     void OnEnable()
     {
@@ -270,7 +352,11 @@ public class CadCameraController : MonoBehaviour
         if (_cam == null)
             _cam = Camera.main;
 
-        SyncPoseFromTransform();
+        // Dialogs temporarily disable navigation. Keep the existing pivot:
+        // re-picking from the rig loses the preset's dock-centered framing.
+        // Scheme changes explicitly call ShowPreset to choose a new pose.
+        if (!_poseInitialized)
+            SyncPoseFromTransform();
 
         // In case the walkthrough scheme left the cursor locked.
         Cursor.lockState = CursorLockMode.None;
@@ -288,12 +374,21 @@ public class CadCameraController : MonoBehaviour
         _yaw = e.y;
         _pitch = Mathf.Clamp(NormalizePitch(e.x), MinPitch, maxPitch);
         SeedTargetAlongView();
+        _poseInitialized = true;
     }
 
     void Update()
     {
         if (_cam == null)
             return;
+        if (_followUsableViewport)
+        {
+            float oldX = _viewCenterX, oldY = _viewCenterY;
+            RefreshUsableView(_contentFitFraction);
+            if (!Mathf.Approximately(oldX, _viewCenterX) || !Mathf.Approximately(oldY, _viewCenterY))
+                ApplyPose();
+        }
+        if (UIKeyboardFocus.IsTyping) return;
 
         bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
@@ -461,7 +556,10 @@ public class CadCameraController : MonoBehaviour
         transform.rotation = rot;
         transform.position = _pivot - rot * Vector3.forward * _distance;
         if (Orthographic)
+        {
             transform.position -= rot * Vector3.up * ((_viewCenterY * 2f - 1f) * _cam.orthographicSize);
+            transform.position -= rot * Vector3.right * ((_viewCenterX * 2f - 1f) * _cam.orthographicSize * _cam.aspect);
+        }
     }
 
     /// <summary>Move the camera so the grabbed world point stays under the cursor.</summary>
@@ -531,7 +629,10 @@ public class CadCameraController : MonoBehaviour
     /// </summary>
     public void EnterIsometric(Vector3 focus, float yaw, float viewSize)
     {
+        _followUsableViewport = false;
+        _viewCenterX = .5f;
         _viewCenterY = .5f;
+        _presetWidthFraction = .9f;
         _presetHeightFraction = 1f;
         if (_cam == null)
             _cam = GetComponent<Camera>() != null ? GetComponent<Camera>() : Camera.main;
@@ -551,6 +652,7 @@ public class CadCameraController : MonoBehaviour
         SetViewSize(viewSize);
         SeatPivotOnGround();
         RefreshStandoff();
+        _poseInitialized = true;
     }
 
     void SetViewSize(float size)
@@ -583,6 +685,8 @@ public class CadCameraController : MonoBehaviour
     /// The height is the tight side on a landscape window; on a portrait one
     /// the width is, so the diagonal is divided by the aspect there. That
     /// follows the window, never the orbit.
+    /// A selected planning target also contributes its full 3D envelope, so
+    /// framing the chosen room is not immediately undone by this limit.
     /// </summary>
     float ZoomOutLimit()
     {
@@ -607,11 +711,41 @@ public class CadCameraController : MonoBehaviour
                 ? GroundGridController.Active.zonePaddingModules * NeospaceUnits.ModuleMeters : 0f;
             Vector3 reach = _builtBounds.extents + new Vector3(margin, 0, margin);
             float radius = reach.magnitude * Mathf.Max(1.1f, zoomOutPadding);
-            limit = radius * Mathf.Max(1f / _presetHeightFraction, 1f / Mathf.Max(.01f, _cam.aspect * .9f));
+            limit = radius * Mathf.Max(1f / _presetHeightFraction, 1f / Mathf.Max(.01f, _cam.aspect * _presetWidthFraction));
         }
         else limit /= _presetHeightFraction;
 
+        // The selected room/product envelope is real framing content even
+        // before parts exist. Its sphere is independent of the orbit angle.
+        if (_cam != null && TryGetPlanningBounds(out Bounds planning))
+            limit = Mathf.Max(limit, PlanningViewSize(planning));
+
         return Mathf.Max(limit, minViewSize);
+    }
+
+    bool TryGetPlanningBounds(out Bounds bounds)
+    {
+        bounds = default;
+        if (!SpacePlanningUI.TryGetTarget(out SpacePlanningTarget target) || !target.IsValid)
+            return false;
+
+        // Match SpacePlanningUI's outline: ground-centred on the structure,
+        // with the selected height extending upwards from that baseline.
+        Vector3 groundCenter = _hasBuiltBounds
+            ? new Vector3(_builtBounds.center.x, _builtBounds.min.y, _builtBounds.center.z)
+            : Vector3.zero;
+        Vector3 size = target.SizeMm * NeospaceUnits.UnitsPerMm;
+        bounds = new Bounds(groundCenter + Vector3.up * (size.y * .5f), size);
+        if (_hasBuiltBounds) bounds.Encapsulate(_builtBounds);
+        if (_hasPlanningSceneBounds) bounds.Encapsulate(_planningSceneBounds);
+        return true;
+    }
+
+    float PlanningViewSize(Bounds bounds)
+    {
+        float radius = bounds.extents.magnitude * Mathf.Max(1f, fitPadding, zoomOutPadding);
+        return radius * Mathf.Max(1f / _presetHeightFraction,
+            1f / Mathf.Max(.01f, _cam.aspect * _presetWidthFraction));
     }
 
     /// <summary>
@@ -669,7 +803,16 @@ public class CadCameraController : MonoBehaviour
     void RefreshStandoff()
     {
         float needed = MinStandoff;
-        if (TryGetSceneBounds(out Bounds b))
+        bool hasBounds = TryGetSceneBounds(out Bounds b);
+        RefreshBuiltBounds();
+        bool planning = TryGetPlanningBounds(out Bounds planningBounds);
+        if (planning)
+        {
+            if (hasBounds) b.Encapsulate(planningBounds);
+            else b = planningBounds;
+            hasBounds = true;
+        }
+        if (hasBounds)
         {
             float reach = Vector3.Distance(_pivot, b.center) + b.extents.magnitude;
             needed = Mathf.Max(needed, reach + StandoffMargin);
@@ -681,6 +824,8 @@ public class CadCameraController : MonoBehaviour
             _distance = needed;
             ApplyPose();
         }
+        if (planning)
+            _cam.farClipPlane = Mathf.Max(_cam.farClipPlane, _distance * 2f + 50f);
     }
 
     // ------------------------------------------------------------------
@@ -727,7 +872,11 @@ public class CadCameraController : MonoBehaviour
     void SeatTargetOnViewAxis()
     {
         Vector3 eye = transform.position;
-        if (Orthographic) eye += transform.up * ((_viewCenterY * 2f - 1f) * _cam.orthographicSize);
+        if (Orthographic)
+        {
+            eye += transform.up * ((_viewCenterY * 2f - 1f) * _cam.orthographicSize);
+            eye += transform.right * ((_viewCenterX * 2f - 1f) * _cam.orthographicSize * _cam.aspect);
+        }
         float along = Vector3.Dot(_pivot - eye, transform.forward);
         _distance = Mathf.Clamp(along > 0.0001f ? along : _distance, minDistance, DistanceCap);
         _pivot = eye + transform.forward * _distance;
@@ -766,6 +915,27 @@ public class CadCameraController : MonoBehaviour
     {
         if (Input.GetKeyDown(fitKey))
             ZoomExtents();
+    }
+
+    /// <summary>Frame the chosen space and the model after size setup, keeping the current viewing angle.</summary>
+    public void FramePlanningTarget()
+    {
+        if (_cam == null) _cam = GetComponent<Camera>() != null ? GetComponent<Camera>() : Camera.main;
+        if (_cam == null) return;
+        RefreshBuiltBounds(true);
+        if (!Orthographic || !TryGetPlanningBounds(out Bounds bounds))
+        {
+            ZoomExtents();
+            return;
+        }
+
+        _transitioning = false;
+        _mode = DragMode.None;
+        RefreshUsableView();
+        _pivot = bounds.center;
+        SetViewSize(Mathf.Max(minViewSize, PlanningViewSize(bounds)));
+        RefreshStandoff();
+        _poseInitialized = true;
     }
 
     /// <summary>Frame everything that has been built (ignores the floor grid).</summary>

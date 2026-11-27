@@ -72,7 +72,9 @@ public class SpaceEditSession : MonoBehaviour
         string uniqueName,
         bool updateAll)
     {
-        var result = new List<SpaceHistory.InstanceState>(states.Count);
+        var result = new SpaceHistory.SceneState();
+        result.DecorIncluded = states is SpaceHistory.SceneState scene && scene.DecorIncluded;
+        result.Decor.AddRange(DecorRecord.Copy(SpaceHistory.DecorOf(states)));
         for (int i = 0; i < states.Count; i++)
         {
             SpaceHistory.InstanceState s = states[i];
@@ -86,8 +88,19 @@ public class SpaceEditSession : MonoBehaviour
                 s.Price = newPrice;
                 if (!updateAll && !string.IsNullOrEmpty(uniqueName))
                     s.PieceName = uniqueName;
+                if (!string.IsNullOrEmpty(s.InstanceId))
+                    result.RegenerateDecorFor.Add(s.InstanceId);
             }
             result.Add(s);
+        }
+        // A re-issued design brings the edited design's furnishings: the
+        // decor that rode on the affected copies (and anything parented to
+        // it) leaves the state and is spawned again from the new code when
+        // the space is rebuilt. Room decor and other designs' decor stay.
+        if (result.RegenerateDecorFor.Count > 0)
+        {
+            HashSet<string> gone = DecorScene.AttachedIds(result.Decor, null, result.RegenerateDecorFor);
+            result.Decor.RemoveAll(record => gone.Contains(record.InstanceId));
         }
         return result;
     }
@@ -118,7 +131,7 @@ public class SpaceEditSession : MonoBehaviour
         ConfigurationCodeValidation check = ConfigurationCode.Validate(_originalCode);
         if (!check.IsValid)
         {
-            SelectionStatus.Set("This piece can't be edited: " + check.Error, 6f);
+            SelectionStatus.Set("This design can't be customised: " + check.Error, 6f);
             _busy = false;
             yield break;
         }
@@ -178,7 +191,7 @@ public class SpaceEditSession : MonoBehaviour
             model = ConfigurationCapture.Capture(buildController);
             if (model.Beams.Count == 0 && model.Panels.Count == 0)
             {
-                SelectionStatus.Set("The grid is empty · the edited piece needs at least one part.", 4f);
+                SelectionStatus.Set("The grid is empty · the design needs at least one part.", 4f);
                 return;
             }
             newCode = ConfigurationCode.Encode(model);
@@ -368,7 +381,7 @@ public class SpaceEditSession : MonoBehaviour
             return;
 
         int copies = CountByCode(interaction.CurrentStates(), _originalCode);
-        _barLabel.text = $"Editing \"{_pieceName}\" · {copies} cop{(copies == 1 ? "y" : "ies")} in your space";
+        _barLabel.text = $"Customising \"{_pieceName}\" · {copies} cop{(copies == 1 ? "y" : "ies")} in your space";
         _updateLabel.text = copies == 1 ? "Update it" : $"Update all {copies}";
         _bar.gameObject.SetActive(true);
         _bar.SetAsLastSibling();
@@ -394,7 +407,7 @@ public class SpaceEditSession : MonoBehaviour
         _bar.anchorMin = _bar.anchorMax = new Vector2(0.5f, 1f);
         _bar.pivot = new Vector2(0.5f, 1f);
         _bar.anchoredPosition = new Vector2(0f, -96f);
-        _bar.sizeDelta = new Vector2(620f, 64f);
+        _bar.sizeDelta = new Vector2(700f, 64f);
 
         var img = go.GetComponent<Image>();
         img.color = Card;
@@ -412,8 +425,10 @@ public class SpaceEditSession : MonoBehaviour
         _barLabel.alignment = TextAlignmentOptions.MidlineLeft;
         _barLabel.overflowMode = TextOverflowModes.Ellipsis;
 
-        _updateLabel = BarButton("Btn_UpdateAll", "Update all", Accent, Color.white, -238f, 118f, ApplyUpdateAll);
-        BarButton("Btn_MakeUnique", "Make unique", Surface, Ink, -120f, 112f, ApplyMakeUnique);
+        // "Save as new design" rather than "Make unique": it says what you
+        // get — a design of your own, with only the selected copies switched.
+        _updateLabel = BarButton("Btn_UpdateAll", "Update all", Accent, Color.white, -262f, 118f, ApplyUpdateAll);
+        BarButton("Btn_MakeUnique", "Save as new design", Surface, Ink, -100f, 150f, ApplyMakeUnique);
         BarButton("Btn_CancelEdit", "Cancel", Ink, Surface, -14f, 74f, CancelEdit);
 
         _bar.gameObject.SetActive(false);

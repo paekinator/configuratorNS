@@ -75,6 +75,13 @@ internal static class PlacementCollisionValidator
         Transform instanceRoot = instance.transform;
         float safeHostTolerance = Mathf.Max(0f, hostPenetrationTolerance);
 
+        // A load bearing bar is a shelf support that lives INSIDE a bay: it
+        // may run through a panelled opening and a panel may be laid over it
+        // later. Panel blockers exist to keep frame members out of a bay that
+        // holds a panel, so they (and the panel boards themselves) are not
+        // obstacles for a bar. Every other clash rule still applies.
+        bool loadBearingBar = BeamPartUtility.IsLoadBearingBar(instance.name);
+
         for (int i = 0; i < hits.Length; i++)
         {
             Collider hit = hits[i];
@@ -95,6 +102,12 @@ internal static class PlacementCollisionValidator
                 continue;
 
             if (hit.GetComponentInParent<AttachmentPoint>() != null)
+                continue;
+
+            if (loadBearingBar &&
+                (IsInMask(hit.gameObject.layer, panelBlockerMask) ||
+                 hit.GetComponentInParent<PanelSlotHandle>() != null ||
+                 hit.GetComponentInParent<PanelInstance>() != null))
                 continue;
 
             if (!TryGetWorstPenetrationDepth(activeOwnColliders, hit, out float worstDepth))

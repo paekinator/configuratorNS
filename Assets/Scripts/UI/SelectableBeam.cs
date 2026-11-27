@@ -51,6 +51,16 @@ public class SelectableBeam : MonoBehaviour
                     r.sharedMaterials = orig;
             }
         }
+
+        // A colour can change while the selection highlight is showing.
+        // Resolve the current panel colour now instead of displaying its old
+        // snapshot until the finish controller's next retry poll.
+        if (!selected)
+        {
+            PanelInstance panel = GetComponentInParent<PanelInstance>();
+            if (panel != null)
+                FinishStyleController.RestylePanelNow(panel.gameObject);
+        }
     }
 
     public bool IsSelected() => _selected;

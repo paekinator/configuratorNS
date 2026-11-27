@@ -37,15 +37,16 @@ public static class SpaceCodec
 
     public static string Encode(List<SpaceHistory.InstanceState> states)
     {
-        if (states == null || states.Count == 0)
-            throw Bad("The space is empty · place at least one piece before sharing a code.");
+        List<DecorRecord> decor = states != null ? SpaceHistory.DecorOf(states) : new List<DecorRecord>();
+        if (states == null || (states.Count == 0 && decor.Count == 0))
+            throw Bad("The space is empty · place at least one design before sharing a code.");
 
         // Distinct pieces, sorted by code for determinism.
         var byCode = new Dictionary<string, (string name, int priceCents)>(StringComparer.Ordinal);
         foreach (SpaceHistory.InstanceState s in states)
         {
             if (string.IsNullOrEmpty(s.Code))
-                throw Bad($"\"{s.PieceName}\" has no piece code and can't be shared.");
+                throw Bad($"\"{s.PieceName}\" has no design code and can't be shared.");
             if (!byCode.ContainsKey(s.Code))
                 byCode[s.Code] = (CleanName(s.PieceName), Mathf.RoundToInt(s.Price * 100f));
         }
@@ -57,27 +58,31 @@ public static class SpaceCodec
             indexByCode[codes[i]] = i;
 
         // Instances in integer grid coordinates, normalised to min = 0.
-        var instances = new List<(int piece, int xMm, int zMm, int quarter)>(states.Count);
+        var instances = new List<(int piece, int xMm, int zMm, int quarter, string id)>(states.Count);
         int minX = int.MaxValue, minZ = int.MaxValue;
         foreach (SpaceHistory.InstanceState s in states)
         {
             int x = Mathf.RoundToInt(NeospaceUnits.ToMm(s.Position.x));
             int z = Mathf.RoundToInt(NeospaceUnits.ToMm(s.Position.z));
             int q = ((Mathf.RoundToInt(s.YawDegrees / 90f) % 4) + 4) % 4;
-            instances.Add((indexByCode[s.Code], x, z, q));
+            instances.Add((indexByCode[s.Code], x, z, q, s.InstanceId));
             minX = Mathf.Min(minX, x);
             minZ = Mathf.Min(minZ, z);
         }
+        // Furnished spaces keep their absolute origin. Surface locators and
+        // sub-millimetre decor poses must not shift independently of structure.
+        if (decor.Count > 0) { minX = 0; minZ = 0; }
         for (int i = 0; i < instances.Count; i++)
             instances[i] = (instances[i].piece,
-                instances[i].xMm - minX, instances[i].zMm - minZ, instances[i].quarter);
+                instances[i].xMm - minX, instances[i].zMm - minZ, instances[i].quarter, instances[i].id);
 
         instances.Sort((a, b) =>
         {
             int c = a.piece.CompareTo(b.piece);
             if (c == 0) c = a.xMm.CompareTo(b.xMm);
             if (c == 0) c = a.zMm.CompareTo(b.zMm);
-            return c != 0 ? c : a.quarter.CompareTo(b.quarter);
+            if (c == 0) c = a.quarter.CompareTo(b.quarter);
+            return c != 0 ? c : StringComparer.Ordinal.Compare(a.id, b.id);
         });
 
         var sb = new StringBuilder(256);
@@ -88,9 +93,16 @@ public static class SpaceCodec
             sb.Append("P|").Append(name).Append('|').Append(priceCents)
               .Append('|').Append(code).Append('\n');
         }
-        foreach ((int piece, int xMm, int zMm, int quarter) in instances)
+        foreach ((int piece, int xMm, int zMm, int quarter, string id) in instances)
+        {
             sb.Append("I|").Append(piece).Append('|').Append(xMm)
-              .Append('|').Append(zMm).Append('|').Append(quarter).Append('\n');
+              .Append('|').Append(zMm).Append('|').Append(quarter);
+            if (!string.IsNullOrEmpty(id))
+                sb.Append('|').Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(id)));
+            sb.Append('\n');
+        }
+        if (decor.Count > 0 || (states is SpaceHistory.SceneState scene && scene.DecorIncluded))
+            sb.Append("D|").Append(Convert.ToBase64String(DecorRecordCodec.Encode(decor))).Append('\n');
 
         byte[] payload = Deflate(Encoding.UTF8.GetBytes(sb.ToString()));
 
@@ -160,7 +172,7 @@ public static class SpaceCodec
             throw Damaged("The code content is not recognised.");
 
         var pieces = new List<(string name, float price, string code)>();
-        var states = new List<SpaceHistory.InstanceState>();
+        var states = new SpaceHistory.SceneState { DecorIncluded = false };
 
         foreach (string line in lines)
         {
@@ -169,24 +181,25 @@ public static class SpaceCodec
                 // P|name|priceCents|pieceCode — the piece code never contains '|'.
                 string[] parts = line.Split('|');
                 if (parts.Length != 4 || !int.TryParse(parts[2], out int cents))
-                    throw Damaged("The code contains a malformed piece entry.");
+                    throw Damaged("The code contains a malformed design entry.");
                 pieces.Add((parts[1], cents / 100f, parts[3]));
             }
             else if (line.StartsWith("I|", StringComparison.Ordinal))
             {
                 string[] parts = line.Split('|');
-                if (parts.Length != 5 ||
+                if ((parts.Length != 5 && parts.Length != 6) ||
                     !int.TryParse(parts[1], out int pieceIndex) ||
                     !int.TryParse(parts[2], out int xMm) ||
                     !int.TryParse(parts[3], out int zMm) ||
                     !int.TryParse(parts[4], out int quarter))
                     throw Damaged("The code contains a malformed placement entry.");
                 if (pieceIndex < 0 || pieceIndex >= pieces.Count)
-                    throw Damaged("The code references a missing piece.");
+                    throw Damaged("The code references a missing design.");
 
                 (string name, float price, string code) = pieces[pieceIndex];
                 states.Add(new SpaceHistory.InstanceState
                 {
+                    InstanceId = parts.Length == 6 ? DecodeIdentity(parts[5]) : null,
                     PieceId = "shared",
                     PieceName = name,
                     Code = code,
@@ -195,17 +208,24 @@ public static class SpaceCodec
                     YawDegrees = ((quarter % 4) + 4) % 4 * 90f
                 });
             }
+            else if (line.StartsWith("D|", StringComparison.Ordinal))
+            {
+                if (states.DecorIncluded) throw Damaged("The space contains repeated decor data.");
+                states.DecorIncluded = true;
+                try { states.Decor.AddRange(DecorRecordCodec.Decode(Convert.FromBase64String(line.Substring(2)))); }
+                catch (FormatException) { throw Damaged("The space contains malformed decor data."); }
+            }
         }
 
-        if (states.Count == 0)
-            throw Damaged("The code contains no placed pieces.");
+        if (states.Count == 0 && states.Decor.Count == 0)
+            throw Damaged("The code contains no placed designs.");
 
         // Every embedded piece code must itself be loadable.
         foreach ((string name, float _, string code) in pieces)
         {
             ConfigurationCodeValidation check = ConfigurationCode.Validate(code);
             if (!check.IsValid)
-                throw Damaged($"The piece \"{name}\" inside this space code is invalid: {check.Error}");
+                throw Damaged($"The design \"{name}\" inside this space code is invalid: {check.Error}");
         }
 
         return states;
@@ -258,5 +278,14 @@ public static class SpaceCodec
         {
             throw Bad("The code contains invalid characters.");
         }
+    }
+    static string DecodeIdentity(string value)
+    {
+        try
+        {
+            if (value.Length > 1024) throw Damaged("The space contains an invalid instance identity.");
+            return Encoding.UTF8.GetString(Convert.FromBase64String(value));
+        }
+        catch (FormatException) { throw Damaged("The space contains an invalid instance identity."); }
     }
 }

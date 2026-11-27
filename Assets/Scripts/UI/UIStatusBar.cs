@@ -128,6 +128,12 @@ public class UIStatusBar : MonoBehaviour
         if (SelectionStatus.TryGet(out string selectionMessage))
             return selectionMessage;
 
+        // A dock page other than Build describes itself here. The line sat
+        // in the dock's footer until the footer went with the slim dock; the
+        // pill is the one place left that stands for "what is this page".
+        if (DockPageCaption.TryGet(out string pageCaption))
+            return pageCaption;
+
         if (UIInteractionState.CurrentExperience == UIInteractionState.Experience.Guided)
         {
             var session = FindFirstObjectByType<TemplateSession>();
@@ -156,6 +162,7 @@ public class UIStatusBar : MonoBehaviour
                 FreePartKind.Vertical => "Vertical frame",
                 FreePartKind.Horizontal => "Horizontal beam",
                 FreePartKind.Twist => "Twist beam",
+                FreePartKind.LoadBearing => "Load bearing bar",
                 _ => null
             };
             return toolName == null
@@ -192,6 +199,15 @@ public class UIStatusBar : MonoBehaviour
             return isValid
                 ? $"{id}  |  Click to place the frame  |  Above the peg = standing, below = hanging"
                 : $"{id}  |  This spot is blocked · try another peg dot or clear ground";
+        }
+
+        if (BeamPartUtility.IsLoadBearingBar(id))
+        {
+            if (!hasPose)
+                return $"{id}  |  Aim at a ring marker (a free hole) on a frame · the bar may run through a panelled bay";
+            return isValid
+                ? $"{id}  |  Click to place the load bearing bar"
+                : $"{id}  |  This spot is blocked · aim at a ring at the height you want";
         }
 
         if (BeamPartUtility.IsHorizontalLike(id))

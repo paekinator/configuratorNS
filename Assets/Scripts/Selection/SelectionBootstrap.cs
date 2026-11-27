@@ -64,6 +64,10 @@ public static class SelectionBootstrap
         gizmo.buildController = build;
         gizmo.panelSlotManager = build.panelSlotManager;
 
+        // Veneer / cap selection for individual part colours (the marquee
+        // controller routes clicks on dressing here).
+        PartColorSelection.Ensure(host);
+
         var markers = host.GetComponent<AttachmentMarkerController>() ?? host.AddComponent<AttachmentMarkerController>();
         markers.cam = cam;
         markers.buildController = build;

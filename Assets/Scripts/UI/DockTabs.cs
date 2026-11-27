@@ -4,14 +4,15 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The dock's tab row: three equal blocks reading Build, Blocks and Checkout.
+/// The dock's tab row: equal blocks reading Add and Designs in the Design
+/// workspace, Designs and Colours in the Space workspace.
 ///
 /// Styled as the NEOSPACE mockup has it — the nav strip is white, and the
 /// ACTIVE tab's block is filled with the same black as the body beneath it so
 /// the two read as one surface, with a hairline of low-opacity white between
 /// them. That replaces the earlier underline treatment.
 ///
-/// It switches pages, not experiences. Build is not a page of its own: it
+/// It switches pages, not experiences. Add is not a page of its own: it
 /// shows whichever of the parts/tools pages matches
 /// <see cref="UIInteractionState.CurrentExperience"/>, which the Tools/Parts
 /// list in the dock's left column drives. Blocks and Checkout own a page each.
@@ -23,19 +24,26 @@ public class DockTabs : MonoBehaviour
 {
     public enum Page
     {
-        /// <summary>Defers to CurrentExperience: the tools page or the parts page.</summary>
-        Build,
-        Blocks,
-        Checkout,
-        Style,
-        LiteBlocks
+        /// <summary>Defers to CurrentExperience: the quick tools page or the parts page.</summary>
+        Add,
+        /// <summary>The design library, in the Design workspace.</summary>
+        Designs,
+        /// <summary>Colour groups of the selected design, in the Space workspace.</summary>
+        Colours,
+        /// <summary>The same design library, shown by the Space workspace's tab.</summary>
+        SpaceDesigns,
+        /// <summary>Shared decor library and contextual item controls.</summary>
+        Decor
     }
 
-    /// <summary>Which mode a tab belongs to. The dock swaps sets, not labels.</summary>
+    /// <summary>
+    /// Which workspace a tab belongs to. The dock swaps sets, not labels.
+    /// Design is the part-by-part editor (Piece mode); Space is the room.
+    /// </summary>
     public enum Mode
     {
-        Pro,
-        Lite
+        Design,
+        Space
     }
 
     [System.Serializable]
@@ -80,8 +88,8 @@ public class DockTabs : MonoBehaviour
     /// <summary>The shared Tools/Parts column; only Build has one.</summary>
     public GameObject buildColumn;
 
-    Page _current = Page.Build;
-    Mode _mode = Mode.Pro;
+    Page _current = Page.Add;
+    Mode _mode = Mode.Design;
 
     void Awake()
     {
@@ -103,7 +111,7 @@ public class DockTabs : MonoBehaviour
 
         // Read the mode rather than assume Pro: this component can be enabled
         // after a mode switch has already happened.
-        _mode = SpaceModeController.Active ? Mode.Lite : Mode.Pro;
+        _mode = SpaceModeController.Active ? Mode.Space : Mode.Design;
         _current = DefaultPage(_mode);
         Refresh();
     }
@@ -115,10 +123,10 @@ public class DockTabs : MonoBehaviour
         SpaceModeController.ModeChanged -= HandleModeChanged;
     }
 
-    static Page DefaultPage(Mode mode) => mode == Mode.Pro ? Page.Build : Page.LiteBlocks;
+    static Page DefaultPage(Mode mode) => mode == Mode.Design ? Page.Add : Page.SpaceDesigns;
 
     void HandleModeChanged(bool spaceActive) =>
-        SetMode(spaceActive ? Mode.Lite : Mode.Pro);
+        SetMode(spaceActive ? Mode.Space : Mode.Design);
 
     /// <summary>
     /// Swap the tab set. Public for the same reason BuildColumnTabs'
@@ -142,21 +150,21 @@ public class DockTabs : MonoBehaviour
     void HandleExperienceChanged(UIInteractionState.Experience experience)
     {
         // Picking a tool or a part means the user is building, so follow them
-        // back to that tab rather than leaving them on Checkout with the
-        // selection silently changed underneath. Lite has no Build tab, and
+        // back to that tab rather than leaving them on Designs with the
+        // selection silently changed underneath. Space has no Add tab, and
         // the experience means nothing there, so leave it where it is.
-        if (_mode == Mode.Pro)
-            _current = Page.Build;
+        if (_mode == Mode.Design)
+            _current = Page.Add;
 
         Refresh();
     }
 
     /// <summary>
-    /// Whether the Build tab is the one on screen — and so whether either of
+    /// Whether the Add tab is the one on screen — and so whether either of
     /// its two panels has any business being visible. Exposed for the wiring
     /// check, which asserts that nothing else shows them.
     /// </summary>
-    public bool ShowingBuild => _mode == Mode.Pro && _current == Page.Build;
+    public bool ShowingBuild => _mode == Mode.Design && _current == Page.Add;
 
     public Page CurrentPage => _current;
     public Mode CurrentMode => _mode;

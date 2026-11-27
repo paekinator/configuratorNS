@@ -31,6 +31,7 @@ Unity-based 3D configurator for assembling a modular **V/H beam** system with st
 ### 1.1 Parts
 - **Vertical beams (V#):** primary posts placed on floor or snapped to pegs.
 - **Horizontal beams (H#):** connect by snapping a peg into a hole.
+- **Load bearing bars (L#, catalogue "Load Bearing Bar H#"):** shelf supports that place exactly like an H beam but live *inside* a panel bay (see 2.5).
 
 ### 1.2 Attachment Points (AP)
 Each beam prefab contains child objects with an `AttachmentPoint` component:
@@ -81,6 +82,26 @@ The end you place first determines what the other end becomes:
   - the **other end becomes H-only**, meaning only **H beam holes** can connect there
 
 **Goal:** Twist beams enforce a controlled H↔V transition, preventing incorrect connections.
+
+### 2.5 Load Bearing Bars (Horizontal, non-structural for bays)
+Load bearing bars (`Assets/Models/Load Bearing Bar H{n}.fbx` → `Assets/Prefabs/LoadBearingBars/L{n}.prefab`,
+sizes 3/5/7/9/11/15) are slim tubes (26 × 28 mm) with the H beam's body length and **end pegs only** — no side holes,
+so nothing can ever join a bar.
+
+They behave exactly like an H beam for placement:
+- Parts palette card **Load bearing bar** → same two-step tool (click a blue ring, pick a length on the scale, only produced bar sizes are ticks)
+- peg → hole snapping, hole/peg occupancy, overlap validation, selection, move, delete, copy/paste, undo/redo, save/load (registry ids 96–101)
+- a bar entering a beam's side hole gets the same 90° roll as an H-on-H branch
+
+…and differ from an H beam in exactly one respect: **a bar is not a bay edge.**
+- `PanelSlotManager` never reads an L root as an H span, and a bar plugged into a rail is a *branch, not a corner* (like a twist). Placing a bar therefore never creates, splits or removes a panel slot.
+- Panel blockers (and panel boards) are not obstacles for a bar: it may be placed inside a bay that already holds a panel, and a panel may be placed over a bar afterwards — the bar stays.
+- The panel layer mover carries the bars lying inside a bay along with the panel and its rails.
+- The finish planner reads bars as joint sources only: the veneer on a post/beam breaks where a bar's peg enters, but a bar itself is never dressed.
+
+Type identity is the single-letter prefix like V/H/T (`BeamPartUtility.IsLoadBearingBar`, `BeamKind.LoadBearing`);
+`Naming` maps `L7` ↔ `Load Bearing Bar H7`. Regenerate the prefabs with **Tools → Configurator → Beam Prefab Builder**
+(it detects the catalogue-named FBX files).
 
 ---
 
@@ -165,7 +186,7 @@ Each detected slot supports two panels:
 ### 5.3 Block Frames When Panel Exists
 If any panel exists in a slot, frame placement inside that slot must be blocked:
 - Slot spawns a `PanelBlocker` collider aligned to rectangle plane
-- BuildController treats PanelBlocker collisions as illegal overlap
+- BuildController treats PanelBlocker collisions as illegal overlap (load bearing bars are exempt — see 2.5)
 - When panels removed and slot empty → blocker turns off
 
 ### 5.4 Panel Fit Rules
@@ -269,6 +290,49 @@ supplied simplified meshes.
 - `Assets/Scripts/Veneer/` (VeneerManager, VeneerPrefabLibrary) is the
   retired strip-based prototype and is not used.
 
+### 7.4 Colours: palette, individual parts, colour groups
+- **Palette** (Palette card / Space panel → `FinishPaletteUI`): one panel
+  swatch and one veneer/cap swatch for every part that has no colour of its
+  own. It is stored with the design (a loaded design brings its pair back)
+  and, in Space Mode, governs the frozen pieces' uncoloured parts.
+- **Individual parts**: click a veneer or cap (the finish controller
+  ray-tests the plates itself, they carry no colliders), Shift+click or drag
+  a rectangle to select several finishes at once — veneers, caps and panels
+  together — and the **Colours** panel opens. A selected frame (marquee +
+  **Colour** on the action card) stands for every veneer and cap on it,
+  unless some of its own veneers are selected. A swatch colours exactly the
+  selection; **Follow palette** clears it; feet stay black.
+- **Colour groups**: with several finishes selected press **Group
+  selection** — they become one numbered group that always shares a
+  colour; the chip row adds a selection to an existing group. The panel's
+  **COLOUR GROUPS** list shows every group with its colour and member
+  count: a row **selects the whole group** (members highlight in the
+  scene), and the swatch row then recolours all of them at once — that is
+  how whoever opens the design later gives group 1 another colour. × on a
+  row dissolves the group (parts keep their colour). The palette popover's
+  **Colour groups** button opens the panel with nothing selected. One undo
+  step per action.
+- **Lite mode**: a placed piece's structure is sealed, but its colour groups
+  stay adjustable — select pieces, press **Colours** on the action card (or
+  Palette → Colour groups), pick one of the piece's groups and a swatch.
+  The selected copies are re-issued with the group recoloured (their design
+  code changes; unselected copies keep theirs; one Space undo step), so the
+  space code, the saved project and the merge all carry it. Individual
+  part colours are deliberately not editable in Lite: a merged space has no
+  single "part" behind a split beam or a re-cut board, and the groups are
+  the colour choices the design was made with. Open the piece in Pro
+  (Edit) to change those.
+- **Where colours live**: `PartColorTag` on the panel object or the frame
+  root (dressing addressed by `DressingKey`: face, offset along the frame,
+  kind — see `CONFIG_CODE_SCHEMA.md` §2.6); `PartColorGroups` is the
+  design's group table. They travel through history snapshots, the
+  configuration code's 0x10 block, blocks/stamps (groups merge by id),
+  moves, layer moves and length changes, and frozen Space pieces (group
+  colours baked in). The palette popover's **Reset individual part
+  colours** returns everything to the palette.
+- The quote request lists panels and veneers per colour and each group with
+  its member count.
+
 ---
 
 ## 8) Scripts & Responsibilities (High Level)
@@ -310,11 +374,20 @@ supplied simplified meshes.
   - `UIStatusBar.cs`
   - `UIToolbarController.cs`
   - `PartSelectorUI.cs`
+  - `UI/BuildKitPanelUI.cs` — the live price button and its panel (parts list, quote, your space, design code)
+  - `UI/DockPageCaption.cs`, `UI/DockCollapse.cs` — the dock's page caption in the status pill; collapse and auto-collapse
+
+### Start and profiles
+- `Start/StartScreenUI.cs` — "What are you making?": intent line and chips, then the size; lands in the right workspace. Shown once per device, Start again in the project menu, never in batch mode.
+- `Start/StartPresets.cs` — the goals (spaces, products), their preset sizes and keywords in one table; `StartIntent` reads a typed line into a goal and sizes. `StartIntentSelfTest` runs in `ConfiguratorValidation`.
+- `Start/WorkspaceProfile.cs` — Furnish / Customise / Design / Engineering; the Controls selector in View (`UIControlSettings`) sets it, `BuildColumnTabs` lands the simple profiles on Quick tools and Full / Engineering on Parts (both rows always on offer), `BuildKitPanelUI` shows Design code for Engineering.
 
 ### Finish
-- `Finish/FinishGenerator.cs` — pure planner (Rhino NSFINISH rules on frame/panel records)
-- `Finish/FinishController.cs` — model measurement, placement, live refresh, floor drop
+- `Finish/FinishGenerator.cs` — pure planner (Rhino NSFINISH rules on frame/panel records); every placement carries its host frame and `DressingKey`
+- `Finish/FinishController.cs` — model measurement, placement, live refresh, floor drop, part identity (`FinishPartRef`), ray picking, per-part materials
 - `Finish/FinishPanelMasking.cs`, `NeospaceCore/Finishing.cs` — panel sweep tests, coverability maths
+- `Finish/FinishStyle.cs`, `Finish/FinishStyleController.cs`, `UI/FinishPaletteUI.cs` — swatches (with permanent codes), palette pair, panel restyle sweep, palette popover
+- `Finish/PartColor.cs` (`PartColor`, `DressingKey`, `PartColorGroups`), `Finish/PartColorTag.cs`, `Finish/PartColorSelection.cs`, `UI/PartColorPopover.cs` — individual part colours and colour groups
 - `Finish/FinishDiagnosticsHost.cs` + `Editor/FinishDiagnostics.cs` — coverage report and renders
 - `Veneer/VeneerManager.cs`, `Veneer/VeneerPrefabLibrary.cs` — retired prototype, unused
 
@@ -345,7 +418,7 @@ supplied simplified meshes.
 ### Finish
 - No scene setup needed: `FinishController` bootstraps itself and loads models from `Resources/Finish`
 - The Parts tab **Finish** card toggles it; Space Mode is always finished
-- Finish parts are pure dressing: colliders disabled, no part identity, parented under `FinishRoot`
+- Finish parts are pure dressing: colliders disabled, parented under `FinishRoot`; each carries a `FinishPartRef` (host frame + address) so it can be picked for colouring, never selected, moved, copied or deleted
 
 ---
 
@@ -398,6 +471,7 @@ Edit workflow:
 
 ### B) Finish — Done
 - Finish toggle dresses the build on the Rhino NSFINISH rules (§7); verify with **Tools → Configurator → Run Finish Diagnostics**
+- Individual veneer/cap/panel colours and colour groups (§7.4), saved in the design code (`CONFIG_CODE_SCHEMA.md` §2.6)
 
 ### C) Persistence — Save/Load (Near-Term)
 - Save beam placement: partId, transform, connection info
@@ -487,3 +561,7 @@ Faster NST-style templates for beginners. **Expert Build/Select is unchanged.**
   side and re-apply the small local change by hand (that is how the UI redesign scene was merged).
 - Validation before tagging: `ConfiguratorValidation.Run` and `FinishDiagnostics.Run` in batch mode on an
   isolated copy of the project (`tmp/task-validation`), never on the project the editor has open.
+- The UI is baked into `ConfiguratorScene` by **Tools → Configurator → Rebuild UI** from the geometry in
+  `UIChrome`. After changing a constant there, rebuild the scene (or run `ConfiguratorUIRebuildBatch.Run` in
+  batch mode on the isolated copy and carry the saved scene back); **Check UI Wiring** fails while the baked
+  dock and `UIChrome` disagree.

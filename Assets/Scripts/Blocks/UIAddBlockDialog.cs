@@ -32,9 +32,9 @@ public class UIAddBlockDialog : MonoBehaviour
     Action _onPick;
     Action<string> _onImport;
 
-    /// <summary>What the caption says when picking is not on offer.</summary>
+    /// <summary>What the caption says when picking is on offer.</summary>
     const string PickHint =
-        "Point at a structure and click it. The whole module is taken, never one part.";
+        "Point at a structure in your scene and click it. The whole connected structure is saved, never one part.";
 
     void Awake()
     {
@@ -47,7 +47,13 @@ public class UIAddBlockDialog : MonoBehaviour
         if (dismissButton != null)
             dismissButton.onClick.AddListener(Close);
         if (codeInput != null)
+        {
             codeInput.onSubmit.AddListener(_ => Import());
+            // A scene baked before design codes grew (palette, colour groups,
+            // group names) limits this box to 48 characters and silently cuts
+            // a pasted code short. Codes have no upper length.
+            codeInput.characterLimit = 0;
+        }
         Close();
     }
 
@@ -72,7 +78,7 @@ public class UIAddBlockDialog : MonoBehaviour
         if (pickRowHint != null)
             pickRowHint.text = canPick
                 ? PickHint
-                : $"Only in {UIChrome.ProLabel} · {UIChrome.LiteLabel} has no editable modules to pick from.";
+                : $"Only in {UIChrome.DesignLabel} · designs placed in a {UIChrome.SpaceLabel.ToLowerInvariant()} are sealed, so there is nothing to pick from here.";
 
         if (codeInput != null)
             codeInput.text = string.Empty;

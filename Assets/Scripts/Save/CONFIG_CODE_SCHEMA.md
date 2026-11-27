@@ -88,11 +88,15 @@ part" rather than mis-mapping.
 | 1–31 | V frames (`V1`…`V29`) | `V13` = 7 |
 | 32–63 | H beams | `H7` = 35 |
 | 64–95 | HT/T twist beams | `T5` = 66 |
-| 96–127 | reserved (Load Bearing Bar, Cap, Foot) | — |
+| 96–111 | L load bearing bars (`L3`, `L5`, `L7`, `L9`, `L11`, `L15` = 96…101) | `L7` = 98 |
+| 112–127 | reserved (Cap, Foot) | — |
 | 128+ | panels by pair `H{a}×H{b}`, veneer/finish types, future families | — |
 
 The registry maps id ↔ canonical catalogue name (`Naming`/`CatalogueData`
-vocabulary, so "T5" round-trips to catalogue "HT5" explicitly).
+vocabulary, so "T5" round-trips to catalogue "HT5" and "L7" to
+"Load Bearing Bar H7" explicitly). Load bearing bars are ordinary beam
+records: same pose fields, same restore path (`PlacePartsBatch`), and they
+re-pair to the posts/beams they were plugged into by proximity like any H.
 
 ### 2.2 Logical schema (conceptual, before binary packing)
 
@@ -115,10 +119,10 @@ Configuration v1
 │  ├─ centerX/Y/Z      zigzag varint, integer mm (world, same grid as beams)
 │  ├─ axis             uint8: ±X, ±Z (standing) or ±Y (lying) slot normal
 │  └─ side             1 bit (+normal / −normal), packed into the axis byte
-├─ extensions          TLV list (type varint, length varint, payload) — v1
-│                      writes none; decoders MUST skip unknown types.
-│                      Reserved types: 0x10 per-part finish options,
-│                      0x20 PIECE (see 2.5), 0x21 SPACE.
+├─ extensions          TLV list (type varint, length varint, payload);
+│                      decoders MUST skip unknown types. 0x10 = part
+│                      colours (see 2.6, written only when the design has
+│                      any); reserved: 0x20 PIECE (see 2.5), 0x21 SPACE.
 └─ checksum            CRC32 of all preceding bytes (uint32)
 ```
 
@@ -167,6 +171,80 @@ needs no piece library, every piece's full `NS1-…` code travels inside.
 Decode validates prefix, version gate, CRC, then every embedded piece code
 recursively. Self-tests: Tools → Configurator → Run SpaceCode Selftest.
 
+### 2.6 Extension 0x10 — part colours and colour groups (SHIPPED, additive)
+
+Individual veneer/cap/panel colours and colour groups ride in the reserved
+TLV block, so the schema stays v1: a code without the block is a design
+where everything follows the palette, and every pre-colour code (including
+the frozen golden code) still encodes byte-for-byte the same. The block is
+written **only when the design carries colour data**.
+
+```
+payload
+├─ version            uint8 = 1 (a newer version is skipped, the design still loads)
+├─ basePanelSwatch    uint8  FinishStyle swatch CODE the design was made with (0 = none)
+├─ baseDressingSwatch uint8
+├─ groupCount         varuint  { group varuint (1-based) | swatch uint8 }
+├─ panelColorCount    varuint  { panelIndex varuint | group varuint | swatch uint8 }
+└─ dressingColorCount varuint  { beamIndex varuint | face uint8 | slotMm zigzag varint |
+                                 kind uint8 | group varuint | swatch uint8 }
+```
+
+- **Swatch codes** are permanent numbers on `FinishStyle.Swatches` (ivory 1,
+  frost 2, sky 3, sage 4, blush 5, cognac 6, silver 7, charcoal 8), never
+  reused — like PartRegistry ids. An unknown code renders on the palette.
+- **A part colour** (`PartColor`) is `group` + `swatch`: a group > 0 means
+  "wear the group's swatch", else an explicit swatch, else the palette.
+- **Indices** refer to the canonical (sorted) beam and panel lists of §2.4;
+  an index past the count is `Corrupt`. Entries per beam are sorted by
+  `(face, slotMm, kind)`, groups by id, so the order in the scene never
+  changes the code.
+- **Dressing address** (`DressingKey`): finish parts are regenerated
+  wholesale on every structure change, so a veneer's colour is stored on
+  its BEAM under where the planner puts the part — channel face in
+  `FinishGenerator.FaceNormals` order (which follows the frame's own axes,
+  so it survives yaw and Space quarter turns), offset along the frame axis
+  from its centre in whole millimetres, and the kind (1 veneer, 2 cap
+  side, 3 cap end, 4 foot — feet stay black and are never written).
+  `face = 255` is the whole-frame entry every part without its own falls
+  back to.
+- **Scope rules.** A whole-scene capture (project, shared code) records the
+  palette pair and every group; loading it adopts both (load is REPLACE).
+  A module capture (a block) records only the groups its own parts
+  reference and no palette, so stamping a block never repaints the design;
+  its groups merge by id (missing ids are created, existing ids keep the
+  design's swatch). Space piece staging keeps the palette and the group
+  table of whatever is being built; frozen pieces bake group colours into
+  explicit swatches (`PartColorTag.FreezeResolved`).
+- Self-tests: `PartColorSelfTest` (pure: swatch table, group semantics,
+  round trip, determinism, legacy bytes, hand-assembled corrupt blocks) and
+  `PartColorRuntimeRegression` (scene: picking, colouring, groups,
+  regeneration, code, undo, restore, frozen master).
+
+
+### 2.7 Extension 0x11 — colour group names (additive)
+
+A designer names the colour groups a customer may recolour ("Doors",
+"Shelf backs"), so the Space workspace can say what will change. Names
+ride in their OWN block rather than a field of 0x10: a reader that predates
+names keeps every colour and drops only the labels, whereas bumping 0x10's
+version would have made it drop the colours too. Written only when at
+least one group has a non-blank name, after 0x10.
+
+```
+payload
+├─ count varuint  { group varuint (1-based) | byteLength varuint | UTF-8 bytes }
+```
+
+- Groups in canonical (sorted) order; only named groups are listed. A name
+  is trimmed and cut to `PartColorGroups.MaxNameLength` (40 characters);
+  a block naming a group that 0x10 does not list is ignored (a name is a
+  label on a group, never a group of its own). More than 160 bytes for one
+  name, or a name running past the block, is `Corrupt`.
+- In the scene the name lives beside the swatch in `PartColorGroups`
+  (`NameOf`, `Rename`); it travels through snapshots, undo, blocks and
+  frozen Space designs exactly as the swatch does, and a placed design's
+  groups can be renamed in Space, which re-issues its code like a recolour.
 ---
 
 ## 3. Encoding / decoding pipeline
@@ -243,10 +321,10 @@ scene APIs so they can be unit-tested headless and reused server-side later.
   `CatalogueData.PanelPairs` doesn't list. Codes store slot geometry (not a
   pair id), so they round-trip fine — but decide whether decode should warn,
   and whether production wants the restriction back before codes go public.
-- **R5 — Finish granularity.** Today: one boolean. When real per-face veneer
-  options land (`VeneerTypes`, `VeneerLengths` exist in the catalogue
-  already), they go into TLV 0x10 — but the UX for choosing them doesn't
-  exist yet, so the flag may live a long time. Acceptable?
+- **R5 — Finish granularity.** RESOLVED: the finish flag stays one boolean
+  (dress / bare); per-part COLOURS and colour groups shipped in TLV 0x10
+  (§2.6). Veneer *types* other than the simplified plates would be a further
+  field on the same dressing entry.
 - **R6 — Code length for sharing.** ~600–900 chars is fine for copy-paste
   and QR, unwieldy in a URL. If share-links matter, a backend short-link
   (code stored server-side, keyed by its content hash) is the likely v1.5.
@@ -260,3 +338,40 @@ scene APIs so they can be unit-tested headless and reused server-side later.
   codes store absolute world millimetres so import lands on the same grid
   cells. Space instance poses in `NSS1-` codes are still normalized to the
   min corner of the space (see `SpaceCodec`).
+
+## Decor extension (0x20, layout 1)
+
+Decor travels in the existing configuration payload, local project, clipboard
+code and editable export. NS1 optional TLV 0x20 stores DecorRecordCodec bytes.
+Older codes load an empty furnishing set; the frozen NS1 golden code is
+unchanged. Unavailable catalogue identifiers remain saved as editable metadata.
+
+A whole-scene capture stores every decor record in the room. A MODULE capture
+(a block / design saved from the Design workspace) stores only the decor whose
+surface locator names one of the module's frames or panels, plus everything
+parented to that decor (`DecorScene.AttachedIds`); free decor elsewhere is not
+part of the design. Module decor is moved with the module to its own origin:
+world X/Z shift by the same whole-millimetre lattice offset as the beams (as
+metres), and `beam:…|x,y,z|…` / `panel|x,y,z|…` locators are rewritten by
+`DecorSurface.ShiftIdentity`; Y, the local attachment pose and `decor:` /
+`space:` identities are untouched. Placing the design in Space regenerates its
+decor from these records, parented to the placed piece.
+
+The binary block is little-endian: byte version (1), Int32 record count, then
+records sorted by ordinal instance id. Strings use Int32 UTF-8 byte length and
+bytes (null encodes as empty). Record fields, in order: instance id, asset id,
+world position (3 singles), quaternion XYZW (4 singles), scale (3 singles),
+variant id, material id, tint flag (byte), RGBA (4 singles), parent instance id,
+surface id, local position (3 singles), local quaternion (4 singles), local
+scale (3 singles). Positions are physical metres; scales are dimensionless.
+World pose remains a fallback when attachment targets are missing. Limits are
+10,000 instances and 4,096 bytes per identifier. Duplicate ids, attachment
+cycles, nonfinite poses and nonpositive scales fail before scene replacement.
+
+NSS1 adds D|base64 containing the same block, and an optional sixth I field
+with a base64 UTF-8 stable space instance id. Legacy five-field placements
+remain readable. An empty D block records intentional deletion of furnishings.
+Furnished spaces retain absolute coordinates so geometric surface locators,
+decor and structure agree; undecorated legacy spaces keep origin normalization.
+Decor records are deeply copied through the existing Build and Space histories.
+Support normal XYZ (3 singles) follows surface id, before local position. The normal is attachment-local when attached and world-space otherwise.

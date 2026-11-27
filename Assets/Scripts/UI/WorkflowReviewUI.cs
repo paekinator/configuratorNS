@@ -31,92 +31,52 @@ public class WorkflowReviewUI : MonoBehaviour
         _theme = FindFirstObjectByType<UIThemeController>();
         if (_canvas == null) return;
 
-        // The old top-bar overflow menu is gone; the utility rail on the
-        // right is where the chrome actions live now. These four hang off
-        // it below the baked buttons, cloned from one of them so they share
-        // its size, hover and hint behaviour.
-        Transform rail = UIChrome.Rail(_canvas.transform);
-        if (rail == null) return;
-        Transform template = UIChrome.FindButton(_canvas.transform, "Btn_Projects");
-        if (template == null || !template.IsChildOf(rail))
-            template = UIChrome.FindButton(_canvas.transform, "Btn_Settings");
-        if (template == null || !template.IsChildOf(rail)) return;
-
-        int added = 0;
-        if (rail.Find("Sep_Workflow") == null)
-        {
-            Transform separator = rail.Find("Sep_Actions");
-            if (separator != null)
-            {
-                GameObject sep = Instantiate(separator.gameObject, rail);
-                sep.name = "Sep_Workflow";
-                added++;
-            }
-        }
-        added += AddRailButton(rail, template, "Btn_SpaceSize", "Size", "Set space size", SpacePlanningUI.Show);
-        added += AddRailButton(rail, template, "Btn_PartsPrices", "Parts", "Parts & prices", ShowParts);
-        added += AddRailButton(rail, template, "Btn_BuildGuide", "Guide", "Build & save guide", ShowGuide);
-        added += AddRailButton(rail, template, "Btn_Quote", "Quote", "Prepare quote", ShowQuote);
-
-        // The rail is a fixed-height column sized for its baked rows; grow it
-        // by the rows we appended (the layout group stacks them downward).
-        if (added > 0 && rail is RectTransform railRect)
-        {
-            float rows = added * (UIChrome.RowHeight + 1f);
-            railRect.sizeDelta = new Vector2(railRect.sizeDelta.x, railRect.sizeDelta.y + rows);
-        }
+        // The chrome actions live where a person looks for them: the parts
+        // list, the quote and the space brief inside the Build Kit panel that
+        // the price button opens, help on the rail. They were four 8.5pt text
+        // rows cloned onto the rail at runtime, which read as clutter and
+        // used the dock's word "Parts" for a different thing.
+        Transform root = _canvas.transform;
+        Wire(UIChrome.FindPanel(root, "BuildKitPanel/Btn_PartsList"), ShowParts);
+        Wire(UIChrome.FindPanel(root, "BuildKitPanel/Btn_Quote"), ShowQuote);
+        Wire(UIChrome.FindPanel(root, "BuildKitPanel/Btn_YourSpace"), SpacePlanningUI.Show);
+        Wire(UIChrome.FindPanel(root, "BuildKitPanel/Btn_Technical"), ShowDesignCode);
+        Wire(UIChrome.FindPanel(root, "ProjectsPanel/Btn_StartAgain"), StartScreenUI.ShowAgain);
+        Wire(UIChrome.FindButton(root, "Btn_Help"), ShowGuide);
     }
 
     /// <summary>
-    /// A rail row for one workflow action: cloned from a baked rail button
-    /// (so it keeps RailButtonVisual's hover, hint and status flash), shown
-    /// as a short text label because the baked icons are editor-only sprites.
-    /// Returns 1 when a row was created, 0 when an existing one was rewired.
+    /// The exact configuration as a code, for engineering hand-off: the
+    /// same string a project or a share carries. CAD export under licence
+    /// is the platform's next step and is not available yet; the dialog says
+    /// so rather than offering a button that does nothing.
     /// </summary>
-    int AddRailButton(Transform rail, Transform template, string name, string label, string hint,
-        UnityEngine.Events.UnityAction action)
+    public void ShowDesignCode()
     {
-        Transform existing = rail.Find(name);
-        bool created = existing == null;
-        GameObject go = created ? Instantiate(template.gameObject, rail) : existing.gameObject;
-        go.name = name;
-        go.SetActive(true);
-
-        Button button = go.GetComponent<Button>();
-        if (button != null)
+        var build = FindFirstObjectByType<BuildController>();
+        var codeUI = FindFirstObjectByType<ConfigurationCodeUI>();
+        string code = CurrentProject.CaptureCode(build, out int parts);
+        if (parts == 0 || string.IsNullOrEmpty(code) || codeUI == null)
         {
-            // The template's baked listeners (its own panel toggle) must not
-            // fire from the clone; runtime listeners are not copied.
-            for (int i = 0; i < button.onClick.GetPersistentEventCount(); i++)
-                button.onClick.SetPersistentListenerState(i, UnityEngine.Events.UnityEventCallState.Off);
-            button.onClick.RemoveListener(action);
-            button.onClick.AddListener(action);
+            SelectionStatus.Set("Nothing to hand off yet · place a part first.", 4f);
+            return;
         }
+        codeUI.ShowShareDialog("Design code",
+            code,
+            "Every part, position, panel and colour, exactly. CAD export under licence is not available yet.");
+    }
 
-        var visual = go.GetComponent<RailButtonVisual>();
-        if (visual != null)
-        {
-            visual.watchedPanelName = null;
-            visual.hint = hint;
-        }
-
-        if (created)
-        {
-            Transform icon = go.transform.Find("Icon");
-            if (icon != null) icon.gameObject.SetActive(false);
-            var text = go.GetComponentInChildren<TextMeshProUGUI>(true);
-            if (text != null)
-            {
-                text.gameObject.SetActive(true);
-                text.text = label;
-                text.fontSize = 8.5f;
-                text.enableAutoSizing = false;
-                text.alignment = TextAlignmentOptions.Center;
-                text.raycastTarget = false;
-                if (visual != null) visual.icon = text;
-            }
-        }
-        return created ? 1 : 0;
+    /// <summary>
+    /// Attach one action to a baked button, once. The builder cannot bake
+    /// these: the dialogs are this runtime component's, and a persistent
+    /// listener needs an instance that exists in the scene file.
+    /// </summary>
+    static void Wire(Transform control, UnityEngine.Events.UnityAction action)
+    {
+        if (control == null || !control.TryGetComponent(out Button button))
+            return;
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
     }
 
     void Update()
@@ -126,12 +86,14 @@ public class WorkflowReviewUI : MonoBehaviour
 
     public void ShowGuide()
     {
-        Show("Build, save and review", "1. SET YOUR SPACE\nClick Size on the right-hand rail and enter width, depth and height. The remaining fit compares the design's overall dimensions with that space; allow additional installation clearance.\n\n" +
-            "2. BUILD\nIn Pro mode use the Build tab's tools for guided frames and panels, or place individual beams. Press Esc to put a tool down. Ctrl+Z (Cmd+Z) undoes a change.\n\n" +
-            "3. FINISH\nTurn Finish on to add veneers and caps. Open Palette to choose panel and frame-dressing colours. Colours on screen are previews; confirm samples before ordering.\n\n" +
-            "4. SAVE\nOpen My Projects (folder on the rail), name your design and choose Save project. Reusable modules are saved from the Blocks tab. Saves are stored on this device/browser. Keep a separate copy of the design's code for a portable backup. Local data can be lost if browser storage is cleared.\n\n" +
-            "5. REOPEN\nUse Open in My Projects, or Open from code there. Opening a design replaces the current build and can be undone. Check its parts, panels and finish before continuing.\n\n" +
-            "6. REVIEW\nClick Parts on the rail to review frames, panels, veneers, caps and feet. Prices are placeholders. In Pro mode, click Quote on the rail to copy or download the design and its parts list for your supplier; checkout is not connected.", false);
+        Show("How it works",
+            "1. YOUR SPACE\nOpen the Build Kit at the top right and choose Your space to enter the width, depth and height you have. An outline appears on the floor and the fit is checked as you build; allow clearance for installation.\n\n" +
+            "2. ADD\nIn Design, the Add tab has quick tools that stand frames and fill panels in a few clicks, and single parts for exact control. Sizes are chosen while placing. Esc puts a tool down, Ctrl+Z (Cmd+Z) undoes a change.\n\n" +
+            "3. DESIGNS\nSave part of your scene as a design from the Designs tab, then place copies of it. In Space, arrange designs in your room; Customise opens one with the build tools, and Update all or Save as new design brings the changes back.\n\n" +
+            "4. COLOURS\nColours sets the panel and veneer swatches of this design. Click a veneer, cap or panel to colour it alone, or select several and group them so one swatch recolours them all. Colours on screen are previews; confirm samples before ordering.\n\n" +
+            "5. SAVE\nClick the project name at the top left to save, open or start a project. Saves live on this device or browser, so keep a copy of the design code as a portable backup.\n\n" +
+            "6. BUILD KIT\nThe price at the top right is a live estimate of every part placed. Open it for the parts list and to request a quote. Prices are placeholders and ordering is not yet connected.\n\n" +
+            "SHORTCUTS\nR rotates a design or a copy. Arrow keys nudge a selection by one 88 mm module. Tab shows or hides the dock. F frames the build.", false);
     }
 
     /// <summary>Open the current bill of parts from the menu or summary pill.</summary>
@@ -141,7 +103,7 @@ public class WorkflowReviewUI : MonoBehaviour
         {
             var stats = CurrentStats();
             stats.RefreshNow();
-            Show("Parts & prices", QuoteSummary.CreateParts(stats.Summary), false,
+            Show("Parts list", QuoteSummary.CreateParts(stats.Summary), false,
                 "Copy the current parts list. All prices are placeholder estimates.");
         }
         catch (Exception e)
@@ -154,7 +116,7 @@ public class WorkflowReviewUI : MonoBehaviour
     {
         if (SpaceModeController.Active)
         {
-            SelectionStatus.Set("Prepare quotes in Piece Mode. Export your space code from the Space panel for an arrangement review.", 6f);
+            SelectionStatus.Set($"Quotes are prepared in {UIChrome.DesignLabel} · open a design to request one. Share your space with its code from Projects.", 6f);
             return;
         }
         if (BuildHistory.Instance != null && BuildHistory.Instance.IsRestoring)
@@ -172,7 +134,8 @@ public class WorkflowReviewUI : MonoBehaviour
             var stats = CurrentStats();
             stats.RefreshNow();
             string summary = QuoteSummary.Create(model, stats.Summary,
-                FinishStyle.PanelSwatch.Label, FinishStyle.DressingSwatch.Label, DateTime.UtcNow);
+                FinishStyle.PanelSwatch.Label, FinishStyle.DressingSwatch.Label, DateTime.UtcNow,
+                PartColorTag.DescribeScene(build != null ? build.ghostLayerMask.value : 0));
             if (SpacePlanningUI.TryGetTarget(out SpacePlanningTarget target))
                 summary += $"\nAVAILABLE SPACE BRIEF\nWidth {target.WidthMm} mm x depth {target.DepthMm} mm x height {target.HeightMm} mm.\nOverall size only; supplier must confirm installation clearances.\n";
             Show("Review quote request", summary, true);

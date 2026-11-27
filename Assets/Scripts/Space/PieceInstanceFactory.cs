@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -78,10 +79,21 @@ public class PieceInstanceFactory : MonoBehaviour
             return;
         }
 
+        // Never stage while an undo, redo or clear is mid-flight in Design:
+        // its replay would land inside the sheltered window and be parked as
+        // if it were the staged design. Wait for it to finish, then retry.
+        if (!SpaceModeController.Active && BuildHistory.Instance != null && BuildHistory.Instance.IsRestoring)
+        {
+            _queue.Enqueue((pieceId, code, onReady));
+            if (!_waitingForHistory)
+                StartCoroutine(RetryAfterHistory());
+            return;
+        }
+
         ConfigurationCodeValidation check = ConfigurationCode.Validate(code);
         if (!check.IsValid)
         {
-            SelectionStatus.Set("This piece can't be loaded: " + check.Error, 6f);
+            SelectionStatus.Set("This design can't be loaded: " + check.Error, 6f);
             onReady?.Invoke(null);
             ProcessQueue();
             return;
@@ -102,20 +114,51 @@ public class PieceInstanceFactory : MonoBehaviour
         }
 
         _building = true;
+        // The piece's own colour groups are in force while it is prepared
+        // (its frozen parts bake their group colour in), then the table of
+        // whatever is being built comes back: a piece never leaks its groups
+        // into the space or the live design.
+        List<ColorGroupRecord> groupsBefore = PartColorGroups.Snapshot();
+        // The restorer is a transactional REPLACE of whatever build is live:
+        // it parks every active beam and panel and destroys the parking on
+        // success, so staging while a design is on screen would erase that
+        // design. Space hides the build before it enters; a Design-mode
+        // request (an imported code, a block ghost) gets the same shelter
+        // here, for the few frames the staging takes.
+        DesignShelter shelter = ShelterDesignBuild();
         var restorer = ConfigurationCode.GetOrCreateRestorer(buildController);
-        restorer.Restore(check.Model, report =>
+        try
         {
+            restorer.Restore(check.Model, report =>
+            {
+                _building = false;
+                GameObject master = null;
+                try
+                {
+                    // A rejected transactional restore leaves the previous scene intact.
+                    // Never freeze that retained geometry as if it belonged to this piece.
+                    master = report.Succeeded ? HarvestMaster(key) : null;
+                    PartColorGroups.Restore(groupsBefore);
+                }
+                finally
+                {
+                    ReleaseDesignBuild(shelter);
+                }
+                if (master == null)
+                    SelectionStatus.Set(report.Succeeded
+                        ? "This design could not be prepared for placing."
+                        : "This design could not be prepared for placing: " + report.Error, 6f);
+                try { onReady?.Invoke(master); }
+                finally { ProcessQueue(); }
+            }, includeDecor: false);
+        }
+        catch
+        {
+            // Restore never reached its callback: give the build back now.
             _building = false;
-            // A rejected transactional restore leaves the previous scene intact.
-            // Never freeze that retained geometry as if it belonged to this piece.
-            GameObject master = report.Succeeded ? HarvestMaster(key) : null;
-            if (master == null)
-                SelectionStatus.Set(report.Succeeded
-                    ? "This piece could not be prepared for placing."
-                    : "This piece could not be prepared for placing: " + report.Error, 6f);
-            try { onReady?.Invoke(master); }
-            finally { ProcessQueue(); }
-        });
+            ReleaseDesignBuild(shelter);
+            throw;
+        }
     }
 
     void ProcessQueue()
@@ -124,6 +167,110 @@ public class PieceInstanceFactory : MonoBehaviour
             return;
         (string pieceId, string code, Action<GameObject> onReady) = _queue.Dequeue();
         GetMaster(pieceId, code, onReady);
+    }
+
+    bool _waitingForHistory;
+
+    IEnumerator RetryAfterHistory()
+    {
+        _waitingForHistory = true;
+        while (BuildHistory.Instance != null && BuildHistory.Instance.IsRestoring)
+            yield return null;
+        _waitingForHistory = false;
+        ProcessQueue();
+    }
+
+    // ------------------------------------------------------------------
+    // Sheltering the live Design build while a master is staged
+    // ------------------------------------------------------------------
+
+    /// <summary>What was put out of the restorer's reach, and how to give it back.</summary>
+    sealed class DesignShelter
+    {
+        public readonly List<GameObject> Roots = new List<GameObject>();
+        public bool HistorySuspended;
+        public bool FinishOn;
+    }
+
+    /// <summary>
+    /// Outside Space, hide the live build exactly as Space Mode does on entry
+    /// (SpaceModeController.CollectBuildRoots) and suspend piece history, so
+    /// the restorer parks nothing of the design's and records no undo step
+    /// for the staging. Returns null in Space, where the build is already
+    /// hidden.
+    /// </summary>
+    DesignShelter ShelterDesignBuild()
+    {
+        if (SpaceModeController.Active)
+            return null;
+
+        var shelter = new DesignShelter();
+        foreach (Transform root in CollectLiveBuildRoots())
+        {
+            root.gameObject.SetActive(false);
+            shelter.Roots.Add(root.gameObject);
+        }
+        shelter.HistorySuspended = BuildHistory.Suspended;
+        BuildHistory.Suspended = true;
+        // No controller yet counts as "off", as the restorer's own rollback does.
+        shelter.FinishOn = FinishController.Instance != null && FinishController.Instance.IsOn;
+        return shelter;
+    }
+
+    /// <summary>
+    /// Bring the sheltered build back: roots active, history as it was, the
+    /// finish toggle where the person left it (the restorer flips it for the
+    /// staged model), and the slot manager re-read against the live frames.
+    /// </summary>
+    void ReleaseDesignBuild(DesignShelter shelter)
+    {
+        if (shelter == null)
+            return;
+
+        foreach (GameObject root in shelter.Roots)
+            if (root != null)
+                root.SetActive(true);
+        BuildHistory.Suspended = shelter.HistorySuspended;
+        FinishController.Ensure().SetOn(shelter.FinishOn, announce: false);
+        // The toggle may already read as wanted (SetOn then does nothing), yet
+        // the dressing was generated for the staged model: re-dress the
+        // design that just came back rather than wait for the next poll.
+        FinishController.NotifyStructureChanged();
+        FindFirstObjectByType<PanelSlotManager>()?.RebuildConnectionsAndRescanSlots();
+    }
+
+    /// <summary>
+    /// Roots of every placed beam and panel (ghosts excluded) — the parts the
+    /// restorer would park. Decor stays where it is: a staging restore runs
+    /// with includeDecor false and never touches it, and hiding a decor item
+    /// mid-load would cut its prefab load short.
+    /// </summary>
+    List<Transform> CollectLiveBuildRoots()
+    {
+        var roots = new HashSet<Transform>();
+        int ghostMask = buildController != null ? buildController.ghostLayerMask.value : 0;
+
+        foreach (SelectableBeam beam in FindObjectsByType<SelectableBeam>(FindObjectsSortMode.None))
+            AddBeamRoot(beam.transform.root);
+        foreach (BeamConnections conn in FindObjectsByType<BeamConnections>(FindObjectsSortMode.None))
+            AddBeamRoot(conn.transform.root);
+        // The panel object itself, never its transform.root: panels share one
+        // "PanelsRoot" container, and hiding that would hide (and orphan) the
+        // panels the restorer is about to create for the master.
+        foreach (PanelInstance pi in FindObjectsByType<PanelInstance>(FindObjectsSortMode.None))
+        {
+            if ((ghostMask & (1 << pi.gameObject.layer)) == 0)
+                roots.Add(pi.transform);
+        }
+        return new List<Transform>(roots);
+
+        void AddBeamRoot(Transform root)
+        {
+            if (root != null &&
+                (ghostMask & (1 << root.gameObject.layer)) == 0 &&
+                StructureClipboard.CleanPartId(root.name) != null)
+                roots.Add(root);
+        }
     }
 
     /// <summary>
@@ -178,6 +325,9 @@ public class PieceInstanceFactory : MonoBehaviour
                 slot.blocker.gameObject.SetActive(slot.HasAnyPanel());
         }
 
+        // Group colours become explicit before the piece is frozen: the
+        // piece's group table does not travel with the master.
+        PartColorTag.FreezeAll(master);
         Freeze(master);
 
         // Pivot: footprint centre at floor level, snapped onto the piece's
@@ -237,11 +387,18 @@ public class PieceInstanceFactory : MonoBehaviour
         for (int pass = 0; pass < 4; pass++)
         {
             var scripts = group.GetComponentsInChildren<MonoBehaviour>(true);
-            if (scripts.Length == 0)
-                break;
+            int stripped = 0;
             foreach (MonoBehaviour mb in scripts)
-                if (mb != null)
-                    DestroyImmediate(mb);
+            {
+                // Part colours are data, not behaviour: frozen copies keep
+                // them so the piece shows the colours it was saved with.
+                if (mb == null || mb is PartColorTag)
+                    continue;
+                DestroyImmediate(mb);
+                stripped++;
+            }
+            if (stripped == 0)
+                break;
         }
         foreach (Rigidbody rb in group.GetComponentsInChildren<Rigidbody>(true))
             if (rb != null)
@@ -296,7 +453,7 @@ public class PieceInstanceFactory : MonoBehaviour
 
     public SpaceInstance CreateInstance(GameObject master,
         string pieceId, string pieceName, string code, float price,
-        Vector3 position, float yawDegrees)
+        Vector3 position, float yawDegrees, bool createDecor = true)
     {
         GameObject go = Instantiate(master);
         go.name = "Piece_" + pieceName;
@@ -312,7 +469,203 @@ public class PieceInstanceFactory : MonoBehaviour
         var masterBox = master.GetComponent<BoxCollider>();
         instance.size = masterBox.size;
         instance.footprintCenter = masterBox.center;
+        if (createDecor) CreateDecorForInstance(instance);
         return instance;
+    }
+
+    /// <summary>
+    /// Furnishings remain independent editable objects when a saved build
+    /// becomes a block. Returns what was created (callers may ignore it);
+    /// decor arriving while Space shows "Decor off" is created hidden.
+    /// </summary>
+    public List<DecorInstance> CreateDecorForInstance(SpaceInstance instance)
+    {
+        ConfigurationModel model = ConfigurationCodec.Decode(instance.code);
+        PieceMasterInfo info = instance.GetComponent<PieceMasterInfo>();
+        Vector3 pivot = info != null ? info.ModelPivot : Vector3.zero;
+        return SpawnDecor(model, instance.transform, pivot, instance.instanceId, preview: false);
+    }
+
+    /// <summary>
+    /// Spawn a model's decor around a placed copy of its structure. Each
+    /// record's position in the code is measured from the block's own origin;
+    /// <paramref name="pivot"/> (the master's <see cref="PieceMasterInfo"/>)
+    /// takes it to the copy's local frame and <paramref name="root"/> to the
+    /// world. Top-level decor is parented to <paramref name="parentId"/> (a
+    /// Space piece id) with its local pose recomputed, or left free at its
+    /// world pose when there is no parent — the photo stage has no piece.
+    /// Decor-on-decor keeps its chain through fresh ids, so several placements
+    /// of one block never collide. Previews are excluded from captures and
+    /// history, unpickable, and never hidden by "Decor off".
+    /// </summary>
+    List<DecorInstance> SpawnDecor(ConfigurationModel model, Transform root, Vector3 pivot, string parentId, bool preview)
+    {
+        var created = new List<DecorInstance>();
+        if (model == null || model.Decor.Count == 0) return created;
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (DecorRecord r in model.Decor) ids[r.InstanceId] = Guid.NewGuid().ToString("N");
+        foreach (DecorRecord source in model.Decor)
+        {
+            DecorRecord record = source.Clone();
+            record.InstanceId = ids[source.InstanceId];
+            Vector3 local = new Vector3(NeospaceUnits.Mm(source.X * 1000f), NeospaceUnits.Mm(source.Y * 1000f), NeospaceUnits.Mm(source.Z * 1000f)) - pivot;
+            Vector3 world = root.TransformPoint(local);
+            Quaternion localRotation = new Quaternion(source.RotationX, source.RotationY, source.RotationZ, source.RotationW);
+            Quaternion rotation = root.rotation * localRotation;
+            record.X = NeospaceUnits.ToMm(world.x) / 1000f;
+            record.Y = NeospaceUnits.ToMm(world.y) / 1000f;
+            record.Z = NeospaceUnits.ToMm(world.z) / 1000f;
+            record.RotationX = rotation.x; record.RotationY = rotation.y; record.RotationZ = rotation.z; record.RotationW = rotation.w;
+            record.SurfaceId = null;
+            if (!string.IsNullOrEmpty(source.ParentInstanceId) && ids.TryGetValue(source.ParentInstanceId, out string parent))
+            {
+                record.ParentInstanceId = parent;
+            }
+            else if (!string.IsNullOrEmpty(parentId))
+            {
+                record.ParentInstanceId = parentId;
+                Vector3 normal = SourceSurfaceNormal(source);
+                record.SurfaceNormalX = normal.x; record.SurfaceNormalY = normal.y; record.SurfaceNormalZ = normal.z;
+                record.LocalX = NeospaceUnits.ToMm(local.x) / 1000f;
+                record.LocalY = NeospaceUnits.ToMm(local.y) / 1000f;
+                record.LocalZ = NeospaceUnits.ToMm(local.z) / 1000f;
+                record.LocalRotationX = localRotation.x; record.LocalRotationY = localRotation.y;
+                record.LocalRotationZ = localRotation.z; record.LocalRotationW = localRotation.w;
+                record.LocalScaleX = record.ScaleX; record.LocalScaleY = record.ScaleY; record.LocalScaleZ = record.ScaleZ;
+            }
+            else
+            {
+                // Free: the world pose is the whole truth, and the support
+                // normal is expressed in world space like any free record's
+                // (SourceSurfaceNormal gives it in the block's own frame).
+                record.ParentInstanceId = null;
+                Vector3 normal = root.rotation * SourceSurfaceNormal(source);
+                record.SurfaceNormalX = normal.x; record.SurfaceNormalY = normal.y; record.SurfaceNormalZ = normal.z;
+            }
+            DecorInstance instance = DecorScene.Create(record);
+            if (preview) instance.SetPreview(true);
+            created.Add(instance);
+        }
+        DecorScene.ResolveAttachments(created);
+        return created;
+    }
+
+    // ------------------------------------------------------------------
+    // Photo stage (library card thumbnails)
+    // ------------------------------------------------------------------
+
+    /// <summary>
+    /// An active, complete copy of a block for photographing: the frozen
+    /// structure and the code's decor, posed together off camera at the
+    /// staging position. The cached master itself is inactive and must stay
+    /// untouched (every later placement clones it), so the picture is taken
+    /// of a clone. Decor is spawned as previews: never captured, never in
+    /// history, never hidden by "Decor off". Decor art loads asynchronously —
+    /// wait until no item <see cref="DecorInstance.IsLoading"/> before the
+    /// shot, then <see cref="DestroyPhotoStage"/>.
+    /// </summary>
+    public GameObject CreatePhotoStage(GameObject master, string code, List<DecorInstance> decorOut)
+    {
+        GameObject stage = Instantiate(master);
+        stage.name = "PiecePhotoStage";
+        stage.transform.SetParent(null, true);
+        stage.transform.SetPositionAndRotation(new Vector3(NeospaceUnits.Mm(StagingOffsetMm), 0f, 0f), Quaternion.identity);
+        stage.SetActive(true);
+
+        PieceMasterInfo info = stage.GetComponent<PieceMasterInfo>();
+        Vector3 pivot = info != null ? info.ModelPivot : Vector3.zero;
+        List<DecorInstance> decor = SpawnDecor(ConfigurationCodec.Decode(code), stage.transform, pivot, null, preview: true);
+        decorOut?.AddRange(decor);
+        return stage;
+    }
+
+    /// <summary>Take the photo stage down; deactivated first so same-frame scene scans no longer see it.</summary>
+    public void DestroyPhotoStage(GameObject stage, List<DecorInstance> decor)
+    {
+        if (decor != null)
+        {
+            foreach (DecorInstance instance in decor)
+            {
+                if (instance == null) continue;
+                instance.gameObject.SetActive(false);
+                Destroy(instance.gameObject);
+            }
+        }
+        if (stage != null)
+        {
+            stage.SetActive(false);
+            Destroy(stage);
+        }
+    }
+
+    /// <summary>
+    /// World bounds of a photo stage: the structure's active renderers plus
+    /// every decor item that has art. False when nothing draws, so the
+    /// caller can skip a picture rather than frame an empty box.
+    /// </summary>
+    public static bool TryStageBounds(GameObject stage, IEnumerable<DecorInstance> decor, out Bounds bounds)
+    {
+        var result = new Bounds();
+        bool any = false;
+        if (stage != null)
+        {
+            foreach (Renderer r in stage.GetComponentsInChildren<Renderer>(false))
+            {
+                if (r == null || !r.enabled) continue;
+                if (!any) { result = r.bounds; any = true; }
+                else result.Encapsulate(r.bounds);
+            }
+        }
+        if (decor != null)
+        {
+            foreach (DecorInstance instance in decor)
+            {
+                if (instance == null || !instance.TryBounds(out Bounds b)) continue;
+                if (!any) { result = b; any = true; }
+                else result.Encapsulate(b);
+            }
+        }
+        bounds = result;
+        return any && result.size.sqrMagnitude > 1e-8f;
+    }
+
+    static Vector3 SourceSurfaceNormal(DecorRecord record)
+    {
+        Vector3 normal = new Vector3(record.SurfaceNormalX, record.SurfaceNormalY, record.SurfaceNormalZ);
+        if (string.IsNullOrEmpty(record.SurfaceId) && string.IsNullOrEmpty(record.ParentInstanceId)) return normal;
+        Quaternion world = new Quaternion(record.RotationX, record.RotationY, record.RotationZ, record.RotationW);
+        Quaternion local = new Quaternion(record.LocalRotationX, record.LocalRotationY, record.LocalRotationZ, record.LocalRotationW);
+        return (world * Quaternion.Inverse(local)) * normal;
+    }
+
+    public static void DuplicateAttachedDecor(SpaceInstance source, SpaceInstance target)
+    {
+        List<DecorRecord> records = DecorScene.Capture();
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal) { [source.instanceId] = target.instanceId };
+        var created = new List<DecorInstance>();
+        // Include descendants even when the saved list puts children before parents.
+        for (int pass = 0; pass <= records.Count; pass++)
+        {
+            bool added = false;
+            foreach (DecorRecord record in records)
+                if (!ids.ContainsKey(record.InstanceId) && !string.IsNullOrEmpty(record.ParentInstanceId) && ids.ContainsKey(record.ParentInstanceId))
+                { ids[record.InstanceId] = Guid.NewGuid().ToString("N"); added = true; }
+            if (!added) break;
+        }
+        foreach (DecorRecord original in records)
+        {
+            if (!ids.TryGetValue(original.InstanceId, out string id)) continue;
+            DecorRecord record = original.Clone();
+            record.InstanceId = id;
+            record.ParentInstanceId = ids[original.ParentInstanceId];
+            Vector3 old = new Vector3(NeospaceUnits.Mm(record.X * 1000f), NeospaceUnits.Mm(record.Y * 1000f), NeospaceUnits.Mm(record.Z * 1000f));
+            Vector3 position = target.transform.TransformPoint(source.transform.InverseTransformPoint(old));
+            Quaternion rotation = target.transform.rotation * Quaternion.Inverse(source.transform.rotation) * new Quaternion(record.RotationX, record.RotationY, record.RotationZ, record.RotationW);
+            record.X = NeospaceUnits.ToMm(position.x) / 1000f; record.Y = NeospaceUnits.ToMm(position.y) / 1000f; record.Z = NeospaceUnits.ToMm(position.z) / 1000f;
+            record.RotationX = rotation.x; record.RotationY = rotation.y; record.RotationZ = rotation.z; record.RotationW = rotation.w;
+            created.Add(DecorScene.Create(record));
+        }
+        DecorScene.ResolveAttachments(created);
     }
 
     /// <summary>Translucent blue preview clone (collider disabled).</summary>

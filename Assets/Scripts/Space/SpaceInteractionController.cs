@@ -50,6 +50,7 @@ public class SpaceInteractionController : MonoBehaviour
     // Placement
     PieceLibrary.PieceRecord _armedRecord;
     GameObject _armedMaster;
+    bool _armedWithoutDecor;
     GameObject _ghost;
     float _ghostYaw;
     Vector3 _armedSize;
@@ -72,6 +73,14 @@ public class SpaceInteractionController : MonoBehaviour
     bool _pressWithShift;
     bool _dragging;
     public bool HasActiveAction => _armedRecord != null || _dragging;
+
+    /// <summary>
+    /// A block is armed and its ghost follows the cursor: the next floor click
+    /// places it. Distinct from <see cref="HasActiveAction"/>, which also
+    /// covers a drag in progress — the dock collapses for a tool, not for a
+    /// gesture (see ActiveInteraction.IsArmed).
+    /// </summary>
+    public bool PlacementArmed => _armedRecord != null;
     Vector3 _grabPoint;
     readonly List<Vector3> _dragStartPositions = new List<Vector3>();
     readonly List<int> _dragStartGroups = new List<int>();
@@ -109,6 +118,12 @@ public class SpaceInteractionController : MonoBehaviour
 
     void Update()
     {
+        if (DecorController.OwnsInput)
+        {
+            HideCard();
+            return;
+        }
+
         if (!SpaceModeController.Active)
         {
             HideCard();
@@ -266,6 +281,12 @@ public class SpaceInteractionController : MonoBehaviour
 
     void HandleKeys()
     {
+        // A text field owns the keyboard while it has focus: typing "r" into
+        // a colour group's name must not rotate the selection, and Backspace
+        // must not remove it.
+        if (TextFieldHasFocus())
+            return;
+
         if (Input.GetKeyDown(KeyCode.Escape))
         {
             if (_ghost != null) DisarmPlacement();
@@ -312,6 +333,7 @@ public class SpaceInteractionController : MonoBehaviour
 
             _armedRecord = record;
             _armedMaster = master;
+            _armedWithoutDecor = CodeHasNoDecor(record.code);
             _ghost = factory.CreateGhost(master);
             _ghostYaw = 0f;
             var masterBox = master.GetComponent<BoxCollider>();
@@ -323,6 +345,15 @@ public class SpaceInteractionController : MonoBehaviour
                 $"Placing \"{record.name}\" · click the floor to place it. R rotates, Esc puts it down.", 0f);
             ArmedChanged?.Invoke();
         });
+    }
+
+    /// <summary>True when the design code carries no decor records (an unreadable code counts as none).</summary>
+    static bool CodeHasNoDecor(string code)
+    {
+        if (string.IsNullOrEmpty(code))
+            return true;
+        try { return ConfigurationCodec.Decode(code).Decor.Count == 0; }
+        catch (ConfigurationCodeException) { return true; }
     }
 
     public void DisarmPlacement()
@@ -387,7 +418,7 @@ public class SpaceInteractionController : MonoBehaviour
             if (_ghostBlocked)
             {
                 SelectionStatus.Set(string.IsNullOrEmpty(_ghostBlockReason)
-                    ? "The pieces can't merge here · move it so the frames line up."
+                    ? "The designs can't merge here · move it so the frames line up."
                     : _ghostBlockReason, 4f);
                 return;
             }
@@ -402,18 +433,21 @@ public class SpaceInteractionController : MonoBehaviour
             _ghostChecked = false;   // the space changed under the ghost
             history.Record(CurrentStates());
 
+            // A design saved without decor arrives bare; say so once per
+            // placement rather than let the reader look for furnishings.
+            string decorNote = _armedWithoutDecor ? " · saved without decor" : "";
             var group = SpaceMerge.GroupOf(instance);
             if (group != null)
             {
                 FlashMergedGroups(new[] { instance });
                 SelectionStatus.Set(
-                    $"Placed \"{_armedRecord.name}\" · snapped together with " +
-                    $"{group.Count - 1} piece{(group.Count == 2 ? "" : "s")}. They now share their frames.", 4f);
+                    $"Placed \"{_armedRecord.name}\"{decorNote} · snapped together with " +
+                    $"{group.Count - 1} design{(group.Count == 2 ? "" : "s")}. They now share their frames.", 4f);
             }
             else
             {
                 SelectionStatus.Set(
-                    $"Placed \"{_armedRecord.name}\" · click to place another, Esc to stop.", 0f);
+                    $"Placed \"{_armedRecord.name}\"{decorNote} · click to place another, Esc to stop.", 0f);
             }
         }
     }
@@ -428,6 +462,14 @@ public class SpaceInteractionController : MonoBehaviour
         // selects it right away so the same gesture can turn into a drag.
         if (LeftClickGesture.PressedThisFrame && !LeftClickGesture.PressStartedOverUI)
         {
+            // A press on decor is DecorController's (it runs first and keeps
+            // the pick until release): the piece beneath must not flash
+            // selected or start a drag.
+            if (DecorController.Instance != null && DecorController.Instance.HasPendingPick)
+            {
+                _pressInstance = null;
+                return;
+            }
             _pressInstance = InstanceUnderPointer();
             _pressWithShift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
@@ -647,7 +689,7 @@ public class SpaceInteractionController : MonoBehaviour
         {
             string what = _selected.Count == 1
                 ? $"\"{_selected[0].pieceName}\""
-                : $"{_selected.Count} pieces";
+                : $"{_selected.Count} designs";
             SelectionStatus.Set(
                 $"{what} selected · drag to move, R rotates, Delete removes. " +
                 "Shift+click adds more, click empty floor to deselect.", 0f);
@@ -667,7 +709,7 @@ public class SpaceInteractionController : MonoBehaviour
 
         if (!TryFindDuplicateOffset(out Vector3 offset))
         {
-            SelectionStatus.Set("No free spot for a copy nearby · move some pieces first.", 3f);
+            SelectionStatus.Set("No free spot for a copy nearby · move some designs first.", 3f);
             return;
         }
 
@@ -681,6 +723,7 @@ public class SpaceInteractionController : MonoBehaviour
             go.transform.position = src.transform.position + offset;
 
             var copy = go.GetComponent<SpaceInstance>();
+            PieceInstanceFactory.DuplicateAttachedDecor(src, copy);
             copy.SetSelected(false);
             copies.Add(copy);
             _instances.Add(copy);
@@ -694,7 +737,7 @@ public class SpaceInteractionController : MonoBehaviour
         FlashMergedGroups(copies);
         history.Record(CurrentStates());
         SelectionStatus.Set(
-            $"Duplicated {copies.Count} piece{(copies.Count == 1 ? "" : "s")} · drag the copy where you want it.", 0f);
+            $"Duplicated {copies.Count} design{(copies.Count == 1 ? "" : "s")} · drag the copy where you want it.", 0f);
     }
 
     public void RotateSelection()
@@ -729,7 +772,7 @@ public class SpaceInteractionController : MonoBehaviour
         if (SpaceMerge.PoseBlocked(_instances, _ignoreSet, candidate, out string why))
         {
             SelectionStatus.Set(string.IsNullOrEmpty(why)
-                ? "Can't rotate here · the turned pieces wouldn't merge. Move them clear first."
+                ? "Can't rotate here · the turned designs wouldn't merge. Move them clear first."
                 : why, 4f);
             return;
         }
@@ -809,6 +852,21 @@ public class SpaceInteractionController : MonoBehaviour
 
         CancelDrag();
 
+        // The decor that came with (or was dropped onto) these designs goes
+        // with them — before the pieces are deactivated, so their identities
+        // still read, and before the history record, so the step omits the
+        // decor and undo brings piece and decor back together.
+        var supports = new List<Transform>(_selected.Count);
+        var ids = new List<string>(_selected.Count);
+        foreach (SpaceInstance inst in _selected)
+        {
+            if (inst == null)
+                continue;
+            supports.Add(inst.transform);
+            ids.Add(inst.instanceId);
+        }
+        DecorScene.RemoveAttached(supports, ids);
+
         int n = _selected.Count;
         foreach (SpaceInstance inst in _selected)
         {
@@ -823,7 +881,7 @@ public class SpaceInteractionController : MonoBehaviour
         // Parts hidden or split against a removed piece come back whole.
         ApplyMerge();
         history.Record(CurrentStates());
-        SelectionStatus.Set($"Removed {n} piece{(n == 1 ? "" : "s")} · Ctrl+Z (Cmd+Z) to undo.", 4f);
+        SelectionStatus.Set($"Removed {n} design{(n == 1 ? "" : "s")} · Ctrl+Z (Cmd+Z) to undo.", 4f);
         UpdateSelectionStatus();
     }
 
@@ -833,13 +891,15 @@ public class SpaceInteractionController : MonoBehaviour
 
     public List<SpaceHistory.InstanceState> CurrentStates()
     {
-        var states = new List<SpaceHistory.InstanceState>(_instances.Count);
+        var states = new SpaceHistory.SceneState();
+        states.Decor.AddRange(SpaceModeController.CaptureDecorForSpace());
         foreach (SpaceInstance inst in _instances)
         {
             if (inst == null)
                 continue;
             states.Add(new SpaceHistory.InstanceState
             {
+                InstanceId = inst.instanceId,
                 PieceId = inst.pieceId,
                 PieceName = inst.pieceName,
                 Code = inst.code,
@@ -851,6 +911,148 @@ public class SpaceInteractionController : MonoBehaviour
         return states;
     }
 
+    // ------------------------------------------------------------------
+    // Colour groups (Lite mode)
+    // ------------------------------------------------------------------
+
+    static bool TextFieldHasFocus()
+    {
+        GameObject selected = UnityEngine.EventSystems.EventSystem.current != null
+            ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject
+            : null;
+        return selected != null && selected.activeInHierarchy &&
+               (selected.GetComponentInParent<TMPro.TMP_InputField>() != null ||
+                selected.GetComponentInParent<UnityEngine.UI.InputField>() != null);
+    }
+
+    /// <summary>
+    /// Give one colour group of the selected designs another swatch. A
+    /// design's colours are part of its code, so the code is re-issued with
+    /// that group changed and every SELECTED copy is rebuilt from it at its
+    /// own pose — the space code, the saved project, the merge and undo all
+    /// carry the change, while unselected copies keep theirs. Returns how
+    /// many designs are being re-issued (0 = nothing to do, or a drag /
+    /// placement is in progress) and the re-issued code.
+    /// </summary>
+    public int RecolourGroup(string code, int group, int swatch, out string recolouredCode)
+    {
+        return ReissueGroup(code, group, record =>
+        {
+            record.Swatch = swatch;
+            return record;
+        }, out recolouredCode);
+    }
+
+    /// <summary>
+    /// Name (or, with an empty name, un-name) one colour group of the
+    /// selected designs. Same re-issue as a recolour: the name lives in the
+    /// design code, so the selected copies get the renamed code.
+    /// </summary>
+    public int RenameGroup(string code, int group, string name, out string renamedCode)
+    {
+        string clean = string.IsNullOrWhiteSpace(name) ? null : name.Trim();
+        if (clean != null && clean.Length > PartColorGroups.MaxNameLength)
+            clean = clean.Substring(0, PartColorGroups.MaxNameLength);
+        return ReissueGroup(code, group, record =>
+        {
+            record.Name = clean;
+            return record;
+        }, out renamedCode);
+    }
+
+    int ReissueGroup(string code, int group, System.Func<ColorGroupRecord, ColorGroupRecord> edit,
+        out string recolouredCode)
+    {
+        recolouredCode = null;
+        if (_dragging || _ghost != null || factory == null || string.IsNullOrEmpty(code))
+            return 0;
+
+        ConfigurationModel model;
+        try { model = ConfigurationCodec.Decode(code); }
+        catch (ConfigurationCodeException) { return 0; }
+        int index = model.ColorGroups.FindIndex(g => g.Group == group);
+        if (index < 0)
+            return 0;
+        ColorGroupRecord before = model.ColorGroups[index];
+        ColorGroupRecord record = edit(before);
+        if (record.Swatch == before.Swatch &&
+            string.Equals(record.Name ?? string.Empty, before.Name ?? string.Empty, System.StringComparison.Ordinal))
+            return 0;
+        model.ColorGroups[index] = record;
+        string newCode = ConfigurationCodec.Encode(model);
+
+        var targets = new List<SpaceInstance>();
+        foreach (SpaceInstance inst in _selected)
+            if (inst != null && inst.code == code)
+                targets.Add(inst);
+        if (targets.Count == 0)
+            return 0;
+        recolouredCode = newCode;
+
+        int pending = targets.Count;
+        foreach (SpaceInstance target in targets)
+        {
+            SpaceInstance old = target;
+            factory.GetMaster(old.pieceId, newCode, master =>
+            {
+                if (master != null && old != null)
+                {
+                    SpaceInstance fresh = factory.CreateInstance(master, old.pieceId, old.pieceName, newCode,
+                        old.price, old.transform.position, old.transform.eulerAngles.y, createDecor: false);
+                    fresh.instanceId = old.instanceId;
+                    fresh.transform.SetParent(transform, true);
+                    int slot = _instances.IndexOf(old);
+                    if (slot >= 0)
+                        _instances[slot] = fresh;
+                    else
+                        _instances.Add(fresh);
+                    bool wasSelected = _selected.Remove(old);
+                    // Scene collectors must stop seeing the old copy at once;
+                    // Destroy itself settles at frame end.
+                    old.gameObject.SetActive(false);
+                    Destroy(old.gameObject);
+                    // The decor kept its parent id; point it at the fresh copy
+                    // so it keeps following instead of waiting for a rebuild.
+                    RebindDecor(fresh.instanceId);
+                    if (wasSelected)
+                        Select(fresh);
+                }
+                else if (master == null)
+                {
+                    Debug.LogWarning($"[Space] Piece \"{(old != null ? old.pieceName : "?")}\" could not be recoloured.");
+                }
+
+                if (--pending == 0)
+                {
+                    ApplyMerge();
+                    if (history != null)
+                        history.Record(CurrentStates());
+                    FinishController.NotifyStructureChanged();
+                    UpdateSelectionStatus();
+                }
+            });
+        }
+        return targets.Count;
+    }
+
+    /// <summary>
+    /// Re-resolve every live decor item parented to <paramref name="instanceId"/>
+    /// after the piece carrying that id was re-issued, so its support is the
+    /// fresh transform. Nothing is deleted or recorded here.
+    /// </summary>
+    static void RebindDecor(string instanceId)
+    {
+        if (string.IsNullOrEmpty(instanceId))
+            return;
+        foreach (DecorInstance decor in FindObjectsByType<DecorInstance>(FindObjectsSortMode.None))
+        {
+            if (decor.IsPreview || decor.Record == null)
+                continue;
+            if (decor.Record.ParentInstanceId == instanceId)
+                decor.ResolveAttachment();
+        }
+    }
+
     /// <summary>
     /// Destroy everything and re-clone the given state (undo/redo, loading a
     /// space code). Masters already in the cache clone synchronously; unknown
@@ -860,6 +1062,12 @@ public class SpaceInteractionController : MonoBehaviour
     public void RebuildFromStates(List<SpaceHistory.InstanceState> states,
         System.Action onComplete = null)
     {
+        // Keep furnishings separate from frozen structural masters. Restoration
+        // after piece creation resolves attachment ids to the new live pieces.
+        List<DecorRecord> decor = DecorRecord.Copy(SpaceHistory.DecorOf(states));
+        bool explicitDecor = states is SpaceHistory.SceneState scene && scene.DecorIncluded;
+        HashSet<string> regenerate = states is SpaceHistory.SceneState edited ? edited.RegenerateDecorFor : null;
+        DecorScene.Clear();
         DeselectAll();
         foreach (SpaceInstance inst in _instances)
             if (inst != null)
@@ -873,6 +1081,7 @@ public class SpaceInteractionController : MonoBehaviour
         if (pending == 0)
         {
             ApplyMerge();
+            DecorScene.Restore(decor);
             onComplete?.Invoke();
             return;
         }
@@ -889,7 +1098,9 @@ public class SpaceInteractionController : MonoBehaviour
                 else
                 {
                     SpaceInstance inst = factory.CreateInstance(
-                        master, s.PieceId, s.PieceName, s.Code, s.Price, s.Position, s.YawDegrees);
+                        master, s.PieceId, s.PieceName, s.Code, s.Price, s.Position, s.YawDegrees, createDecor: false);
+                    if (!string.IsNullOrEmpty(s.InstanceId)) inst.instanceId = s.InstanceId;
+                    if (!explicitDecor) factory.CreateDecorForInstance(inst);
                     inst.transform.SetParent(transform, true);
                     _instances.Add(inst);
                 }
@@ -897,6 +1108,17 @@ public class SpaceInteractionController : MonoBehaviour
                 if (--pending == 0)
                 {
                     ApplyMerge();
+                    if (explicitDecor)
+                    {
+                        DecorScene.Restore(decor);
+                        // Re-issued designs (Customise) take their decor from
+                        // the new code; Restore cleared the scene first, so
+                        // spawn them after it.
+                        if (regenerate != null && regenerate.Count > 0)
+                            foreach (SpaceInstance placed in _instances)
+                                if (placed != null && regenerate.Contains(placed.instanceId))
+                                    factory.CreateDecorForInstance(placed);
+                    }
                     onComplete?.Invoke();
                 }
             });
@@ -1022,7 +1244,7 @@ public class SpaceInteractionController : MonoBehaviour
         _card.gameObject.SetActive(true);
         _cardLabel.text = _selected.Count == 1
             ? _selected[0].pieceName
-            : $"{_selected.Count} pieces";
+            : $"{_selected.Count} designs";
 
         // Edit is offered when the whole selection is copies of one piece.
         if (_editButton != null)
@@ -1059,7 +1281,7 @@ public class SpaceInteractionController : MonoBehaviour
         _card = (RectTransform)go.transform;
         _card.anchorMin = _card.anchorMax = new Vector2(0.5f, 0.5f);
         _card.pivot = Vector2.zero;
-        _card.sizeDelta = new Vector2(372f, 96f);
+        _card.sizeDelta = new Vector2(464f, 96f);
 
         var img = go.GetComponent<Image>();
         img.color = Surface;
@@ -1078,12 +1300,18 @@ public class SpaceInteractionController : MonoBehaviour
         labelRt.offsetMax = new Vector2(-14f, -10f);
         _cardLabel.overflowMode = TextOverflowModes.Ellipsis;
 
-        _editButton = CardButton("Btn_EditPiece", "Edit", Ink, Surface, 12f, 54f, OnEditClicked);
-        CardButton("Btn_Duplicate", "Duplicate", Accent, Color.white, 72f, 86f, DuplicateSelection);
-        CardButton("Btn_Rotate", "Rotate", Surface, Ink, 164f, 64f, RotateSelection);
-        CardButton("Btn_Remove", "Remove", Danger, Color.white, 234f, 72f, DeleteSelection);
+        // "Customise", the platform's word for what a customer does to a
+        // design: it opens the design's definition with the build tools.
+        _editButton = CardButton("Btn_EditPiece", "Customise", Ink, Surface, 12f, 90f, OnEditClicked);
+        // Colours: recolour the selected designs' colour groups (a placed
+        // design keeps its structure sealed, but its colour groups are the
+        // knobs it was made with).
+        CardButton("Btn_Colours", "Colours", Surface, Ink, 108f, 66f, PartColorPopover.Open);
+        CardButton("Btn_Duplicate", "Duplicate", Accent, Color.white, 180f, 86f, DuplicateSelection);
+        CardButton("Btn_Rotate", "Rotate", Surface, Ink, 272f, 64f, RotateSelection);
+        CardButton("Btn_Remove", "Remove", Danger, Color.white, 342f, 72f, DeleteSelection);
         // "×" not "✕": the dingbat is missing from the UI font.
-        CardButton("Btn_Deselect", "×", Ink, Surface, 328f, 32f, DeselectAll);
+        CardButton("Btn_Deselect", "×", Ink, Surface, 420f, 32f, DeselectAll);
 
         _card.gameObject.SetActive(false);
     }

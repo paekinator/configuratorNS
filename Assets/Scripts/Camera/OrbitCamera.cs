@@ -34,6 +34,7 @@ public class OrbitCamera : MonoBehaviour
 
     void Update()
     {
+        if (UIKeyboardFocus.IsTyping) return;
         // Zoom with scroll wheel
         float scroll = Input.GetAxis("Mouse ScrollWheel");
         distance -= scroll * zoomSpeed;

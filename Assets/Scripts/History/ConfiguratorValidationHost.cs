@@ -44,6 +44,19 @@ public class ConfiguratorValidationHost : MonoBehaviour
     IEnumerator Run()
     {
         yield return null; // Let scene auto-bootstraps finish before creating test fixtures.
+        if (SessionState.GetBool("ConfiguratorValidation.MattressSizesOnly", false))
+        {
+            yield return DecorUIRegression.RunAll(_failures.Add);
+            yield return DecorMattressSizeRegression.RunAll(_failures.Add);
+            Finish();
+            yield break;
+        }
+        if (SessionState.GetBool("ConfiguratorValidation.DecorShowcaseOnly", false))
+        {
+            yield return DecorFurnishedShowcaseRegression.RunAll(_failures.Add);
+            Finish();
+            yield break;
+        }
         if (SessionState.GetBool("ConfiguratorValidation.SpaceOnly", false))
         {
             yield return FinishSpaceSplitRuntimeRegression.RunAll(_failures.Add);
@@ -58,9 +71,21 @@ public class ConfiguratorValidationHost : MonoBehaviour
         yield return null;
         yield return WorkflowUIRegression.RunAll(_failures.Add);
         yield return null;
+        yield return DecorUIRegression.RunAll(_failures.Add);
+        yield return null;
+        yield return DecorRuntimeRegression.RunAll(_failures.Add);
+        yield return DecorPersistenceRuntimeRegression.RunAll(_failures.Add);
+        yield return DecorCollectionRuntimeRegression.RunAll(_failures.Add);
+        yield return DecorMattressSizeRegression.RunAll(_failures.Add);
+        yield return DecorFurnishedShowcaseRegression.RunAll(_failures.Add);
+        yield return null;
+        yield return BlockImportRegression.RunAll(_failures.Add);
+        yield return null;
         yield return FinishRuntimeRegression.RunAll(_failures.Add);
         yield return null;
         yield return FinishChannelExposureRuntimeRegression.RunAll(_failures.Add);
+        yield return null;
+        yield return PartColorRuntimeRegression.RunAll(_failures.Add);
         yield return null;
         yield return BuildPartSummaryRegression.RunAll(_failures.Add);
         yield return null;
@@ -74,9 +99,9 @@ public class ConfiguratorValidationHost : MonoBehaviour
 
     void Update()
     {
-        if (!_finished && Time.realtimeSinceStartup - _started > 180)
+        if (!_finished && Time.realtimeSinceStartup - _started > 300)
         {
-            _failures.Add("Runtime validation timed out after 180 seconds.");
+            _failures.Add("Runtime validation timed out after 300 seconds.");
             Finish();
         }
     }
@@ -87,9 +112,11 @@ public class ConfiguratorValidationHost : MonoBehaviour
         _finished = true;
         Application.logMessageReceived -= Log;
         int count = SessionState.GetInt("ConfiguratorValidation.PureCount", 0);
-        string result = $"Pure checks: {count}\nRuntime suites: history/summary, restore/rollback, configurator-scene UI, physical finishing/refresh, exposed top/bottom channels, installed parts/pricing, merged Space parts/pricing, actual split-frame finishing, Space finish lifecycle\nFailures: {_failures.Count}\n" + string.Join("\n", _failures);
+        string result = $"Pure checks: {count}\nRuntime suites: history/summary, restore/rollback, configurator-scene UI, Decor UI/search, Decor placement/edit/history, Decor persistence/modes/copies, block import/thumbnail, physical finishing/refresh, exposed top/bottom channels, part colours and colour groups, installed parts/pricing, merged Space parts/pricing, actual split-frame finishing, Space finish lifecycle\nFailures: {_failures.Count}\n" + string.Join("\n", _failures);
         if (SessionState.GetBool("ConfiguratorValidation.SpaceOnly", false))
             result = $"Pure joint checks: {count}\nRuntime suites: actual split-frame finishing, Space finish lifecycle\nFailures: {_failures.Count}\n" + string.Join("\n", _failures);
+        if (SessionState.GetBool("ConfiguratorValidation.MattressSizesOnly", false))
+            result = $"Runtime suites: actual Decor UI, seven Australian mattress sizes, editable configuration replay and history\nFailures: {_failures.Count}\n" + string.Join("\n", _failures);
         result += $"\nEditor-only search diagnostics: {_editorDiagnostics.Count}\n" + string.Join("\n", _editorDiagnostics);
         File.WriteAllText("Logs/validation-results.txt", result);
         Debug.Log(result);

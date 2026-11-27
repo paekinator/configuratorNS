@@ -90,6 +90,12 @@ public class UIPartsPalette : MonoBehaviour
     {
         // Highlight can change when BuildController currentPartId changes
         HighlightSelected();
+
+        // The canvas may not have had its size when Rebuild ran, and a window
+        // resize changes how many cards fit at the design width.
+        if (gridParent != null && gridParent.parent is RectTransform viewport &&
+            !Mathf.Approximately(viewport.rect.width, _fittedViewportWidth))
+            FitCardsToViewport();
     }
 
     void HandleModeChanged(UIInteractionState.Mode mode)
@@ -154,20 +160,63 @@ public class UIPartsPalette : MonoBehaviour
             "Starts at a blue ring on a frame", "UI/BeamToolIcon");
         AddCategoryButton(FreePartKind.Twist, "Twist beam",
             "A beam with rotated ends", "UI/TwistToolIcon");
+        AddCategoryButton(FreePartKind.LoadBearing, "Load bearing bar",
+            "Sits inside a bay · panels go over it", "UI/LoadBearingBarToolIcon");
         AddPanelButton();
         AddFinishButton();
         AddPaletteButton();
+
+        FitCardsToViewport();
     }
 
     /// <summary>
-    /// Opens the colour palette popover: themes pairing a panel colour with
-    /// a veneer/cap colour, plus individual swatch rows. One palette governs
-    /// the whole space.
+    /// Narrowest a card may shrink to before it stops fitting its title.
+    /// </summary>
+    const float MinCardWidth = 160f;
+
+    float _fittedViewportWidth = -1f;
+
+    /// <summary>
+    /// The gallery is ONE row, and six cards at the design width fill it
+    /// exactly (see <see cref="UIChrome.PartCardSize"/>). The seventh card
+    /// (Load bearing bar) would otherwise sit behind a horizontal scroll no
+    /// one discovers — the very way four tools once vanished. Shrink the
+    /// cells only as much as needed for every card to stay on screen; at the
+    /// design width or wider nothing changes.
+    /// </summary>
+    void FitCardsToViewport()
+    {
+        if (gridParent == null || !gridParent.TryGetComponent(out GridLayoutGroup grid))
+            return;
+        var viewport = gridParent.parent as RectTransform;
+        if (viewport == null)
+            return;
+
+        float viewportWidth = viewport.rect.width;
+        if (viewportWidth <= 0f)
+            return; // canvas not laid out yet — Update retries once it is
+
+        _fittedViewportWidth = viewportWidth;
+        int count = _spawned.Count;
+        if (count == 0)
+            return;
+
+        float available = viewportWidth - grid.padding.horizontal - (count - 1) * grid.spacing.x;
+        float width = Mathf.Clamp(available / count, MinCardWidth, UIChrome.PartCardSize.x);
+        grid.cellSize = new Vector2(width, UIChrome.PartCardSize.y);
+    }
+
+    /// <summary>
+    /// Opens the colour palette popover: a panel swatch and a veneer/cap
+    /// swatch, the pair every part without its own colour wears. The pair is
+    /// the open design's, saved in its code and undoable like any change.
     /// </summary>
     void AddPaletteButton()
     {
-        Button btn = MakeCard("Btn_Palette", "Palette",
-            "Colour themes for panels and veneers", "UI/PaletteToolIcon");
+        // "Colours", not "Palette": one word for colour everywhere in the UI,
+        // the same word the Space workspace's tab and the selection card use.
+        Button btn = MakeCard("Btn_Palette", "Colours",
+            "Panel and veneer swatches of this design", "UI/PaletteToolIcon");
 
         btn.onClick.AddListener(() =>
         {
@@ -314,6 +363,10 @@ public class UIPartsPalette : MonoBehaviour
             // every card carries a glyph.
             if (sprite == null && iconResource == "UI/PaletteToolIcon")
                 sprite = UIIcons.Get("Palette");
+            // The bar is a beam-family tool: if its own glyph is missing it
+            // still reads as "a beam" rather than as a blank card.
+            if (sprite == null && iconResource == "UI/LoadBearingBarToolIcon")
+                sprite = Resources.Load<Sprite>("UI/BeamToolIcon");
             thumb.sprite = sprite;
             thumbChild.gameObject.SetActive(sprite != null);
 

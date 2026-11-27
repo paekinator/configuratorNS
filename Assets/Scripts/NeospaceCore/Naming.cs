@@ -141,7 +141,10 @@ public static class Naming
         return "Load Bearing Bar H" + size;
     }
 
-    /// <summary>Unity twist prefabs use T* while the catalogue names HT*.</summary>
+    /// <summary>
+    /// Unity twist prefabs use T* while the catalogue names HT*; Unity load
+    /// bearing bar prefabs use L* while the catalogue names "Load Bearing Bar H*".
+    /// </summary>
     public static string ToUnityPartId(string catalogueName)
     {
         ParsedName parsed = Parse(catalogueName);
@@ -151,6 +154,8 @@ public static class Naming
             return "T" + parsed.SizeInt;
         if (parsed.Family == Frame)
             return parsed.Type + parsed.SizeInt;
+        if (parsed.Family == LoadBearingBar)
+            return LoadBearingBarPartId(parsed.SizeInt);
         return catalogueName;
     }
 
@@ -161,6 +166,14 @@ public static class Naming
         string trimmed = partId.Trim();
         if (trimmed.Length >= 2 && (trimmed[0] == 'T' || trimmed[0] == 't') && char.IsDigit(trimmed[1]))
             return "HT" + trimmed.Substring(1);
+        if (trimmed.Length >= 2 && (trimmed[0] == 'L' || trimmed[0] == 'l') && char.IsDigit(trimmed[1]))
+            return "Load Bearing Bar H" + trimmed.Substring(1);
         return trimmed;
+    }
+
+    /// <summary>Unity scene/prefab id of a load bearing bar ("L7" for "Load Bearing Bar H7").</summary>
+    public static string LoadBearingBarPartId(int size)
+    {
+        return "L" + size;
     }
 }

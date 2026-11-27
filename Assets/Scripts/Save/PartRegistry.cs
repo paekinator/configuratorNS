@@ -10,12 +10,13 @@ using System.Collections.Generic;
 ///    data and may exist in old codes);
 ///  - new parts are appended with fresh ids inside their family range.
 ///
-/// Ids are keyed by the Unity scene part id ("V13", "H7", "T5"). The T ↔ HT
-/// duality is owned by <see cref="Naming.FromUnityPartId"/> — this registry
-/// is the only other place allowed to know both spellings.
+/// Ids are keyed by the Unity scene part id ("V13", "H7", "T5", "L7"). The
+/// T ↔ HT and L ↔ "Load Bearing Bar H" dualities are owned by
+/// <see cref="Naming.FromUnityPartId"/> — this registry is the only other
+/// place allowed to know both spellings.
 ///
 /// Ranges: 1–31 V frames · 32–63 H beams · 64–95 T (HT) twist beams ·
-/// 96–127 reserved (Load Bearing Bar, Cap, Foot) · 128+ future families.
+/// 96–111 L load bearing bars · 112–127 reserved (Cap, Foot) · 128+ future families.
 /// </summary>
 public static class PartRegistry
 {
@@ -74,6 +75,14 @@ public static class PartRegistry
         new Entry(70, "T15", false),
         new Entry(71, "T19", false),
         new Entry(72, "T23", false),
+
+        // L load bearing bars (96–111) — catalogue name "Load Bearing Bar H{n}"
+        new Entry(96,  "L3",  false),
+        new Entry(97,  "L5",  false),
+        new Entry(98,  "L7",  false),
+        new Entry(99,  "L9",  false),
+        new Entry(100, "L11", false),
+        new Entry(101, "L15", false),
     };
 
     static readonly Dictionary<string, Entry> ById = new Dictionary<string, Entry>();

@@ -18,8 +18,8 @@ using UnityEngine.UI;
 ///   - A bottom dock (Build / Blocks / Checkout) over a band of controls:
 ///     the collapse chevron and the Pro | Lite switch at the left, the status
 ///     pill centred, the keyboard hint at the right.
-///   - A right-hand utility rail: dimensions, undo/redo, projects, settings,
-///     fullscreen.
+///   - A right-hand utility rail: dimensions, undo/redo, View settings and help.
+///     Fullscreen is an action inside View settings.
 ///
 /// Every themed element is registered with a UIThemeController on the canvas so
 /// the one NEOSPACE palette (UI + environment) is applied consistently at
@@ -105,7 +105,6 @@ public static class ConfiguratorUIBuilder
     /// </summary>
     const string WordmarkPath = "Assets/UI/Textures/Neospace_Wordmark.png";
     const string GearIconPath = "Assets/Resources/UI/GearIcon.png";
-    const string FullscreenIconPath = "Assets/Resources/UI/FullscreenIcon.png";
     const string ToolIconPath = "Assets/Resources/UI/ToolIcon.png";
     const string PartsIconPath = "Assets/Resources/UI/PartsIcon.png";
     const string FrameToolIconPath = "Assets/Resources/UI/FrameToolIcon.png";
@@ -133,7 +132,6 @@ public static class ConfiguratorUIBuilder
     static Sprite _wordmark;
     static Sprite _outlineSprite;
     static Sprite _gearIcon;
-    static Sprite _fullscreenIcon;
     static Sprite _historyIcon;
     static Sprite _moreIcon;
     static Sprite _toolIcon;
@@ -474,7 +472,6 @@ public static class ConfiguratorUIBuilder
         _wordmark = AssetDatabase.LoadAssetAtPath<Sprite>(WordmarkPath);
         _outlineSprite = AssetDatabase.LoadAssetAtPath<Sprite>(OutlineSpritePath);
         _gearIcon = AssetDatabase.LoadAssetAtPath<Sprite>(GearIconPath);
-        _fullscreenIcon = AssetDatabase.LoadAssetAtPath<Sprite>(FullscreenIconPath);
         _folderOpenIcon = AssetDatabase.LoadAssetAtPath<Sprite>(FolderOpenIconPath);
         _pencilIcon = AssetDatabase.LoadAssetAtPath<Sprite>(PencilIconPath);
         _refreshIcon = AssetDatabase.LoadAssetAtPath<Sprite>(RefreshIconPath);
@@ -542,13 +539,18 @@ public static class ConfiguratorUIBuilder
         BuildWordmark(canvasGo.transform);
         BuildUIServices(canvasGo.transform, buildController, out var toolbar);
         BuildUtilityRail(canvasGo.transform, buildController);
-        BuildProjectName(canvasGo.transform);
+        // The project name is the project menu, so its panel hangs off it.
+        Button projectButton = BuildProjectName(canvasGo.transform);
+        BuildProjectsPanel(canvasGo.transform, projectButton, buildController);
+        BuildBuildKit(canvasGo.transform);
         BuildDock(canvasGo.transform);
         BuildModeSwitch(canvasGo.transform);
         BuildLeftPanel(canvasGo.transform, buildController, database, panelGhost, toolbar);
         BuildGuidedToolsPanel(canvasGo.transform, buildController, toolbar);
         BuildStatusPill(canvasGo.transform, buildController);
-        BuildHint(canvasGo.transform);
+        // No hint pill. "Arrows nudge 88 mm · Esc drops the tool · Ctrl+Z
+        // undo" sat in the band permanently; the shortcuts are in Help and
+        // the status pill says "R rotates, Esc puts it down" when they apply.
 
         // The dock's Build tab shows one of the two panels above, so it can
         // only be wired once they exist.
@@ -563,9 +565,6 @@ public static class ConfiguratorUIBuilder
             _dockTabs.guidedPage = guided != null ? guided.gameObject : null;
             _dockTabs.partsPage = parts != null ? parts.gameObject : null;
             _dockTabs.buildColumn = _buildColumn;
-
-            if (_dockFooterCaption != null)
-                _dockFooterCaption.dockTabs = _dockTabs;
 
             // The column is section one; the pages fill the body behind it.
             // Last sibling so it draws, and is hit, above them.
@@ -729,12 +728,12 @@ public static class ConfiguratorUIBuilder
         layout.childForceExpandWidth = true;
         layout.childForceExpandHeight = true;
 
-        Segment("Btn_ModeBuild", UIChrome.ProLabel, active: true);
-        Segment("Btn_ModeSpace", UIChrome.LiteLabel, active: false);
+        Segment("Btn_ModeBuild", UIChrome.DesignLabel, active: true);
+        Segment("Btn_ModeSpace", UIChrome.SpaceLabel, active: false);
 
         void Segment(string name, string label, bool active)
         {
-            // Baked to the Pro-active state; SpaceModeController repaints.
+            // Baked to the Design-active state; SpaceModeController repaints.
             // NOT theme-registered: the controller owns these colors.
             Button b = SolidButton(name, track, label, active ? Ink : Color.clear,
                 active ? Color.white : Muted, 15f);
@@ -763,21 +762,25 @@ public static class ConfiguratorUIBuilder
     static void BuildProjectsPanel(Transform canvas, Button projectsButton, BuildController buildController)
     {
         const float Width = 372f;
-        const float FooterHeight = 58f;
+        // Two rows: open from code and new project, then start again.
+        const float FooterHeight = 100f;
 
         RectTransform panel = Panel("ProjectsPanel", canvas, Card, 20f);
-        SetAnchors(panel, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
-        panel.anchoredPosition = new Vector2(-80f, -104f);
+        // Under the project name at the top left — the name is the button
+        // that opens this. It hung off a folder icon on the rail before, and
+        // a folder beside the dock's Designs tab read as a second library.
+        SetAnchors(panel, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+        panel.anchoredPosition = new Vector2(UIChrome.DockInset, -168f);
         panel.sizeDelta = new Vector2(Width, 560f);
         AddShadow(panel);
         _theme.cardImages.Add(panel.GetComponent<Image>());
 
-        var title = Text("Title", panel, "My Projects", _semiBold, 18f, Ink, TextAlignmentOptions.TopLeft);
+        var title = Text("Title", panel, "Projects", _semiBold, 18f, Ink, TextAlignmentOptions.TopLeft);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -18f), new Vector2(220f, 26f), new Vector2(0f, 1f));
         _theme.inkTexts.Add(title);
 
         var hint = Text("Hint", panel,
-            "A project is one saved scene. Opening one replaces what is on screen (undoable).",
+            "A project is one saved scene: your space, or a design on its own. Opening one replaces what is on screen (undoable).",
             _regular, 11f, Muted, TextAlignmentOptions.TopLeft);
         Place(hint.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -46f), new Vector2(Width - 40f, 30f), new Vector2(0f, 1f));
         hint.textWrappingMode = TextWrappingModes.Normal;
@@ -824,7 +827,7 @@ public static class ConfiguratorUIBuilder
         Place(rule, new Vector2(0.5f, 0f), new Vector2(0f, FooterHeight), new Vector2(Width - 32f, 1f), new Vector2(0.5f, 0f));
 
         Button fromCode = SolidButton("Btn_OpenFromCode", panel, "Open from code", Surface, Ink, 10f);
-        Place((RectTransform)fromCode.transform, new Vector2(0f, 0f), new Vector2(16f, 14f),
+        Place((RectTransform)fromCode.transform, new Vector2(0f, 0f), new Vector2(16f, 56f),
               new Vector2(150f, 32f), new Vector2(0f, 0f));
         fromCode.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 11.5f;
         _theme.surfaceImages.Add(fromCode.GetComponent<Image>());
@@ -833,11 +836,21 @@ public static class ConfiguratorUIBuilder
         // Starting over belongs beside the two ways of arriving at existing
         // work: all three answer "what am I working on next".
         Button newProject = SolidButton("Btn_NewProject", panel, "New project", Surface, Ink, 10f);
-        Place((RectTransform)newProject.transform, new Vector2(1f, 0f), new Vector2(-16f, 14f),
+        Place((RectTransform)newProject.transform, new Vector2(1f, 0f), new Vector2(-16f, 56f),
               new Vector2(126f, 32f), new Vector2(1f, 0f));
         newProject.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 11.5f;
         _theme.surfaceImages.Add(newProject.GetComponent<Image>());
         _theme.inkTexts.Add(newProject.GetComponentInChildren<TextMeshProUGUI>(true));
+
+        // Start again: back to "What are you making?". The start screen is
+        // shown once on a device; this is the way back to it. Wired at
+        // runtime by WorkflowReviewUI (the screen is a runtime component).
+        Button startAgain = SolidButton("Btn_StartAgain", panel, "Start again · what are you making?", Surface, Ink, 10f);
+        Place((RectTransform)startAgain.transform, new Vector2(0.5f, 0f), new Vector2(0f, 14f),
+              new Vector2(Width - 32f, 32f), new Vector2(0.5f, 0f));
+        startAgain.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 11.5f;
+        _theme.surfaceImages.Add(startAgain.GetComponent<Image>());
+        _theme.inkTexts.Add(startAgain.GetComponentInChildren<TextMeshProUGUI>(true));
 
         GameObject template = ProjectRowTemplate(panel);
 
@@ -937,7 +950,7 @@ public static class ConfiguratorUIBuilder
         // wants one: which kind of project this is, and what it costs. The
         // part count and dimensions belong to the thing once it is open, not
         // to choosing between things in a list.
-        Badge("Badge_Mode", UIChrome.ProLabel, TextLeft, 46f);
+        Badge("Badge_Mode", UIChrome.DesignLabel, TextLeft, 46f);
         Badge("Badge_Cost", "A$0", TextLeft + 52f, 70f);
 
         // Icons, in the order you would reach for them: open the project,
@@ -1059,11 +1072,11 @@ public static class ConfiguratorUIBuilder
         // wide), top-aligned with it, so the panel reads as belonging to the
         // gear that opened it.
         panel.anchoredPosition = new Vector2(-80f, -104f);
-        panel.sizeDelta = new Vector2(340f, 344f);
+        panel.sizeDelta = new Vector2(340f, 508f);
         AddShadow(panel);
         _theme.cardImages.Add(panel.GetComponent<Image>());
 
-        var title = Text("Title", panel, "Controls", _semiBold, 18f, Ink, TextAlignmentOptions.TopLeft);
+        var title = Text("Title", panel, "View", _semiBold, 18f, Ink, TextAlignmentOptions.TopLeft);
         Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -18f), new Vector2(200f, 26f), new Vector2(0f, 1f));
         _theme.inkTexts.Add(title);
 
@@ -1084,13 +1097,45 @@ public static class ConfiguratorUIBuilder
         Button walk = SolidButton("Btn_SchemeWalkthrough", panel, "Walkthrough", Surface, Ink, 12f);
         Place((RectTransform)walk.transform, new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(300f, 44f), new Vector2(0.5f, 1f));
 
-        Button cad = SolidButton("Btn_SchemeCad", panel, "Professional (CAD)", Surface, Ink, 12f);
+        // "Precise", not "Professional (CAD)": it describes the camera, not
+        // the person using it.
+        Button cad = SolidButton("Btn_SchemeCad", panel, "Precise", Surface, Ink, 12f);
         Place((RectTransform)cad.transform, new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(300f, 44f), new Vector2(0.5f, 1f));
 
         var legend = Text("Txt_Legend", panel, string.Empty, _regular, 13f, Muted, TextAlignmentOptions.TopLeft);
         Place(legend.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -162f), new Vector2(300f, 166f), new Vector2(0f, 1f));
         legend.lineSpacing = 14f;   // air between shortcut lines
         _theme.mutedTexts.Add(legend);
+
+        // The Controls selector: how much of the software is shown. Simple
+        // is quick tools, designs and colours; Full adds single parts;
+        // Engineering adds the Precise camera and the design code. It lives
+        // here, beside the camera, because both answer "how do I want to
+        // work" — and it is the one place a level is ever chosen by hand.
+        var controlsHeading = Text("Txt_ControlsHeading", panel, "CONTROLS", _medium, UIChrome.DockSectionFontSize,
+                                   Muted, TextAlignmentOptions.TopLeft);
+        Place(controlsHeading.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -338f), new Vector2(300f, 14f), new Vector2(0f, 1f));
+        controlsHeading.characterSpacing = 12f;
+        _theme.mutedTexts.Add(controlsHeading);
+
+        Button simple = ControlsOption("Btn_ControlsSimple", "Simple", 20f);
+        Button full = ControlsOption("Btn_ControlsFull", "Full", 122f);
+        Button engineering = ControlsOption("Btn_ControlsEngineering", "Engineering", 224f);
+
+        var controlsNote = Text("Txt_ControlsNote", panel, string.Empty, _regular, 11.5f, Muted, TextAlignmentOptions.TopLeft);
+        Place(controlsNote.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -400f), new Vector2(300f, 34f), new Vector2(0f, 1f));
+        controlsNote.textWrappingMode = TextWrappingModes.Normal;
+        _theme.mutedTexts.Add(controlsNote);
+
+        Button fullscreen = SolidButton("Btn_Fullscreen", panel, "Enter fullscreen", Surface, Ink, 12f);
+        Place((RectTransform)fullscreen.transform, new Vector2(.5f, 1f), new Vector2(0f, -448f),
+              new Vector2(300f, 40f), new Vector2(.5f, 1f));
+        var fullscreenLabel = fullscreen.GetComponentInChildren<TextMeshProUGUI>(true);
+        fullscreenLabel.fontSize = 14f;
+        fullscreenLabel.textWrappingMode = TextWrappingModes.NoWrap;
+        fullscreenLabel.overflowMode = TextOverflowModes.Ellipsis;
+        _theme.surfaceImages.Add(fullscreen.GetComponent<Image>());
+        _theme.inkTexts.Add(fullscreenLabel);
 
         var ui = Undo.AddComponent<UIControlSettings>(panel.gameObject);
         ui.manager = manager;
@@ -1100,14 +1145,35 @@ public static class ConfiguratorUIBuilder
         ui.walkthroughLabel = walk.GetComponentInChildren<TextMeshProUGUI>(true);
         ui.cadLabel = cad.GetComponentInChildren<TextMeshProUGUI>(true);
         ui.legendText = legend;
+        ui.simpleBg = simple.GetComponent<Image>();
+        ui.fullBg = full.GetComponent<Image>();
+        ui.engineeringBg = engineering.GetComponent<Image>();
+        ui.simpleLabel = simple.GetComponentInChildren<TextMeshProUGUI>(true);
+        ui.fullLabel = full.GetComponentInChildren<TextMeshProUGUI>(true);
+        ui.engineeringLabel = engineering.GetComponentInChildren<TextMeshProUGUI>(true);
+        ui.controlsNote = controlsNote;
+        ui.fullscreenLabel = fullscreenLabel;
         // Selection colors come from the live theme inside UIControlSettings.
 
         UnityEventTools.AddPersistentListener(gearButton.onClick, new UnityAction(ui.TogglePanel));
         UnityEventTools.AddPersistentListener(close.onClick, new UnityAction(ui.ClosePanel));
         UnityEventTools.AddPersistentListener(walk.onClick, new UnityAction(ui.SelectWalkthrough));
         UnityEventTools.AddPersistentListener(cad.onClick, new UnityAction(ui.SelectCad));
+        UnityEventTools.AddPersistentListener(simple.onClick, new UnityAction(ui.SelectSimple));
+        UnityEventTools.AddPersistentListener(full.onClick, new UnityAction(ui.SelectFull));
+        UnityEventTools.AddPersistentListener(engineering.onClick, new UnityAction(ui.SelectEngineering));
+        UnityEventTools.AddPersistentListener(fullscreen.onClick, new UnityAction(ui.ToggleFullscreen));
 
         panel.gameObject.SetActive(false);
+
+        Button ControlsOption(string name, string label, float x)
+        {
+            // Colours are owned by UIControlSettings, like the scheme buttons.
+            Button b = SolidButton(name, panel, label, Surface, Ink, 12f);
+            Place((RectTransform)b.transform, new Vector2(0f, 1f), new Vector2(x, -358f), new Vector2(96f, 36f), new Vector2(0f, 1f));
+            b.GetComponentInChildren<TextMeshProUGUI>(true).fontSize = 12f;
+            return b;
+        }
     }
 
     /// <summary>Make sure the camera has both control schemes plus the manager.</summary>
@@ -1208,12 +1274,14 @@ public static class ConfiguratorUIBuilder
             var rt = (RectTransform)b.transform;
             SetAnchors(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
             // Same cell and gutter as the Parts gallery, so the two tabs line
-            // up card for card.
+            // up card for card — and the same vertical centring the gallery's
+            // grid gives its single row, so the cards do not jump when you
+            // switch between Tools and Parts.
             rt.sizeDelta = UIChrome.PartCardSize;
             rt.anchoredPosition = new Vector2(
                 DockColumnWidth + SectionPadding
                     + index * (UIChrome.PartCardSize.x + UIChrome.PartCardSpacing.x),
-                -16f);
+                -(DockBodyHeight - UIChrome.PartCardSize.y) * 0.5f);
         }
 
         var host = new GameObject("GuidedTemplates");
@@ -1265,10 +1333,10 @@ public static class ConfiguratorUIBuilder
     const float DockBottom = UIChrome.DockBottom;
     const float DockNavHeight = UIChrome.DockNavHeight;
     const float DockBodyHeight = UIChrome.DockBodyHeight;
-    const float DockFooterHeight = UIChrome.DockFooterHeight;
-    const float DockHeight = UIChrome.DockHeight;     // 330
-    const float DockTop = UIChrome.DockTop;           // 354
-    const float BandY = UIChrome.BandY;               // 366
+    const float DockHeight = UIChrome.DockHeight;     // 172
+    const float DockTop = UIChrome.DockTop;           // 196
+    const float BandY = UIChrome.BandY;               // 208
+    const float DockGalleryInset = UIChrome.DockGalleryInset;
 
     /// <summary>Width of the Pro | Lite switch. Defined on UIChrome so the
     /// runtime can see where the band's left cluster ends.</summary>
@@ -1280,7 +1348,6 @@ public static class ConfiguratorUIBuilder
     /// Wired in RebuildCore once every page exists.
     /// </summary>
     static DockTabs _dockTabs;
-    static DockFooterCaption _dockFooterCaption;
 
     /// <summary>The shared Tools/Parts column, hidden on non-Build tabs.</summary>
     static GameObject _buildColumn;
@@ -1295,8 +1362,8 @@ public static class ConfiguratorUIBuilder
         SetAnchors(scrollRt, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f));
         // Fills the dock body to the right of the left column, clear of the
         // section divider rather than hard against it.
-        scrollRt.offsetMin = new Vector2(DockColumnWidth + SectionPadding, 14f);
-        scrollRt.offsetMax = new Vector2(-16f, -14f);
+        scrollRt.offsetMin = new Vector2(DockColumnWidth + SectionPadding, DockGalleryInset);
+        scrollRt.offsetMax = new Vector2(-16f, -DockGalleryInset);
 
         var viewportGo = NewUI("Viewport", scrollRt);
         var viewport = (RectTransform)viewportGo.transform;
@@ -1305,7 +1372,7 @@ public static class ConfiguratorUIBuilder
         var viewportImg = viewportGo.AddComponent<Image>();
         viewportImg.color = Color.clear;
 
-        // Wide, short gallery: two rows of cards running to the right, rather
+        // Wide, short gallery: one row of cards running to the right, rather
         // than a column down a tall panel. Metrics come from UIChrome because
         // UIPartsPalette.Rebuild() re-applies them at runtime; see the note
         // there on the four tools this hid.
@@ -1413,28 +1480,120 @@ public static class ConfiguratorUIBuilder
         statusBar.statusText = status;
     }
 
-    static void BuildHint(Transform canvas)
-    {
-        // Baked exactly like the status pill: same card colour, same corner
-        // radius, same shadow. It used to be baked at 85% white with a 17
-        // radius, and HintPillBootstrap then copied the status pill's values
-        // over the top at runtime — so the pill changed appearance the moment
-        // play started, and the editor never showed what shipped.
-        RectTransform hint = Panel("HintPill", canvas, Card, UIChrome.PillCornerRadius);
-        SetAnchors(hint, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f));
-        AddShadow(hint, UIChrome.PillShadowScale);
-        // Right end of the band above the dock, flush with the dock's right
-        // edge. Width is corrected at runtime by HintPillBootstrap, which
-        // sizes the pill to hug the text exactly — it reads the same
-        // UIChrome geometry, so the baked and runtime positions agree.
-        hint.anchoredPosition = new Vector2(-DockInset, BandY);
-        hint.sizeDelta = new Vector2(340f, UIChrome.PillHeight);
-        _theme.hintImage = hint.GetComponent<Image>();
+    // ------------------------------------------------------------------
+    // The Build Kit: the live total in the header, and the panel behind it
+    // ------------------------------------------------------------------
 
-        var text = Text("Txt_Hint", hint, "Arrows nudge 88 mm  ·  Esc drops the tool  ·  Ctrl+Z undo",
-            _regular, 12f, Muted, TextAlignmentOptions.Midline);
-        Stretch(text.rectTransform);
-        _theme.mutedTexts.Add(text);
+    /// <summary>
+    /// The price, pinned top right and always visible, and the panel it
+    /// opens. See BuildKitPanelUI for why this is a button and not a dock
+    /// tab. The total is filled in at runtime; the caption says what the
+    /// number is for in the platform's own word.
+    /// </summary>
+    static void BuildBuildKit(Transform canvas)
+    {
+        const float ButtonWidth = 190f;
+        const float ButtonHeight = 44f;
+
+        Button button = SolidButton("Btn_BuildKit", canvas, string.Empty, Card, Ink, 14f);
+        var buttonRt = (RectTransform)button.transform;
+        Place(buttonRt, new Vector2(1f, 1f), new Vector2(-24f, -36f),
+              new Vector2(ButtonWidth, ButtonHeight), new Vector2(1f, 1f));
+        AddShadow(buttonRt, UIChrome.PillShadowScale);
+        _theme.cardImages.Add(button.GetComponent<Image>());
+        Undo.AddComponent<UIHoverStatus>(button.gameObject).hint = "Your Build Kit: parts, price and quote";
+
+        var total = Text("Txt_Total", buttonRt, "A$0", _semiBold, 17f, Ink, TextAlignmentOptions.MidlineLeft);
+        Place(total.rectTransform, new Vector2(0f, 0.5f), new Vector2(16f, 0f),
+              new Vector2(104f, 24f), new Vector2(0f, 0.5f));
+        total.overflowMode = TextOverflowModes.Ellipsis;
+        total.raycastTarget = false;
+        _theme.inkTexts.Add(total);
+
+        var caption = Text("Txt_Caption", buttonRt, "Build Kit", _medium, 11f, Muted, TextAlignmentOptions.MidlineRight);
+        Place(caption.rectTransform, new Vector2(1f, 0.5f), new Vector2(-16f, 0f),
+              new Vector2(64f, 16f), new Vector2(1f, 0.5f));
+        caption.raycastTarget = false;
+        _theme.mutedTexts.Add(caption);
+
+        // The panel, left of the rail like the other two rail-side panels;
+        // only one of the three is open at a time (UIChrome.RailPanels).
+        RectTransform panel = Panel("BuildKitPanel", canvas, Card, 20f);
+        SetAnchors(panel, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
+        panel.anchoredPosition = new Vector2(-80f, -104f);
+        panel.sizeDelta = new Vector2(340f, 404f);
+        AddShadow(panel);
+        _theme.cardImages.Add(panel.GetComponent<Image>());
+
+        var title = Text("Title", panel, "Your Build Kit", _semiBold, 18f, Ink, TextAlignmentOptions.TopLeft);
+        Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -18f), new Vector2(240f, 26f), new Vector2(0f, 1f));
+        _theme.inkTexts.Add(title);
+
+        Button close = SolidButton("Btn_Close", panel, "×", Surface, Ink, 10f);
+        Place((RectTransform)close.transform, new Vector2(1f, 1f), new Vector2(-12f, -12f),
+              new Vector2(32f, 32f), new Vector2(1f, 1f));
+        _theme.surfaceImages.Add(close.GetComponent<Image>());
+        _theme.inkTexts.Add(close.GetComponentInChildren<TextMeshProUGUI>(true));
+
+        var kitTotal = Text("Txt_KitTotal", panel, "A$0", _display != null ? _display : _semiBold, 30f, Ink,
+                            TextAlignmentOptions.TopLeft);
+        Place(kitTotal.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -56f), new Vector2(300f, 40f), new Vector2(0f, 1f));
+        _theme.inkTexts.Add(kitTotal);
+
+        var parts = Text("Txt_KitParts", panel, "Nothing placed yet", _regular, 12.5f, Muted, TextAlignmentOptions.TopLeft);
+        Place(parts.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -98f), new Vector2(300f, 18f), new Vector2(0f, 1f));
+        _theme.mutedTexts.Add(parts);
+
+        var fit = Text("Txt_KitFit", panel, "No space set yet", _regular, 12.5f, Ink, TextAlignmentOptions.TopLeft);
+        Place(fit.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -120f), new Vector2(300f, 36f), new Vector2(0f, 1f));
+        fit.textWrappingMode = TextWrappingModes.Normal;
+        _theme.inkTexts.Add(fit);
+
+        var note = Text("Txt_KitNote", panel,
+                        "Estimate from placeholder prices. Delivery and installation are not included.",
+                        _regular, 11f, Muted, TextAlignmentOptions.TopLeft);
+        Place(note.rectTransform, new Vector2(0f, 1f), new Vector2(20f, -160f), new Vector2(300f, 34f), new Vector2(0f, 1f));
+        note.textWrappingMode = TextWrappingModes.Normal;
+        _theme.mutedTexts.Add(note);
+
+        // The three actions that were 8.5pt text rows on the rail. Wired at
+        // runtime by WorkflowReviewUI, which owns the dialogs they open.
+        PanelButton("Btn_PartsList", "Parts list", Surface, Ink, -208f);
+        Button quote = PanelButton("Btn_Quote", "Request a quote", Accent, Color.white, -256f);
+        _theme.accentImages.Add(quote.GetComponent<Image>());
+        PanelButton("Btn_YourSpace", "Your space", Surface, Ink, -304f);
+        // Engineering only: the design code, for hand-off. BuildKitPanelUI
+        // shows it when the profile says so; baked on so the wiring check
+        // sees a real button.
+        Button technical = PanelButton("Btn_Technical", "Design code · engineering", Surface, Ink, -352f);
+
+        var ui = Undo.AddComponent<BuildKitPanelUI>(panel.gameObject);
+        ui.panel = panel.gameObject;
+        ui.headerTotal = total;
+        ui.totalText = kitTotal;
+        ui.partsText = parts;
+        ui.fitText = fit;
+        ui.technicalButton = technical.gameObject;
+
+        UnityEventTools.AddPersistentListener(button.onClick, new UnityAction(ui.TogglePanel));
+        UnityEventTools.AddPersistentListener(close.onClick, new UnityAction(ui.ClosePanel));
+
+        panel.gameObject.SetActive(false);
+
+        Button PanelButton(string name, string label, Color bg, Color fg, float y)
+        {
+            Button b = SolidButton(name, panel, label, bg, fg, 12f);
+            Place((RectTransform)b.transform, new Vector2(0.5f, 1f), new Vector2(0f, y),
+                  new Vector2(300f, 40f), new Vector2(0.5f, 1f));
+            var lbl = b.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (bg == Surface)
+            {
+                _theme.surfaceImages.Add(b.GetComponent<Image>());
+                if (lbl != null)
+                    _theme.inkTexts.Add(lbl);
+            }
+            return b;
+        }
     }
 
     // ------------------------------------------------------------------
@@ -1590,8 +1749,9 @@ public static class ConfiguratorUIBuilder
 
     /// <summary>
     /// The bottom dock from the NEOSPACE web UI mockup — a light nav strip of
-    /// tabs over a dark body, with a hint footer, spanning the width of the
-    /// screen.
+    /// tabs over a dark body, spanning the width of the screen. Slim since
+    /// September 2026: see the geometry note on UIChrome.DockNavHeight for
+    /// why the body holds one row of cards and there is no footer any more.
     ///
     /// This builds the SHELL only. The existing PartsPanel, GuidedToolsPanel
     /// and SpacePanel are reparented into <c>Dock/Body</c> as pages in a
@@ -1629,46 +1789,12 @@ public static class ConfiguratorUIBuilder
         BuildDockTabs(nav, body);
         BuildColumn(body);
 
-        // Footer: one line of contextual hint, plus the wordmark.
-        var footerGo = NewUI("Footer", dock);
-        var footer = (RectTransform)footerGo.transform;
-        SetAnchors(footer, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f));
-        footer.sizeDelta = new Vector2(0f, DockFooterHeight);
-        footer.anchoredPosition = Vector2.zero;
-
-        // Hairline along the top of the footer, matching the section dividers
-        // and the tab seam, so the footer reads as its own band rather than
-        // as text floating at the bottom of the content.
-        RectTransform footerRule = Panel("FooterSeam", footer, Seam, 0f);
-        SetAnchors(footerRule, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f));
-        footerRule.sizeDelta = new Vector2(-2f * SectionPadding, 1f);
-        footerRule.anchoredPosition = Vector2.zero;
-        var footerRuleImg = footerRule.GetComponent<Image>();
-        footerRuleImg.sprite = null;
-        footerRuleImg.raycastTarget = false;
-
-        // The open page's standing description — the line that used to sit
-        // under the "Tools"/"Parts" heading in the dock's left column, which
-        // now holds the Tools/Parts list itself. NOT the live step guidance:
-        // that stays in the status pill, which also carries selection counts
-        // and placement errors, and showing it here too put the same sentence
-        // on screen twice.
-        var hint = Text("Txt_DockHint", footer, "Pick a part type — the size is chosen while placing",
-                        _regular, 12f, Muted, TextAlignmentOptions.MidlineLeft);
-        Place(hint.rectTransform, new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(700f, 20f), new Vector2(0f, 0.5f));
-        _theme.mutedTexts.Add(hint);
-
-        var caption = Undo.AddComponent<DockFooterCaption>(footerGo);
-        caption.caption = hint;
-        // The footer describes whichever page is open, and only DockTabs
-        // knows which that is. Assigned rather than found at runtime so the
-        // reference is visible in the scene and checkable in edit mode.
-        _dockFooterCaption = caption;
-
-        var mark = Text("Txt_DockMark", footer, "Designed to come together.  NEOSPACE",
-                        _regular, 11f, Muted, TextAlignmentOptions.MidlineRight);
-        Place(mark.rectTransform, new Vector2(1f, 0.5f), new Vector2(-24f, 0f), new Vector2(340f, 20f), new Vector2(1f, 0.5f));
-        _theme.mutedTexts.Add(mark);
+        // No footer. It was a 36-unit band under the body carrying the open
+        // page's standing caption and a tagline, and it was a tenth of the
+        // dock's height for one line of grey text. The caption moved into the
+        // status pill (DockPageCaption, on the tab row), which already stands
+        // for "what am I looking at"; the tagline went. UIWiringCheck fails
+        // the build if a footer comes back.
 
         // Collapse control: FIRST in the band, at the far left, ahead of the
         // Pro | Lite switch. It was centred, which put a button in the middle
@@ -1758,10 +1884,13 @@ public static class ConfiguratorUIBuilder
         var tabs = Undo.AddComponent<BuildColumnTabs>(columnGo);
         _buildColumn = columnGo;
 
-        Text("ColumnHeading", column, "BUILD", _medium, UIChrome.DockSectionFontSize,
+        Text("ColumnHeading", column, "ADD", _medium, UIChrome.DockSectionFontSize,
              UIChrome.DockDimText, TextAlignmentOptions.MidlineLeft);
 
-        AddRow("Btn_Build_Tools", "Tools", UIInteractionState.Experience.Guided, 0);
+        // "Quick tools" and "Parts" describe what is on the page, not who the
+        // person is. (The object names keep their Btn_Build_ prefix: the
+        // column style and the wiring check find them by it.)
+        AddRow("Btn_Build_Tools", "Quick tools", UIInteractionState.Experience.Guided, 0);
         AddRow("Btn_Build_Parts", "Parts", UIInteractionState.Experience.Expert, 1);
 
         StyleColumn(columnGo);
@@ -1822,35 +1951,47 @@ public static class ConfiguratorUIBuilder
         var dockTabs = Undo.AddComponent<DockTabs>(tabsGo);
         _dockTabs = dockTabs;
 
-        // One Blocks page, shown by BOTH modes' Blocks tabs. They list the
-        // same library; only what you may do there differs, and that is the
-        // runtime script's business rather than a second copy of the layout.
-        GameObject blocksPage = BuildBlocksPage(body);
+        // The open page's standing description, for the status pill. It
+        // lived in the dock's footer until the footer went with the slim dock.
+        // Beside DockTabs because that is the one thing that knows which page
+        // is open; assigned rather than found so the reference is visible in
+        // the scene and checkable in edit mode.
+        Undo.AddComponent<DockPageCaption>(tabsGo).dockTabs = dockTabs;
 
-        // Pro: Build | Blocks | Checkout
-        AddTab("Btn_DockTab_Build", "Build", DockTabs.Page.Build, DockTabs.Mode.Pro, 0, null);
-        AddTab("Btn_DockTab_Blocks", "Blocks", DockTabs.Page.Blocks, DockTabs.Mode.Pro, 1, blocksPage);
-        AddTab("Btn_DockTab_Checkout", "Checkout", DockTabs.Page.Checkout, DockTabs.Mode.Pro, 2,
-               PlaceholderPage("CheckoutPage", body, "Checkout",
-                               "Your parts list and order summary will live here. Not built yet."));
+        // One Designs page, shown by BOTH workspaces' Designs tabs. They list
+        // the same library; only what you may do there differs, and that is
+        // the runtime script's business rather than a second copy of the
+        // layout.
+        GameObject designsPage = BuildBlocksPage(body);
+        GameObject coloursPage = BuildColoursPage(body);
+        GameObject decorPage = BuildDecorPage(body);
 
-        // Lite: Blocks | Style | Checkout. The same three thirds of the strip;
-        // DockTabs switches whole sets, so only one occupies them at a time.
-        AddTab("Btn_LiteTab_Blocks", "Blocks", DockTabs.Page.LiteBlocks, DockTabs.Mode.Lite, 0, blocksPage);
-        AddTab("Btn_LiteTab_Style", "Style", DockTabs.Page.Style, DockTabs.Mode.Lite, 1,
-               PlaceholderPage("LiteStylePage", body, "Style",
-                               "Colour distributions and finishes will live here. Not built yet."));
-        AddTab("Btn_LiteTab_Checkout", "Checkout", DockTabs.Page.Checkout, DockTabs.Mode.Lite, 2,
-               PlaceholderPage("LiteCheckoutPage", body, "Checkout",
-                               "Your block list and order summary will live here. Not built yet."));
+        // Three useful tabs per workspace, and no Checkout. Checkout was a placeholder
+        // reading "Not built yet" in both sets, a third of the strip that did
+        // nothing under a word that promised a purchase the app cannot make;
+        // the price and the parts list are the Build Kit button now. The
+        // object names keep their historical prefixes so nothing that finds
+        // them by name has to change.
+        //
+        // Design: Add | Designs | Decor
+        AddTab("Btn_DockTab_Build", "Add", DockTabs.Page.Add, DockTabs.Mode.Design, 0, 3, null);
+        AddTab("Btn_DockTab_Blocks", "Designs", DockTabs.Page.Designs, DockTabs.Mode.Design, 1, 3, designsPage);
+        AddTab("Btn_DockTab_Decor", "Decor", DockTabs.Page.Decor, DockTabs.Mode.Design, 2, 3, decorPage);
+
+        // Space: Designs | Colours | Decor. DockTabs switches whole sets, so only one
+        // set occupies the strip at a time.
+        AddTab("Btn_LiteTab_Blocks", "Designs", DockTabs.Page.SpaceDesigns, DockTabs.Mode.Space, 0, 3, designsPage);
+        AddTab("Btn_LiteTab_Style", "Colours", DockTabs.Page.Colours, DockTabs.Mode.Space, 1, 3, coloursPage);
+        AddTab("Btn_LiteTab_Decor", "Decor", DockTabs.Page.Decor, DockTabs.Mode.Space, 2, 3, decorPage);
 
         void AddTab(string name, string label, DockTabs.Page page, DockTabs.Mode mode,
-                    int index, GameObject pageBody)
+                    int index, int count, GameObject pageBody)
         {
-            // Thirds of the strip, by anchor, so they stay equal at any width.
+            // Equal shares of the strip, by anchor, so they stay equal at any width.
             Button b = SolidButton(name, tabsRt, string.Empty, Color.clear, Ink, 0f);
             var rt = (RectTransform)b.transform;
-            SetAnchors(rt, new Vector2(index / 3f, 0f), new Vector2((index + 1) / 3f, 1f), new Vector2(0.5f, 0.5f));
+            SetAnchors(rt, new Vector2(index / (float)count, 0f), new Vector2((index + 1) / (float)count, 1f),
+                       new Vector2(0.5f, 0.5f));
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
 
@@ -1913,6 +2054,237 @@ public static class ConfiguratorUIBuilder
     /// frame as the built pages, saying plainly what will go there. Better
     /// than a blank black panel, and better than a tab that does nothing.
     /// </summary>
+    /// <summary>Decor shares the existing dock, typography and card metrics.</summary>
+    static GameObject BuildDecorPage(RectTransform body)
+    {
+        GameObject go = NewUI("DecorPage", body);
+        var page = (RectTransform)go.transform;
+        Stretch(page);
+        page.offsetMin = page.offsetMax = Vector2.zero;
+        var ui = Undo.AddComponent<DecorPanelUI>(go);
+
+        var columnGo = NewUI("Filters", page);
+        var column = (RectTransform)columnGo.transform;
+        SetAnchors(column, Vector2.zero, new Vector2(0f, 1f), new Vector2(0f, .5f));
+        column.sizeDelta = new Vector2(DockColumnWidth, 0f);
+        column.anchoredPosition = Vector2.zero;
+        SectionSeam(column, DockColumnWidth);
+        ui.search = InputField("Search", column, "Search decor…");
+        Place((RectTransform)ui.search.transform, new Vector2(0f, 1f), new Vector2(SectionPadding, -12f),
+              new Vector2(DockColumnWidth - 2f * SectionPadding, 32f), new Vector2(0f, 1f));
+        ui.search.characterLimit = 128;
+        ui.category = DecorDropdown("Category", column, DockColumnWidth - 2f * SectionPadding);
+        Place((RectTransform)ui.category.transform, new Vector2(0f, 1f), new Vector2(SectionPadding, -50f),
+              new Vector2(DockColumnWidth - 2f * SectionPadding, 30f), new Vector2(0f, 1f));
+        ui.category.options.Add(new TMP_Dropdown.OptionData("All categories"));
+        ui.category.RefreshShownValue();
+        ui.inventoryLabel = Text("Inventory", column, "Loading library…", _regular, 11f,
+                                 UIChrome.DockDimText, TextAlignmentOptions.MidlineLeft);
+        Place(ui.inventoryLabel.rectTransform, new Vector2(0f, 1f), new Vector2(SectionPadding, -88f),
+              new Vector2(DockColumnWidth - 2f * SectionPadding, 20f), new Vector2(0f, 1f));
+        ui.inventoryLabel.raycastTarget = false;
+        ui.missingButton = SolidButton("Btn_MissingSaved", column, "Unavailable saved items · View", Surface, Ink, 7f);
+        Place((RectTransform)ui.missingButton.transform, new Vector2(0f, 1f), new Vector2(SectionPadding, -86f),
+              new Vector2(DockColumnWidth - 2f * SectionPadding, 28f), new Vector2(0f, 1f));
+        ui.missingButton.GetComponentInChildren<TextMeshProUGUI>().fontSize = 11f;
+        ui.missingButton.gameObject.SetActive(false);
+        // Space's "Decor on / Decor off" view toggle takes the search box's
+        // slot while Space is open (DecorPanelUI.RefreshMode). Design never
+        // shows it, so it is baked inactive.
+        ui.spaceDecorToggle = SolidButton("Btn_DecorVisibility", column, "Decor on", Surface, Ink, 7f);
+        Place((RectTransform)ui.spaceDecorToggle.transform, new Vector2(0f, 1f), new Vector2(SectionPadding, -12f),
+              new Vector2(DockColumnWidth - 2f * SectionPadding, 32f), new Vector2(0f, 1f));
+        ui.spaceDecorToggle.GetComponentInChildren<TextMeshProUGUI>().fontSize = 12f;
+        ui.spaceDecorToggle.gameObject.SetActive(false);
+
+        ui.gallery = BlockGallery(page);
+        ui.galleryScroll = ui.gallery.GetComponentInParent<ScrollRect>();
+        ui.galleryScroll.name = "DecorGallery";
+        ui.gallery.GetComponent<GridLayoutGroup>().cellSize = new Vector2(300f, 96f);
+
+        RectTransform card = Panel("DecorCardTemplate", page, Color.clear, 9f);
+        card.sizeDelta = new Vector2(300f, 96f);
+        card.GetComponent<Image>().raycastTarget = true;
+        Undo.AddComponent<Button>(card.gameObject).transition = Selectable.Transition.None;
+        Undo.AddComponent<DecorCardDrag>(card.gameObject);
+        Undo.AddComponent<UIHoverStatus>(card.gameObject);
+        AddHoverOutline(card, 9f);
+        RectTransform thumb = Panel("Thumb", card, Surface, 9f);
+        Place(thumb, new Vector2(0f, .5f), Vector2.zero, new Vector2(96f, 96f), new Vector2(0f, .5f));
+        thumb.GetComponent<Image>().raycastTarget = false;
+        Undo.AddComponent<Mask>(thumb.gameObject).showMaskGraphic = true;
+        var imageGo = NewUI("Image", thumb);
+        Stretch((RectTransform)imageGo.transform);
+        var image = imageGo.AddComponent<Image>();
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        var missing = Text("Unavailable", thumb, "Asset\nrequired", _regular, 12f, Muted, TextAlignmentOptions.Midline);
+        Stretch(missing.rectTransform);
+        missing.raycastTarget = false;
+        var name = Text("Name", card, "Decor item", _semiBold, 12f, Card, TextAlignmentOptions.TopLeft);
+        Place(name.rectTransform, new Vector2(0f, 1f), new Vector2(108f, -7f), new Vector2(188f, 40f), new Vector2(0f, 1f));
+        name.textWrappingMode = TextWrappingModes.Normal;
+        name.overflowMode = TextOverflowModes.Ellipsis;
+        name.raycastTarget = false;
+        var details = Text("Details", card, "Category", _regular, 10.5f, UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
+        Place(details.rectTransform, new Vector2(0f, 1f), new Vector2(108f, -52f), new Vector2(188f, 18f), new Vector2(0f, 1f));
+        details.overflowMode = TextOverflowModes.Ellipsis;
+        details.raycastTarget = false;
+        var available = Text("Availability", card, "Asset required", _medium, 11f, UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
+        Place(available.rectTransform, new Vector2(0f, 1f), new Vector2(108f, -75f), new Vector2(188f, 18f), new Vector2(0f, 1f));
+        available.raycastTarget = false;
+        ui.cardTemplate = card.gameObject;
+        card.gameObject.SetActive(false);
+
+        ui.message = Text("Message", page, "Loading decor…", _regular, 13f, UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
+        Stretch(ui.message.rectTransform);
+        ui.message.rectTransform.offsetMin = new Vector2(DockColumnWidth + SectionPadding, DockGalleryInset);
+        ui.message.rectTransform.offsetMax = new Vector2(-28f, -40f);
+        ui.message.raycastTarget = false;
+        ui.message.gameObject.SetActive(false);
+
+        GameObject selectionGo = NewUI("SelectionPanel", page);
+        var selection = (RectTransform)selectionGo.transform;
+        Stretch(selection);
+        selection.offsetMin = new Vector2(DockColumnWidth + SectionPadding, DockGalleryInset);
+        selection.offsetMax = new Vector2(-16f, -DockGalleryInset);
+        var selectionViewGo = NewUI("Viewport", selection);
+        var selectionView = (RectTransform)selectionViewGo.transform;
+        Stretch(selectionView);
+        selectionViewGo.AddComponent<RectMask2D>();
+        selectionViewGo.AddComponent<Image>().color = Color.clear;
+        var selectionContentGo = NewUI("Content", selectionView);
+        var selectionContent = (RectTransform)selectionContentGo.transform;
+        SetAnchors(selectionContent, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, .5f));
+        selectionContent.sizeDelta = new Vector2(1170f, 0f);
+        selectionContent.anchoredPosition = Vector2.zero;
+        var selectionScroll = selectionGo.AddComponent<ScrollRect>();
+        selectionScroll.viewport = selectionView;
+        selectionScroll.content = selectionContent;
+        selectionScroll.horizontal = true;
+        selectionScroll.vertical = false;
+        selectionScroll.movementType = ScrollRect.MovementType.Clamped;
+        ui.selectionPanel = selectionGo;
+        ui.selectionName = Text("Name", selectionContent, "Selected decor", _semiBold, 16f, Card, TextAlignmentOptions.TopLeft);
+        Place(ui.selectionName.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -2f), new Vector2(850f, 25f), new Vector2(0f, 1f));
+        ui.selectionName.raycastTarget = false;
+        ui.selectionDetails = Text("Details", selectionContent, string.Empty, _regular, 11f, UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
+        Place(ui.selectionDetails.rectTransform, new Vector2(0f, 1f), new Vector2(0f, -32f), new Vector2(1000f, 20f), new Vector2(0f, 1f));
+        ui.selectionDetails.raycastTarget = false;
+        ui.moveButton = Action("Btn_Move", "Move", 0f, 82f);
+        ui.rotateButton = Action("Btn_Rotate", "Rotate 15°", 90f, 100f);
+        ui.duplicateButton = Action("Btn_Duplicate", "Duplicate", 198f, 98f);
+        ui.deleteButton = Action("Btn_Delete", "Delete", 304f, 82f);
+        ui.smallerButton = Action("Btn_Smaller", "Smaller", 394f, 82f);
+        ui.largerButton = Action("Btn_Larger", "Larger", 484f, 82f);
+        ui.browseButton = Action("Btn_Browse", "Browse decor", 574f, 126f);
+        // The size and colour pickers are children of the strip itself, added
+        // after the Viewport so they draw above it, NOT of the masked,
+        // scrolling Content: there the RectMask2D clipped the picker on any
+        // layout narrower than the content and its option list opened inside
+        // the mask, so a mattress could not be made King or Single. Runtime
+        // never moves them (DecorPanelUI used to slide Tint to 948/714).
+        ui.variantsLabel = Text("VariantLabel", selection, "Size", _regular, 11f, UIChrome.DockDimText,
+                                TextAlignmentOptions.MidlineRight);
+        Place(ui.variantsLabel.rectTransform, new Vector2(0f, 1f), new Vector2(714f, -63f),
+              new Vector2(44f, 32f), new Vector2(0f, 1f));
+        ui.variantsLabel.raycastTarget = false;
+        ui.variantsLabel.gameObject.SetActive(false);
+        ui.variants = DecorDropdown("Variant", selection, 200f);
+        Place((RectTransform)ui.variants.transform, new Vector2(0f, 1f), new Vector2(762f, -63f),
+              new Vector2(200f, 32f), new Vector2(0f, 1f));
+        ui.variants.gameObject.SetActive(false);
+        // Tint hangs off the strip's right edge so it stays inside the strip
+        // at any width; it only meets the size picker on very narrow layouts.
+        ui.tint = DecorDropdown("Tint", selection, 206f);
+        Place((RectTransform)ui.tint.transform, new Vector2(1f, 1f), new Vector2(0f, -63f),
+              new Vector2(206f, 32f), new Vector2(1f, 1f));
+        ui.tint.gameObject.SetActive(false);
+        selectionGo.SetActive(false);
+
+        // Space's view-only layout: one line where the library would be. The
+        // page shows it (and the Decor on/off toggle in the Filters column)
+        // only while Space is open; see DecorPanelUI.RefreshMode.
+        ui.spaceNote = Text("SpaceNote", page, "Decor comes with each placed design · edit it in Design",
+                            _regular, 13f, UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
+        Stretch(ui.spaceNote.rectTransform);
+        ui.spaceNote.rectTransform.offsetMin = new Vector2(DockColumnWidth + SectionPadding, DockGalleryInset);
+        ui.spaceNote.rectTransform.offsetMax = new Vector2(-28f, -40f);
+        ui.spaceNote.raycastTarget = false;
+        ui.spaceNote.gameObject.SetActive(false);
+        go.SetActive(false);
+        return go;
+
+        Button Action(string objectName, string label, float x, float width)
+        {
+            Button button = SolidButton(objectName, selectionContent, label, Surface, Ink, 8f);
+            Place((RectTransform)button.transform, new Vector2(0f, 1f), new Vector2(x, -63f),
+                  new Vector2(width, 32f), new Vector2(0f, 1f));
+            return button;
+        }
+    }
+
+    /// <summary>A compact category/variant picker; its options open only on demand.</summary>
+    static TMP_Dropdown DecorDropdown(string name, RectTransform parent, float width)
+    {
+        RectTransform box = Panel(name, parent, Surface, 8f);
+        box.sizeDelta = new Vector2(width, 30f);
+        var caption = Text("Label", box, string.Empty, _regular, 12f, Ink, TextAlignmentOptions.MidlineLeft);
+        Stretch(caption.rectTransform);
+        caption.rectTransform.offsetMin = new Vector2(12f, 0f);
+        caption.rectTransform.offsetMax = new Vector2(-30f, 0f);
+        caption.overflowMode = TextOverflowModes.Ellipsis;
+        caption.raycastTarget = false;
+        var arrow = Text("Arrow", box, "v", _regular, 11f, Ink, TextAlignmentOptions.Midline);
+        Place(arrow.rectTransform, new Vector2(1f, .5f), new Vector2(-12f, 0f), new Vector2(16f, 24f), new Vector2(.5f, .5f));
+        arrow.raycastTarget = false;
+        RectTransform template = Panel("Template", box, Card, 8f);
+        SetAnchors(template, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(.5f, 0f));
+        template.sizeDelta = new Vector2(0f, 220f);
+        template.anchoredPosition = new Vector2(0f, 5f);
+        var viewportGo = NewUI("Viewport", template);
+        var viewport = (RectTransform)viewportGo.transform;
+        Stretch(viewport);
+        viewport.offsetMin = new Vector2(4f, 4f);
+        viewport.offsetMax = new Vector2(-4f, -4f);
+        viewportGo.AddComponent<RectMask2D>();
+        var contentGo = NewUI("Content", viewport);
+        var content = (RectTransform)contentGo.transform;
+        SetAnchors(content, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(.5f, 1f));
+        content.sizeDelta = new Vector2(0f, 30f);
+        content.anchoredPosition = Vector2.zero;
+        RectTransform item = Panel("Item", content, Card, 4f);
+        SetAnchors(item, Vector2.zero, new Vector2(1f, 0f), new Vector2(.5f, .5f));
+        item.sizeDelta = new Vector2(0f, 30f);
+        item.anchoredPosition = new Vector2(0f, 15f);
+        var itemLabel = Text("Label", item, "Category", _regular, 12f, Ink, TextAlignmentOptions.MidlineLeft);
+        Stretch(itemLabel.rectTransform);
+        itemLabel.rectTransform.offsetMin = new Vector2(12f, 0f);
+        itemLabel.rectTransform.offsetMax = new Vector2(-8f, 0f);
+        itemLabel.raycastTarget = false;
+        var toggle = item.gameObject.AddComponent<Toggle>();
+        toggle.targetGraphic = item.GetComponent<Image>();
+        var colors = toggle.colors;
+        colors.highlightedColor = new Color(.86f, .86f, .86f);
+        colors.selectedColor = new Color(.82f, .82f, .82f);
+        toggle.colors = colors;
+        var scroll = template.gameObject.AddComponent<ScrollRect>();
+        scroll.viewport = viewport;
+        scroll.content = content;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 28f;
+        var dropdown = box.gameObject.AddComponent<TMP_Dropdown>();
+        dropdown.targetGraphic = box.GetComponent<Image>();
+        dropdown.template = template;
+        dropdown.captionText = caption;
+        dropdown.itemText = itemLabel;
+        dropdown.options.Clear();
+        template.gameObject.SetActive(false);
+        return dropdown;
+    }
+
     static void StyleColumn(GameObject go)
     {
         var style = Undo.AddComponent<UIDockColumnStyle>(go);
@@ -1921,26 +2293,28 @@ public static class ConfiguratorUIBuilder
         style.Apply();
     }
 
-    static GameObject PlaceholderPage(string name, RectTransform body, string title, string blurb)
+    /// <summary>
+    /// The Space workspace's Colours page: one card that opens the colour
+    /// themes, on the same metrics and at the same slot as the first card of
+    /// the Add gallery, so the tabs line up card for card. See ColoursPageUI.
+    /// (There is no PlaceholderPage any more: a tab that says "Not built
+    /// yet" is a tab that should not be there.)
+    /// </summary>
+    static GameObject BuildColoursPage(RectTransform body)
     {
-        var go = NewUI(name, body);
+        var go = NewUI("ColoursPage", body);
         var rt = (RectTransform)go.transform;
         Stretch(rt);
         rt.offsetMin = rt.offsetMax = Vector2.zero;
 
-        var heading = Text("Title", rt, title, _display != null ? _display : _semiBold,
-                           17f, Card, TextAlignmentOptions.TopLeft);
-        Place(heading.rectTransform, new Vector2(0f, 1f), new Vector2(28f, -28f),
-              new Vector2(DockColumnWidth - 40f, 26f), new Vector2(0f, 1f));
+        Button card = TemplateToolButton(rt, "Btn_ColoursCard", "Colours",
+            "Colour groups of the selected design · opens the colour groups", 0f, RailIcon("Design/Palette"));
+        var cardRt = (RectTransform)card.transform;
+        SetAnchors(cardRt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
+        cardRt.sizeDelta = UIChrome.PartCardSize;
+        cardRt.anchoredPosition = new Vector2(SectionPadding, -(DockBodyHeight - UIChrome.PartCardSize.y) * 0.5f);
 
-        var text = Text("Blurb", rt, blurb, _regular, 12.5f, Muted, TextAlignmentOptions.TopLeft);
-        Place(text.rectTransform, new Vector2(0f, 1f), new Vector2(28f, -60f),
-              new Vector2(DockColumnWidth - 2f * SectionPadding, 60f), new Vector2(0f, 1f));
-        text.textWrappingMode = TextWrappingModes.Normal;
-
-        SectionSeam(rt, DockColumnWidth);
-
-        StyleColumn(go);
+        Undo.AddComponent<ColoursPageUI>(go).coloursCard = card;
         go.SetActive(false);
         return go;
     }
@@ -2104,6 +2478,11 @@ public static class ConfiguratorUIBuilder
 
         const float ImportWidth = 104f;
         TMP_InputField codeInput = InputField("CodeInput", codeRt, "NS1-…");
+        // Design codes carry the palette, colour groups and group names now,
+        // so they run well past the helper's 48-character default. A limit
+        // here truncates a pasted code, and "could not be read" is all the
+        // person sees. UIWiringCheck guards this.
+        codeInput.characterLimit = 0;
         Place((RectTransform)codeInput.transform, new Vector2(0f, 1f), new Vector2(0f, -28f),
               new Vector2(464f - ImportWidth - 8f, 40f), new Vector2(0f, 1f));
 
@@ -2209,18 +2588,19 @@ public static class ConfiguratorUIBuilder
     // ------------------------------------------------------------------
 
     /// <summary>
-    /// Block card metrics. The mockup's own (thumb 113, card ~153) came from a
-    /// six-column browser grid; in a single sideways-scrolling row there is
-    /// height going spare, and a block deserves the room — you are meant to
-    /// recognise the thing in the picture.
-    ///
-    /// 192 is what the dock body affords: 236 less the gallery's 14 top and
-    /// bottom leaves 208, so this fills it with a little air rather than
-    /// touching the seams.
+    /// Block card metrics. The first dock had a 236-unit body and the card
+    /// was a 220x192 portrait: a 140-tall snapshot with the name and size
+    /// beneath it. The slim dock's body is 128, so the card turned LANDSCAPE:
+    /// the snapshot on the left at the 3:2 of the capture itself
+    /// (ThumbnailCapture renders 288x192, so nothing is cropped or squashed),
+    /// the name, size and price beside it, and the edit controls along the
+    /// bottom edge. 96 tall, the same as a part card a tab away, so the two
+    /// galleries line up; 300 wide so the name has room next to a picture
+    /// you can still recognise the block in.
     /// </summary>
-    const float BlockCardWidth = 220f;
-    const float BlockThumbHeight = 140f;
-    const float BlockCardHeight = 192f;
+    const float BlockCardWidth = 300f;
+    const float BlockThumbWidth = 144f;
+    const float BlockCardHeight = 96f;
     const float BlockCardGap = 13f;
     const float BlockRoundIcon = 23f;
 
@@ -2233,11 +2613,12 @@ public static class ConfiguratorUIBuilder
     const float CollectionRowCorner = 7f;
 
     /// <summary>
-    /// Columns in the block gallery, as the mockup has it. Six 220-wide cards
-    /// and their gaps come to 1387, inside the ~1490 the gallery has, so the
-    /// first six blocks need no scrolling at all.
+    /// Columns in the block gallery at the 16:9 reference: four 300-wide
+    /// cards and their gaps come to 1239, inside the ~1356 the gallery has
+    /// beside the collections column, so the first four blocks need no
+    /// scrolling at all. BlocksPanelUI refits the count to the live viewport.
     /// </summary>
-    const int BlockGalleryColumns = 6;
+    const int BlockGalleryColumns = 4;
 
     /// <summary>
     /// The Blocks tab: collections down the left, a gallery of block cards on
@@ -2360,8 +2741,8 @@ public static class ConfiguratorUIBuilder
         var scrollGo = NewUI("BlockGallery", page);
         var scrollRt = (RectTransform)scrollGo.transform;
         Stretch(scrollRt);
-        scrollRt.offsetMin = new Vector2(DockColumnWidth + SectionPadding, 14f);
-        scrollRt.offsetMax = new Vector2(-16f, -14f);
+        scrollRt.offsetMin = new Vector2(DockColumnWidth + SectionPadding, DockGalleryInset);
+        scrollRt.offsetMax = new Vector2(-16f, -DockGalleryInset);
 
         var viewportGo = NewUI("Viewport", scrollRt);
         var viewport = (RectTransform)viewportGo.transform;
@@ -2631,14 +3012,15 @@ public static class ConfiguratorUIBuilder
         surface.color = Color.clear;
         Undo.AddComponent<Button>(go).transition = Selectable.Transition.None;
 
-        // The snapshot is clipped to the card's own rounded rectangle, as in
+        // The snapshot sits at the LEFT of the card, full height, at the 3:2
+        // of the capture itself, clipped to its own rounded rectangle as in
         // the mockup. A Mask uses this Image's alpha as the shape, so the
         // rendered picture takes the corner rather than sitting square inside
         // a rounded frame.
         RectTransform thumbBox = Panel("Thumb", card, Surface, 9f);
-        SetAnchors(thumbBox, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f));
+        SetAnchors(thumbBox, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f));
         thumbBox.anchoredPosition = Vector2.zero;
-        thumbBox.sizeDelta = new Vector2(0f, BlockThumbHeight);
+        thumbBox.sizeDelta = new Vector2(BlockThumbWidth, 0f);
         var mask = Undo.AddComponent<Mask>(thumbBox.gameObject);
         mask.showMaskGraphic = true;
 
@@ -2647,29 +3029,30 @@ public static class ConfiguratorUIBuilder
         var raw = image.AddComponent<RawImage>();
         raw.raycastTarget = false;
 
-        // The card's controls: a pencil that opens a column of four, and
-        // folds it away again. Anchored to the card, NOT the thumbnail it
-        // sits over — the thumbnail is a Mask, and a mask clips its children
-        // to its own rounded shape, which is exactly where a 23-unit control
-        // inset 9 from a corner of radius 9 starts getting cut.
+        // The card's controls: a pencil that opens a row of four, and folds
+        // it away again. Bottom-right of the card, unfolding LEFT along the
+        // bottom edge: a card 96 tall has no room for a column of four
+        // circles, and anything unfolding upward would leave the card and be
+        // clipped by the gallery's mask. Anchored to the card, NOT the
+        // thumbnail — the thumbnail is a Mask and would clip the controls.
         var actionsGo = NewUI("Actions", card);
         var actions = (RectTransform)actionsGo.transform;
-        Place(actions, new Vector2(1f, 1f),
-              new Vector2(-9f, -(BlockThumbHeight - BlockRoundIcon - 9f)),
-              new Vector2(BlockRoundIcon, BlockRoundIcon), new Vector2(1f, 1f));
+        Place(actions, new Vector2(1f, 0f), new Vector2(-9f, 9f),
+              new Vector2(BlockRoundIcon, BlockRoundIcon), new Vector2(1f, 0f));
 
         var stack = Undo.AddComponent<UIActionStack>(actionsGo);
         stack.step = BlockRoundIcon + 7f;
+        stack.direction = Vector2.left;
 
         // The toggle is the ANCHOR and stays put: it is what you pressed to
-        // open the column, and it is the way out of it. Pencil closed, cross
+        // open the row, and it is the way out of it. Pencil closed, cross
         // open — the control says what pressing it does next.
         Button edit = CircleButton("Btn_EditBlock", actions, Ink);
         Undo.AddComponent<UIHoverStatus>(edit.gameObject);
         CardIcon(edit.transform, "Icon_Edit", _pencilIcon, Ink, true);
         CardIcon(edit.transform, "Icon_Done", _closeIcon, Ink, false);
 
-        // Upward, nearest first. Replace, then share, then delete: the two
+        // Leftward, nearest first. Replace, then share, then delete: the two
         // that change the block sit next to the way out, and the one that
         // destroys it is furthest from the button your finger is already on.
         stack.items.Add(StackItem("Btn_Replace", _refreshIcon, Ink, "Replace with another module?"));
@@ -2683,11 +3066,17 @@ public static class ConfiguratorUIBuilder
         // edited now, so the label never needs to be clicked, and it must not
         // block the card's own click. A transparent Graphic still absorbs
         // raycasts in uGUI, so this says so explicitly.
+        // The text column beside the picture: name, then size, then price,
+        // top down, all left-aligned to one edge so they read as one label.
+        // The bottom strip below the price is the action row's.
+        float textX = BlockThumbWidth + 10f;
+        float textWidth = -(textX + 9f);   // stretch to 9 short of the right edge
+
         var nameGo = NewUI("Name", card);
         var nameRt = (RectTransform)nameGo.transform;
         SetAnchors(nameRt, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f));
-        nameRt.anchoredPosition = new Vector2(0f, -(BlockThumbHeight + 6f));
-        nameRt.sizeDelta = new Vector2(-62f, 20f);
+        nameRt.anchoredPosition = new Vector2(textX, -8f);
+        nameRt.sizeDelta = new Vector2(textWidth, 20f);
 
         var name = Text("Label", nameRt, "Untitled Block", _semiBold, 12f, Card,
                         TextAlignmentOptions.MidlineLeft);
@@ -2695,26 +3084,26 @@ public static class ConfiguratorUIBuilder
         name.overflowMode = TextOverflowModes.Ellipsis;
         name.raycastTarget = false;
 
-        var price = Text("Price", card, "A$0", _regular, 11f, UIChrome.DockDimText, TextAlignmentOptions.TopRight);
-        SetAnchors(price.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f));
-        price.rectTransform.anchoredPosition = new Vector2(0f, -(BlockThumbHeight + 10f));
-        price.rectTransform.sizeDelta = new Vector2(58f, 16f);
-        price.raycastTarget = false;
-
         var size = Text("Size", card, "0 × 0 × 0 mm", _regular, 10f,
                         UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
         SetAnchors(size.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f));
-        size.rectTransform.anchoredPosition = new Vector2(0f, -(BlockThumbHeight + 31f));
-        size.rectTransform.sizeDelta = new Vector2(0f, 14f);
+        size.rectTransform.anchoredPosition = new Vector2(textX, -30f);
+        size.rectTransform.sizeDelta = new Vector2(textWidth, 14f);
         size.raycastTarget = false;
+
+        var price = Text("Price", card, "A$0", _regular, 11f, UIChrome.DockDimText, TextAlignmentOptions.TopLeft);
+        SetAnchors(price.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f));
+        price.rectTransform.anchoredPosition = new Vector2(textX, -46f);
+        price.rectTransform.sizeDelta = new Vector2(textWidth, 16f);
+        price.raycastTarget = false;
 
         // The name becomes editable in place when a block is first captured.
         // Baked here, hidden, rather than built on demand: it has to match the
         // label it replaces exactly, and two authors of one look never do.
         RectTransform editBox = Panel("NameEdit", card, Card, 5f);
         SetAnchors(editBox, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f));
-        editBox.anchoredPosition = new Vector2(0f, -(BlockThumbHeight + 7f));
-        editBox.sizeDelta = new Vector2(-62f, 22f);
+        editBox.anchoredPosition = new Vector2(textX, -7f);
+        editBox.sizeDelta = new Vector2(textWidth, 22f);
         BuildNameField(editBox);
         editBox.gameObject.SetActive(false);
 
@@ -2775,14 +3164,16 @@ public static class ConfiguratorUIBuilder
         }
         outlineImg.raycastTarget = false;
 
+        // Plus over caption, centred, sized for the 96-unit landscape card:
+        // the pair spans 34 above the middle to 27 below it.
         var plus = Text("Plus", outline, "+", _regular, 30f, UIChrome.DockText, TextAlignmentOptions.Center);
-        Place(plus.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 14f),
+        Place(plus.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 15f),
               new Vector2(44f, 38f), new Vector2(0.5f, 0.5f));
         plus.raycastTarget = false;
 
         var caption = Text("Caption", outline, "Add a Block", _regular, 13f,
                            UIChrome.DockText, TextAlignmentOptions.Center);
-        Place(caption.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -18f),
+        Place(caption.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -17f),
               new Vector2(BlockCardWidth, 20f), new Vector2(0.5f, 0.5f));
         caption.raycastTarget = false;
 
@@ -2830,17 +3221,8 @@ public static class ConfiguratorUIBuilder
     }
 
     /// <summary>
-    /// The right-hand utility block from the NEOSPACE web UI mockup: one
-    /// translucent card holding dimensions, undo, redo, saved designs,
-    /// settings and fullscreen, replacing six buttons spread across three
-    /// different anchors.
-    ///
-    /// All six are baked here now, in order. Dimensions and fullscreen used to
-    /// build themselves into this rail, because each script attached its
-    /// onClick only on the path where it created its own button — so baking
-    /// them would have produced controls that looked right and did nothing.
-    /// Both bootstraps now wire whatever they find instead, which is what the
-    /// other four already did.
+    /// The right-hand utility block holds dimensions, undo, redo, View and
+    /// help. Fullscreen is a full-width action inside the View card.
     ///
     /// Two differences from the rest, both deliberate:
     ///   - Btn_Dimensions gets NO RailButtonVisual. It is lit by whether
@@ -2871,13 +3253,25 @@ public static class ConfiguratorUIBuilder
     /// display face: at 24 units the difference is the whole character of the
     /// line, and the mockup's is light.
     /// </summary>
-    static void BuildProjectName(Transform canvas)
+    static Button BuildProjectName(Transform canvas)
     {
         var host = NewUI("ProjectName", canvas);
         var rt = (RectTransform)host.transform;
         SetAnchors(rt, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f));
         rt.anchoredPosition = new Vector2(UIChrome.DockInset, -104f);
         rt.sizeDelta = new Vector2(460f, 56f);
+
+        // The name is the project menu: click it to save, open or start a
+        // project. A clear Image gives the Button something to hit, the hover
+        // outline says it is a control before it is pressed, and the hint
+        // says what it opens. The panel itself is built by BuildProjectsPanel.
+        var hit = host.AddComponent<Image>();
+        hit.color = Color.clear;
+        var menu = Undo.AddComponent<Button>(host);
+        menu.targetGraphic = hit;
+        menu.transition = Selectable.Transition.None;
+        AddHoverOutline(rt, 9f);
+        Undo.AddComponent<UIHoverStatus>(host).hint = "Projects: save, open, or start a new one";
 
         var eyebrow = Text("Eyebrow", rt, "PROJECT", _medium, 10f, Muted, TextAlignmentOptions.TopLeft);
         Place(eyebrow.rectTransform, new Vector2(0f, 1f), Vector2.zero, new Vector2(460f, 13f), new Vector2(0f, 1f));
@@ -2900,14 +3294,14 @@ public static class ConfiguratorUIBuilder
         _theme.inkTexts.Add(name);
 
         Undo.AddComponent<ProjectNameDisplay>(host).nameText = name;
+        return menu;
     }
 
     static void BuildUtilityRail(Transform canvas, BuildController buildController)
     {
-        // Height covers six 32px rows, two 7px separators, 1px gaps and 5px
-        // padding: 6*32 + 2*7 + 7*1 + 10 = 223.
+        // Five 32px rows, two 7px separators, six 1px gaps and 5px padding.
         RectTransform rail = Panel(UIChrome.RailName, canvas, new Color(1f, 1f, 1f, 0.63f), 11f);
-        Place(rail, new Vector2(1f, 1f), new Vector2(-24f, -104f), new Vector2(44f, 223f), new Vector2(1f, 1f));
+        Place(rail, new Vector2(1f, 1f), new Vector2(-24f, -104f), new Vector2(44f, 190f), new Vector2(1f, 1f));
         var railShadow = rail.gameObject.AddComponent<Shadow>();
         railShadow.effectColor = new Color(0f, 0f, 0f, .13f);
         railShadow.effectDistance = new Vector2(2f, -3f);
@@ -2921,21 +3315,22 @@ public static class ConfiguratorUIBuilder
         layout.childControlHeight = true;
         layout.childForceExpandHeight = false;
 
-        RailButton("Btn_Dimensions", RailIcon("Design/Spacing Horizontal"), "Dimensions", emptyIcon: true);
+        // View tools only. Everything that is a DOCUMENT action — projects,
+        // the parts list, the quote, the space brief, help — has moved to
+        // where a person looks for it: the project name is the project menu,
+        // the Build Kit button holds the price-side actions. A folder icon
+        // here beside the dock's Designs tab read as a second library, and
+        // four 8.5pt text rows read as clutter.
+        RailButton("Btn_Dimensions", RailIcon("Design/Spacing Horizontal"), "Measure", emptyIcon: true);
         Separator("Sep_History");
         RailButton("Btn_Undo", _historyIcon, "Undo", mirrorX: true);
         RailButton("Btn_Redo", _historyIcon, "Redo");
         Separator("Sep_Actions");
-        // No Btn_Pieces. The block library was a rail panel; it is the dock's
-        // Blocks tab now, and a folder here would be a second door to the
-        // same library — which is what it had become, each door with its own
-        // idea of renaming, deleting, and which collection a block was in.
-        Button projects = RailButton("Btn_Projects", RailIcon("File/Folder"), "My Projects", watchedPanel: "ProjectsPanel");
-        Button gear = RailButton("Btn_Settings", RailIcon("System/Eye"), "View controls", watchedPanel: "ControlSettingsPanel");
-        RailButton("Btn_Fullscreen", RailIcon("Device/Scan"), "Fullscreen");
+        Button gear = RailButton("Btn_Settings", RailIcon("Media/Camera"), "View", watchedPanel: "ControlSettingsPanel");
+        // A typed "?" rather than a sprite: the font has it, and the Evo set
+        // has no help glyph. WorkflowReviewUI wires it to the guide.
+        RailButton("Btn_Help", null, "Help", glyph: "?");
 
-        // Both cards hang off the button that opens them, wherever it lives.
-        BuildProjectsPanel(canvas, projects, buildController);
         BuildControlSettingsPanel(canvas, gear);
 
         void Separator(string name)
@@ -2951,12 +3346,14 @@ public static class ConfiguratorUIBuilder
 
         Button RailButton(string name, Sprite icon, string fallbackLabel,
                           bool mirrorX = false, string watchedPanel = null,
-                          bool withVisual = true, bool emptyIcon = false)
+                          bool withVisual = true, bool emptyIcon = false,
+                          string glyph = null)
         {
             // Idle is transparent; RailButtonVisual owns both colours
             // from here on, so the button is NOT registered with the theme
             // (that would fight it every time the palette is applied).
-            Button b = SolidButton(name, rail, icon == null && !emptyIcon ? fallbackLabel : string.Empty,
+            // A typed glyph stands in for an icon when the set has none.
+            Button b = SolidButton(name, rail, icon == null && !emptyIcon ? (glyph ?? fallbackLabel) : string.Empty,
                                    Color.clear, Ink, 9f);
             var rt = (RectTransform)b.transform;
             rt.sizeDelta = new Vector2(34f, UIChrome.RowHeight);
@@ -2965,7 +3362,11 @@ public static class ConfiguratorUIBuilder
 
             var lbl = b.GetComponentInChildren<TextMeshProUGUI>(true);
             if (lbl != null)
+            {
                 _theme.mutedTexts.Add(lbl);
+                if (glyph != null)
+                    lbl.fontSize = 16f;
+            }
 
             Image iconImg = null;
             if (icon != null || emptyIcon)
@@ -2986,7 +3387,8 @@ public static class ConfiguratorUIBuilder
                 return b;
 
             var visual = Undo.AddComponent<RailButtonVisual>(b.gameObject);
-            visual.icon = iconImg;
+            // A typed glyph is the icon: the visual tints it on hover like a sprite.
+            visual.icon = iconImg != null ? (Graphic)iconImg : lbl;
             visual.watchedPanelName = watchedPanel;
             visual.hint = fallbackLabel;
             b.transition = Selectable.Transition.None;

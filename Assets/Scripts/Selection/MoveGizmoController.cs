@@ -426,7 +426,8 @@ public class MoveGizmoController : MonoBehaviour
                 Up = pi.transform.up,
                 HalfW = Mathf.Abs(scale.x) * 0.5f,
                 HalfH = Mathf.Abs(scale.y) * 0.5f,
-                Side = pi.side
+                Side = pi.side,
+                Color = PartColorTag.PanelColorOf(pi.gameObject)
             };
 
             if (panelSlotManager != null &&
@@ -434,7 +435,8 @@ public class MoveGizmoController : MonoBehaviour
             {
                 entry.Center = slot.center;
                 reseat.Add(entry);
-                panelSlotManager.RemovePanel(slot, pi.side);
+                // A lift for re-seating, not a delete: the panel's decor stays.
+                panelSlotManager.RemovePanel(slot, pi.side, removeDecor: false);
             }
             else
             {
@@ -513,6 +515,7 @@ public class MoveGizmoController : MonoBehaviour
         public Vector3 Right, Up;   // in-plane sheet axes
         public float HalfW, HalfH;  // sheet half extents
         public int Side;
+        public PartColor Color;     // the panel's own colour, re-applied after the re-seat
     }
 
     void RevertMove(Vector3 totalMove, List<PanelReseat> reseat)
@@ -551,12 +554,17 @@ public class MoveGizmoController : MonoBehaviour
             int placedHere = StructureClipboard.PlacePanelIntoRect(panelSlotManager,
                 p.Center + offset, p.Normal, p.Right, p.Up, p.HalfW, p.HalfH, p.Side, spawned);
             foreach (GameObject go in spawned)
+            {
+                if (!p.Color.IsDefault)
+                    PartColorTag.SetPanelColor(go, p.Color, notify: false);
                 selection.AddToSelection(go);
+            }
             if (placedHere > 0)
                 placed += placedHere;
             else
                 lost++;
         }
+        PartColorTag.NotifyChanged();
     }
 
     // ------------------------------------------------------------------

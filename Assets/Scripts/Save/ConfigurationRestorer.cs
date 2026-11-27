@@ -21,11 +21,14 @@ public class ConfigurationRestorer : MonoBehaviour
         public string Error;
         public int BeamsPlaced, BeamsSkipped;
         public int PanelsPlaced, PanelsSkipped;
+        public int DecorRestored, DecorUnavailable;
         public List<string> Notes;
 
         public string Summary =>
             !Succeeded ? "Could not load this piece. Your previous build was kept. " + Error :
             $"Loaded {BeamsPlaced} beams and {PanelsPlaced} panels" +
+            (DecorRestored > 0 ? $", with {DecorRestored} decor items" : "") +
+            (DecorUnavailable > 0 ? $" ({DecorUnavailable} unavailable assets retained)" : "") +
             (BeamsSkipped + PanelsSkipped > 0
                 ? $" ({BeamsSkipped + PanelsSkipped} parts could not be restored)."
                 : ".");
@@ -36,7 +39,7 @@ public class ConfigurationRestorer : MonoBehaviour
     public bool IsRunning => _running;
 
     /// <summary>Replace the current build with the model's content.</summary>
-    public void Restore(ConfigurationModel model, Action<Report> onDone = null)
+    public void Restore(ConfigurationModel model, Action<Report> onDone = null, bool includeDecor = true)
     {
         if (model == null)
             throw new ArgumentNullException(nameof(model));
@@ -53,13 +56,15 @@ public class ConfigurationRestorer : MonoBehaviour
             onDone?.Invoke(rejected);
             return;
         }
-        StartCoroutine(RestoreRoutine(model, onDone));
+        StartCoroutine(RestoreRoutine(model, onDone, includeDecor));
     }
 
     /// <summary>Checks dependencies before anything in the current scene is changed.</summary>
     public string ValidateForRestore(ConfigurationModel model)
     {
         if (model == null) return "The configuration is empty.";
+        try { DecorRecordCodec.Encode(model.Decor); }
+        catch (Exception error) { return "Invalid decor data: " + error.Message; }
         if (buildController == null) return "Build controls are unavailable.";
         if (model.Beams.Count > 0 && buildController.partDatabase == null)
             return "The part catalogue is unavailable.";
@@ -79,9 +84,11 @@ public class ConfigurationRestorer : MonoBehaviour
     {
         public Transform Transform;
         public Transform Parent;
+        public Vector3 LocalPosition, LocalScale;
+        public Quaternion LocalRotation;
     }
 
-    IEnumerator RestoreRoutine(ConfigurationModel model, Action<Report> onDone)
+    IEnumerator RestoreRoutine(ConfigurationModel model, Action<Report> onDone, bool includeDecor)
     {
         _running = true;
         var report = new Report { Notes = new List<string>() };
@@ -114,11 +121,14 @@ public class ConfigurationRestorer : MonoBehaviour
             try
             {
                 FinishController.Ensure().SetOn(false, announce: false);
-                ParkCurrentParts(parking.transform, parked);
+                ParkCurrentParts(parking.transform, parked, includeDecor);
             }
             catch (Exception e) { report.Error = e.Message; }
 
             yield return null;
+            // The colour state a failed replay must hand back along with the parts.
+            List<ColorGroupRecord> groupsBefore = PartColorGroups.Snapshot();
+            int panelBefore = FinishStyle.PanelSwatchCode, dressingBefore = FinishStyle.DressingSwatchCode;
             if (report.Error == null)
             {
                 try
@@ -126,9 +136,26 @@ public class ConfigurationRestorer : MonoBehaviour
                     replayStarted = true;
                     ApplyModel(model, ref report);
                     if (report.BeamsSkipped + report.PanelsSkipped > 0)
+                    {
                         report.Error = "Some saved parts could not be attached in this version.";
+                    }
                     else
+                    {
+                        AdoptDesignColors(model);
+                        if (includeDecor)
+                        {
+                            DecorScene.Restore(model.Decor);
+                            report.DecorRestored = model.Decor.Count;
+                            foreach (DecorRecord record in model.Decor)
+                            {
+                                DecorAssetDefinition asset = DecorLibrary.Find(record.AssetId);
+                                if (asset == null || !asset.IsAvailable) report.DecorUnavailable++;
+                            }
+                            if (report.DecorUnavailable > 0)
+                                report.Notes.Add($"{report.DecorUnavailable} decor assets are unavailable. Their identities, transforms and appearance remain saved; install their catalogue assets to restore their visuals.");
+                        }
                         report.Succeeded = true;
+                    }
                 }
                 catch (Exception e) { report.Error = e.Message; }
             }
@@ -138,12 +165,17 @@ public class ConfigurationRestorer : MonoBehaviour
                 // Original objects remain untouched in the inactive parking
                 // hierarchy, so even a corrupt panel reference cannot erase
                 // the current build. Remove only the attempted replacement.
-                if (replayStarted) DestroyAllParts();
+                if (replayStarted) DestroyAllParts(includeDecor);
                 yield return null;
                 foreach (ParkedPart part in parked)
-                    if (part.Transform != null) part.Transform.SetParent(part.Parent, true);
+                    RestoreParked(part);
                 panelSlotManager?.RebuildConnectionsAndRescanSlots();
                 FinishController.Ensure().SetOn(oldFinish, announce: false);
+                // The design's own groups and palette come back with its parts.
+                PartColorGroups.Restore(groupsBefore);
+                if (!BuildHistory.Suspended)
+                    FinishStyle.ApplyDesignPalette(panelBefore, dressingBefore);
+                PartColorTag.NotifyChanged();
             }
             // On success Destroy(parking) commits the replacement. On failure
             // it is empty: all original objects have been restored above.
@@ -160,9 +192,9 @@ public class ConfigurationRestorer : MonoBehaviour
                 // If an unexpected exception interrupts replay, remove its
                 // active objects before bringing originals back. A failure
                 // while parking has not created a replacement to remove.
-                if (replayStarted) DestroyAllParts();
+                if (replayStarted) DestroyAllParts(includeDecor);
                 foreach (ParkedPart part in parked)
-                    if (part.Transform != null) part.Transform.SetParent(part.Parent, true);
+                    RestoreParked(part);
                 Destroy(parking);
             }
             foreach (Behaviour control in inputControls)
@@ -198,11 +230,59 @@ public class ConfigurationRestorer : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// The loaded design's colour state replaces the current one: its colour
+    /// groups (a load is REPLACE, not merge) and, for a design opened in
+    /// Design mode, the palette it was made with — the design shows its own
+    /// pair, in memory only. The user's preferred palette (PlayerPrefs) is
+    /// not touched: opening someone else's design never changes what the
+    /// next new design starts from, and the load is one undo step whose
+    /// snapshot carries the pair. Piece staging for Space Mode (history
+    /// suspended) leaves the palette alone: the space keeps its own scheme,
+    /// and frozen parts carry their group colours baked in.
+    /// </summary>
+    static void AdoptDesignColors(ConfigurationModel model)
+    {
+        PartColorGroups.Restore(model.ColorGroups);
+        if (!BuildHistory.Suspended)
+        {
+            // A code with no palette of its own (a block, a legacy design)
+            // opens on the preferred pair, not on whatever the previous
+            // design left in force.
+            if (model.BasePanelSwatch == 0 && model.BaseDressingSwatch == 0)
+                FinishStyle.ResetToPreferred();
+            else
+                FinishStyle.ApplyDesignPalette(model.BasePanelSwatch, model.BaseDressingSwatch);
+        }
+        PartColorTag.NotifyChanged();
+    }
+
+    /// <summary>
+    /// Per-part colours ride on the frame roots. The batch result lists its
+    /// instances in placement order MINUS anything it reused or refused, so
+    /// each coloured record finds its root by identity and pose.
+    /// </summary>
+    static void AttachBeamColors(List<BeamRecord> records, List<TemplatePartPose> poses, List<GameObject> instances)
+    {
+        if (instances == null)
+            return;
+        for (int i = 0; i < records.Count && i < poses.Count; i++)
+        {
+            List<DressingColorEntry> colors = records[i].Dressing;
+            if (colors == null || colors.Count == 0)
+                continue;
+            Transform root = PlacedPartLookup.Find(instances, poses[i].PartId, poses[i].Position, poses[i].Rotation);
+            if (root != null)
+                PartColorTag.SetDressing(root, colors);
+        }
+    }
+
     void ApplyModel(ConfigurationModel model, ref Report report)
     {
 
         // ---- Beams: exact stored poses through the batch pipeline ----
         var poses = new List<TemplatePartPose>(model.Beams.Count);
+        var posed = new List<BeamRecord>(model.Beams.Count);   // the record behind each pose
         foreach (BeamRecord b in model.Beams)
         {
             if (!PartRegistry.TryGetPart(b.PartCode, out string partId, out bool retired))
@@ -223,6 +303,7 @@ public class ConfigurationRestorer : MonoBehaviour
                 new Vector3(NeospaceUnits.Mm(b.XMm), NeospaceUnits.Mm(b.YMm), NeospaceUnits.Mm(b.ZMm)),
                 rot,
                 "config-code"));
+            posed.Add(b);
         }
 
         if (buildController != null && poses.Count > 0)
@@ -236,6 +317,7 @@ public class ConfigurationRestorer : MonoBehaviour
                 report.BeamsSkipped += failed;
                 report.Notes.Add($"{failed} beams failed to place: {result.Message}");
             }
+            AttachBeamColors(posed, poses, result.Instances);
         }
         else if (panelSlotManager != null)
         {
@@ -263,13 +345,17 @@ public class ConfigurationRestorer : MonoBehaviour
                 if (Vector3.Dot(slot.normal, normal) < 0f)
                     side = -side;
 
-                if (!panelSlotManager.CanPlacePanel(slot, side) ||
-                    panelSlotManager.PlacePanel(slot, side) == null)
+                GameObject placedPanel = panelSlotManager.CanPlacePanel(slot, side)
+                    ? panelSlotManager.PlacePanel(slot, side)
+                    : null;
+                if (placedPanel == null)
                 {
                     report.PanelsSkipped++;
                     report.Notes.Add($"Slot near ({p.XMm}, {p.YMm}, {p.ZMm}) mm rejected the panel.");
                     continue;
                 }
+                if (!p.Color.IsDefault)
+                    PartColorTag.SetPanelColor(placedPanel, p.Color, notify: false);
                 report.PanelsPlaced++;
             }
         }
@@ -286,7 +372,7 @@ public class ConfigurationRestorer : MonoBehaviour
 
     }
 
-    void ParkCurrentParts(Transform parking, List<ParkedPart> parked)
+    void ParkCurrentParts(Transform parking, List<ParkedPart> parked, bool includeDecor)
     {
         int ghostMask = buildController.ghostLayerMask.value;
         var roots = new HashSet<Transform>();
@@ -300,18 +386,37 @@ public class ConfigurationRestorer : MonoBehaviour
         }
         foreach (PanelInstance panel in FindObjectsByType<PanelInstance>(FindObjectsSortMode.None))
             if ((ghostMask & (1 << panel.gameObject.layer)) == 0) roots.Add(panel.transform);
+        if (includeDecor)
+            foreach (DecorInstance decor in FindObjectsByType<DecorInstance>(FindObjectsSortMode.None))
+                if (!decor.IsPreview) roots.Add(decor.transform);
 
         foreach (Transform root in roots)
         {
-            parked.Add(new ParkedPart { Transform = root, Parent = root.parent });
+            parked.Add(new ParkedPart
+            {
+                Transform = root, Parent = root.parent, LocalPosition = root.localPosition,
+                LocalRotation = root.localRotation, LocalScale = root.localScale
+            });
             root.SetParent(parking, true);
         }
         ClearPanelSlots();
     }
 
-    /// <summary>Same wipe as BuildHistory: parts, panels, then slot bookkeeping.</summary>
-    void DestroyAllParts()
+    static void RestoreParked(ParkedPart part)
     {
+        if (part.Transform == null) return;
+        // Reparenting a rotated, nonuniformly scaled item with worldPositionStays
+        // repeatedly decomposes its matrix. Keep its original local pose exactly
+        // so a failed import cannot accumulate scale/rotation drift.
+        part.Transform.SetParent(part.Parent, false);
+        part.Transform.SetLocalPositionAndRotation(part.LocalPosition, part.LocalRotation);
+        part.Transform.localScale = part.LocalScale;
+    }
+
+    /// <summary>Same wipe as BuildHistory: parts, panels, then slot bookkeeping.</summary>
+    void DestroyAllParts(bool includeDecor)
+    {
+        if (includeDecor) DecorScene.Clear();
         int ghostMask = buildController != null ? buildController.ghostLayerMask.value : 0;
 
         foreach (BeamConnections conn in FindObjectsByType<BeamConnections>(FindObjectsSortMode.None))

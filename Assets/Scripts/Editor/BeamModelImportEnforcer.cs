@@ -5,8 +5,8 @@ using UnityEngine;
 
 /// <summary>
 /// Pins the import scale of the CAD-exported FBX models: the beam frames
-/// (V*/H*/HT* in Assets/Models) and the finish parts (veneers, caps, Foot
-/// in Assets/Resources/Finish). The CAD exports come in at 1/10 scale, and
+/// (V*/H*/HT* and "Load Bearing Bar H*" in Assets/Models) and the finish
+/// parts (veneers, caps, Foot in Assets/Resources/Finish). The CAD exports come in at 1/10 scale, and
 /// re-exporting a model resets its importer to globalScale 1, which makes
 /// the parts import 10x too small — exactly what happened when the missing
 /// veneer sizes were added. Enforcing the scale here means every import,
@@ -18,7 +18,7 @@ public class BeamModelImportEnforcer : AssetPostprocessor
     const float RequiredScale = 10f;
     const string ModelsFolder = "Assets/Models/";
     const string FinishFolder = "Assets/Resources/Finish/";
-    static readonly Regex BeamName = new Regex(@"^(HT|V|H)\d+$", RegexOptions.IgnoreCase);
+    static readonly Regex BeamName = new Regex(@"^((HT|V|H)\d+|Load Bearing Bar H\d+)$", RegexOptions.IgnoreCase);
     static readonly Regex FinishName = new Regex(@"^(Veneer .+|Cap Side|Cap End|Foot)$",
         RegexOptions.IgnoreCase);
 

@@ -41,17 +41,33 @@ public class SpacePlanningUI : MonoBehaviour
 
     public static void Show()
     {
-        if (_instance == null)
-        {
-            Canvas canvas = FindFirstObjectByType<Canvas>();
-            if (canvas == null) return;
-            var host = new GameObject("SpacePlanningUI", typeof(RectTransform));
-            host.transform.SetParent(canvas.transform, false);
-            Stretch((RectTransform)host.transform);
-            _instance = host.AddComponent<SpacePlanningUI>();
-            _instance.Build(canvas);
-        }
+        if (!Ensure()) return;
         _instance.Open();
+    }
+
+    /// <summary>
+    /// Set the space without opening the dialog: the start screen's second
+    /// step has already asked. Same path as Apply size — the preference, the
+    /// floor outline and the fit readout all follow.
+    /// </summary>
+    public static void ApplyTarget(SpacePlanningTarget target)
+    {
+        if (!target.IsValid || !Ensure()) return;
+        _instance.SetInputs(target);
+        _instance.SetTarget();
+    }
+
+    static bool Ensure()
+    {
+        if (_instance != null) return true;
+        Canvas canvas = FindFirstObjectByType<Canvas>();
+        if (canvas == null) return false;
+        var host = new GameObject("SpacePlanningUI", typeof(RectTransform));
+        host.transform.SetParent(canvas.transform, false);
+        Stretch((RectTransform)host.transform);
+        _instance = host.AddComponent<SpacePlanningUI>();
+        _instance.Build(canvas);
+        return true;
     }
 
     public static void Hide()

@@ -98,6 +98,11 @@ public static class FrameOverlapResolver
         if (decision.ToDelete == null)
             return removed;
 
+        // Decor on the superseded frames goes with them — collected while the
+        // roots are still active (identity reads live components), then
+        // journaled or destroyed exactly like the frames themselves.
+        List<DecorInstance> decor = DecorScene.CollectAttached(decision.ToDelete, null);
+
         for (int i = 0; i < decision.ToDelete.Count; i++)
         {
             Transform root = decision.ToDelete[i];
@@ -110,6 +115,7 @@ public static class FrameOverlapResolver
                 Object.Destroy(root.gameObject);
             removed++;
         }
+        DecorScene.Retire(decor, journal);
 
         if (removed > 0)
             Physics.SyncTransforms();
@@ -168,19 +174,68 @@ public static class FrameOverlapResolver
         if (parsed == null || parsed.Family != Naming.Frame)
             return false;
 
+        return BuildSpanRecord(root, partId, parsed.SizeInt, out record);
+    }
+
+    /// <summary>
+    /// Span record for a placed load bearing bar ("L7"). Bars are NOT frames
+    /// — <see cref="TryBuildRecord"/> and <see cref="CollectFrames"/> refuse
+    /// them on purpose so the merge/split rules never touch one — but the
+    /// finish planner needs their joints: where a bar's peg enters a post or
+    /// beam channel, the veneer must break exactly as it does for an H.
+    /// </summary>
+    public static bool TryBuildLoadBearingRecord(Transform root, out FrameRecord record)
+    {
+        record = default;
+        if (root == null)
+            return false;
+
+        string partId = StructureClipboard.CleanPartId(root.name);
+        if (partId == null || !BeamPartUtility.IsLoadBearingBar(partId))
+            return false;
+
+        Naming.ParsedName parsed = Naming.Parse(Naming.FromUnityPartId(partId));
+        if (parsed == null || parsed.Family != Naming.LoadBearingBar)
+            return false;
+
+        return BuildSpanRecord(root, partId, parsed.SizeInt, out record);
+    }
+
+    /// <summary>All placed load bearing bars as span records (ghost layers skipped).</summary>
+    public static List<FrameRecord> CollectLoadBearingBars(int ghostLayerMask, Transform exclude = null)
+    {
+        var result = new List<FrameRecord>();
+        foreach (BeamConnections conn in Object.FindObjectsByType<BeamConnections>(FindObjectsSortMode.None))
+        {
+            if (conn == null)
+                continue;
+            Transform root = conn.transform.root;
+            if (root == exclude || !root.gameObject.activeInHierarchy)
+                continue;
+            if ((ghostLayerMask & (1 << root.gameObject.layer)) != 0)
+                continue;
+            if (TryBuildLoadBearingRecord(root, out FrameRecord record))
+                result.Add(record);
+        }
+        return result;
+    }
+
+    static bool BuildSpanRecord(Transform root, string partId, int size, out FrameRecord record)
+    {
+        record = default;
         if (!TryWorldBounds(root, out Bounds bounds))
             return false;
 
         record.Root = root;
         record.PartId = partId;
-        record.Size = parsed.SizeInt;
+        record.Size = size;
         record.Center = bounds.center;
 
         float skeletonMeters;
         if (BeamPartUtility.IsVertical(partId))
         {
             record.LengthAxis = Vector3.up;
-            skeletonMeters = NeospaceUnits.Mm(Skeleton.VSkeletonLength(parsed.SizeInt));
+            skeletonMeters = NeospaceUnits.Mm(Skeleton.VSkeletonLength(size));
             Vector3 half = record.LengthAxis * (skeletonMeters * 0.5f);
             record.EndA = record.Center - half;
             record.EndB = record.Center + half;
@@ -202,7 +257,7 @@ public static class FrameOverlapResolver
         else
         {
             record.LengthAxis = bounds.size.x >= bounds.size.z ? Vector3.right : Vector3.forward;
-            skeletonMeters = NeospaceUnits.Mm(Skeleton.HSkeletonLength(parsed.SizeInt));
+            skeletonMeters = NeospaceUnits.Mm(Skeleton.HSkeletonLength(size));
             Vector3 half = record.LengthAxis * (skeletonMeters * 0.5f);
             record.EndA = record.Center - half;
             record.EndB = record.Center + half;

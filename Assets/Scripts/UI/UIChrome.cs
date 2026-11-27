@@ -4,7 +4,7 @@ using UnityEngine;
 /// Locates the configurator's chrome buttons without hard-coding which
 /// container they sit in.
 ///
-/// The utility buttons (undo, redo, dimensions, fullscreen, settings, saved
+/// The utility buttons (undo, redo, dimensions, settings, saved
 /// designs) moved out of the old top bar and into a single right-hand
 /// <see cref="RailName"/> block, matching the NEOSPACE web UI mockup. Several
 /// runtime bootstraps look these buttons up by name — some to wire their click
@@ -51,15 +51,36 @@ public static class UIChrome
     /// <summary>Gap between the dock and the bottom of the screen.</summary>
     public const float DockBottom = 24f;
 
-    public const float DockNavHeight = 58f;
-    public const float DockBodyHeight = 236f;
-    public const float DockFooterHeight = 36f;
+    // ------------------------------------------------------------------
+    // The SLIM dock (September 2026). The first dock was 330 units tall: a
+    // 58 nav strip, a 236 body holding two rows of 96-unit cards, and a 36
+    // footer carrying a caption. With the band of pills above it, the bottom
+    // 404 units of a 1080 screen were chrome, and the camera — which frames
+    // the build in whatever is left above the dock — gave the model under
+    // half the screen. The build sat in a 2.8:1 strip.
+    //
+    // The body now holds ONE row of cards, the footer is gone (its caption
+    // moved into the status pill, see DockPageCaption), and the nav strip is
+    // as tall as its 16pt labels need. 172 units in all; the build gets
+    // about two thirds of the screen.
+    // ------------------------------------------------------------------
 
-    /// <summary>Total dock height: 330.</summary>
-    public const float DockHeight = DockNavHeight + DockBodyHeight + DockFooterHeight;
+    public const float DockNavHeight = 44f;
+    public const float DockBodyHeight = 128f;
 
-    /// <summary>Y of the dock's top edge: 354.</summary>
+    /// <summary>Total dock height: 172.</summary>
+    public const float DockHeight = DockNavHeight + DockBodyHeight;
+
+    /// <summary>Y of the dock's top edge: 196.</summary>
     public const float DockTop = DockBottom + DockHeight;
+
+    /// <summary>
+    /// Inset between the dock body's edge and a card gallery inside it, top
+    /// and bottom. Shared with <see cref="PartCardSize"/>: a card is the body
+    /// less twice this, less a little air, and the two numbers are one
+    /// decision about how tall the body is.
+    /// </summary>
+    public const float DockGalleryInset = 12f;
 
     /// <summary>
     /// Baseline of the band above the dock, which holds the mode switch, the
@@ -73,6 +94,15 @@ public static class UIChrome
 
     /// <summary>Gap between two neighbouring controls in the band.</summary>
     public const float BandGap = 12f;
+
+    /// <summary>
+    /// Bottom edge of anything that floats ABOVE the band: the palette and
+    /// part-colour popovers dock here, left-aligned with the dock. They used
+    /// to sit beside a left-hand panel that the dock replaced, and went on
+    /// positioning themselves from its offsets — which, for a page inside
+    /// the dock body, are body-local zeros. The popover landed on the dock.
+    /// </summary>
+    public const float AboveBandY = BandY + PillHeight + BandGap;
 
     /// <summary>
     /// The dock's collapse control: a circle the same height as the pills, so
@@ -132,17 +162,23 @@ public static class UIChrome
     // built and wired.
     // ------------------------------------------------------------------
 
-    /// <summary>A wide part card: small icon, title beside it, caption below.</summary>
-    public static readonly Vector2 PartCardSize = new Vector2(304f, 96f);
+    /// <summary>
+    /// A wide part card: small icon, title beside it, caption below. 210 by
+    /// 96: six of them and their five gaps come to 1330, inside the ~1356 the
+    /// gallery has beside the Tools/Parts column, so every tool is on screen
+    /// in ONE row without scrolling. 96 is the body less the gallery insets
+    /// and a little air — and the same height as a block card, so the two
+    /// tabs line up card for card.
+    /// </summary>
+    public static readonly Vector2 PartCardSize = new Vector2(210f, 96f);
 
     public static readonly Vector2 PartCardSpacing = new Vector2(14f, 12f);
 
     /// <summary>
-    /// Rows in the gallery. Two, because six cards then occupy 948x204 and fit
-    /// the dock body's 1520x208 viewport whole: every tool is visible without
-    /// scrolling. One row would need 1894 units and hide the last two again.
+    /// Rows in the gallery. One: the slim dock body holds a single row of
+    /// cards, and six fit across it (see <see cref="PartCardSize"/>).
     /// </summary>
-    public const int PartCardRows = 2;
+    public const int PartCardRows = 1;
 
     /// <summary>
     /// The Pro | Lite mode switch. It moved out of the top bar into the band
@@ -158,11 +194,16 @@ public static class UIChrome
     public const string ProSegmentName = "Btn_ModeBuild";
     public const string LiteSegmentName = "Btn_ModeSpace";
 
-    /// <summary>User-facing names of the two modes. Pro = piece-by-piece
-    /// building for people with a design background; Lite = assembling
-    /// ready-made blocks, for people new to 3D software.</summary>
-    public const string ProLabel = "Pro";
-    public const string LiteLabel = "Lite";
+    /// <summary>
+    /// User-facing names of the two workspaces, named for WHAT IS BEING
+    /// EDITED rather than for who the person is. Design: one design, built
+    /// part by part (internally "Build" / Piece mode). Space: a room, with
+    /// designs placed into it (internally "Space" mode). They were "Pro" and
+    /// "Lite" for one release cycle, which ranked the person instead of
+    /// describing the work, and implied a paywall the product does not have.
+    /// </summary>
+    public const string DesignLabel = "Design";
+    public const string SpaceLabel = "Space";
 
     /// <summary>
     /// The mode switch wherever it currently sits, or null in a scene that
@@ -350,7 +391,7 @@ public static class UIChrome
     /// Panels that open from a rail toggle. They share the slot immediately
     /// left of the rail, so only one may be open at a time.
     /// </summary>
-    static readonly string[] RailPanels = { "ProjectsPanel", "ControlSettingsPanel" };
+    static readonly string[] RailPanels = { "ProjectsPanel", "ControlSettingsPanel", "BuildKitPanel" };
 
     /// <summary>
     /// Close every rail panel except <paramref name="keep"/>. Call this when

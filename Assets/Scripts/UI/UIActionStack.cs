@@ -27,6 +27,9 @@ public class UIActionStack : MonoBehaviour
     [Tooltip("Spacing between one button and the next, in canvas units.")]
     public float step = 30f;
 
+    [Tooltip("Which way the buttons unfold from the anchor. Up by default; the block card unfolds left along its bottom edge.")]
+    public Vector2 direction = Vector2.up;
+
     [Tooltip("Seconds for one button to travel.")]
     public float seconds = 0.16f;
 
@@ -90,7 +93,7 @@ public class UIActionStack : MonoBehaviour
             t = t * t * (3f - 2f * t);
             float amount = _expanded ? t : 1f - t;
 
-            item.anchoredPosition = new Vector2(0f, step * (i + 1) * amount);
+            item.anchoredPosition = direction * (step * (i + 1) * amount);
             item.localScale = Vector3.one * amount;
 
             // A fully collapsed button is still a click target at zero scale,

@@ -248,6 +248,11 @@ public class PanelLayerMover : MonoBehaviour
             return;
         }
 
+        // Load bearing bars inside this bay support the panel, so they are
+        // part of its layer and travel with it (their pegs obey the same
+        // free-hole rule as the rails).
+        CollectLoadBearingBarsInSlot(_slot, _beams, beamSearchMask);
+
         if (!BeamSlideRules.CollectValidDeltas(_beams, _validDeltas))
         {
             AbortDrag("These beams aren't connected to frames, so the layer can't slide.");
@@ -353,11 +358,14 @@ public class PanelLayerMover : MonoBehaviour
 
         bool hadPlus = _slot.panelPlus != null;
         bool hadMinus = _slot.panelMinus != null;
+        PartColor plusColor = PartColorTag.PanelColorOf(_slot.panelPlus);
+        PartColor minusColor = PartColorTag.PanelColorOf(_slot.panelMinus);
         Vector3 oldCenter = _slot.center;
         Vector3 oldNormal = _slot.normal;
 
-        panelSlotManager.RemovePanel(_slot, +1);
-        panelSlotManager.RemovePanel(_slot, -1);
+        // A lift for re-seating, not a delete: the panels' decor stays.
+        panelSlotManager.RemovePanel(_slot, +1, removeDecor: false);
+        panelSlotManager.RemovePanel(_slot, -1, removeDecor: false);
 
         foreach (Transform beam in _beams)
         {
@@ -377,12 +385,25 @@ public class PanelLayerMover : MonoBehaviour
         {
             bool flipped = Vector3.Dot(newSlot.normal, oldNormal) < 0f;
             int plusSide = flipped ? -1 : 1;
-            if (hadPlus && panelSlotManager.CanPlacePanel(newSlot, plusSide) &&
-                panelSlotManager.PlacePanel(newSlot, plusSide) != null)
-                panelsBack++;
-            if (hadMinus && panelSlotManager.CanPlacePanel(newSlot, -plusSide) &&
-                panelSlotManager.PlacePanel(newSlot, -plusSide) != null)
-                panelsBack++;
+            if (hadPlus && panelSlotManager.CanPlacePanel(newSlot, plusSide))
+            {
+                GameObject back = panelSlotManager.PlacePanel(newSlot, plusSide);
+                if (back != null)
+                {
+                    panelsBack++;
+                    PartColorTag.SetPanelColor(back, plusColor, notify: false);
+                }
+            }
+            if (hadMinus && panelSlotManager.CanPlacePanel(newSlot, -plusSide))
+            {
+                GameObject back = panelSlotManager.PlacePanel(newSlot, -plusSide);
+                if (back != null)
+                {
+                    panelsBack++;
+                    PartColorTag.SetPanelColor(back, minusColor, notify: false);
+                }
+            }
+            PartColorTag.NotifyChanged();
         }
 
         BuildHistory.NotifyChanged();
@@ -438,7 +459,10 @@ public class PanelLayerMover : MonoBehaviour
             foreach (Collider col in Physics.OverlapSphere(mid, radius, layerMask, QueryTriggerInteraction.Ignore))
             {
                 Transform root = col.transform.root;
-                if (root == null || !BeamPartUtility.IsHorizontalLike(root.name))
+                // Bars never frame a bay (they sit inside it), so they can't
+                // be the rail even when one runs right past an edge midpoint.
+                if (root == null || !BeamPartUtility.IsHorizontalLike(root.name) ||
+                    BeamPartUtility.IsLoadBearingRoot(root))
                     continue;
 
                 float dist = Vector3.Distance(col.ClosestPoint(mid), mid);
@@ -456,6 +480,54 @@ public class PanelLayerMover : MonoBehaviour
         }
 
         return beams.Count > 0;
+    }
+
+    /// <summary>
+    /// Every placed load bearing bar whose body centre lies in this slot's
+    /// plane and inside its opening — the supports of the panel this layer
+    /// carries. Added to <paramref name="beams"/> so they slide with it.
+    /// </summary>
+    static void CollectLoadBearingBarsInSlot(PanelSlotHandle slot, List<Transform> beams, int layerMask)
+    {
+        Vector3 widthDir = slot.corner1 - slot.corner0;
+        Vector3 heightDir = slot.corner3 - slot.corner0;
+        if (widthDir.sqrMagnitude < 1e-8f || heightDir.sqrMagnitude < 1e-8f)
+            return;
+        widthDir.Normalize();
+        heightDir.Normalize();
+        Vector3 normal = slot.normal.sqrMagnitude > 1e-8f ? slot.normal.normalized : Vector3.up;
+
+        // The bar's centre line sits in the frame plane like the rails do
+        // (wall: the wall plane, floor: the rails' height). Half a module of
+        // slack absorbs float noise and off-centre pivots while staying far
+        // below the distance to any neighbouring bay.
+        float planeSlop = NeospaceUnits.ModuleMeters * 0.5f;
+        float halfW = slot.sizeXY.x * 0.5f + NeospaceUnits.ModuleMeters * 0.5f;
+        float halfH = slot.sizeXY.y * 0.5f + NeospaceUnits.ModuleMeters * 0.5f;
+
+        foreach (BeamConnections conn in FindObjectsByType<BeamConnections>(FindObjectsSortMode.None))
+        {
+            if (conn == null)
+                continue;
+            Transform root = conn.transform.root;
+            if (root == null || !root.gameObject.activeInHierarchy ||
+                !BeamPartUtility.IsLoadBearingRoot(root) || beams.Contains(root))
+                continue;
+            if ((layerMask & (1 << root.gameObject.layer)) == 0)
+                continue;
+
+            Vector3 center = root.TryGetComponent(out BoxCollider box)
+                ? box.bounds.center
+                : root.position;
+            Vector3 d = center - slot.center;
+            if (Mathf.Abs(Vector3.Dot(d, normal)) > planeSlop)
+                continue;
+            if (Mathf.Abs(Vector3.Dot(d, widthDir)) > halfW ||
+                Mathf.Abs(Vector3.Dot(d, heightDir)) > halfH)
+                continue;
+
+            beams.Add(root);
+        }
     }
 
     List<TemplatePartPose> BeamPosesAt(float delta)

@@ -59,6 +59,19 @@ public static class NeospaceSelfTest
         Check(Naming.ToUnityPartId("HT7") == "T7", "HT7 -> T7");
         Check(Naming.FromUnityPartId("T7") == "HT7", "T7 -> HT7");
 
+        // Load bearing bars: catalogue "Load Bearing Bar H7" <-> Unity "L7".
+        p = Naming.Parse("Load Bearing Bar H7");
+        Check(p != null && p.Family == Naming.LoadBearingBar && p.SizeInt == 7, "Load Bearing Bar H7 parses");
+        Check(Naming.ToUnityPartId("Load Bearing Bar H7") == "L7", "Load Bearing Bar H7 -> L7");
+        Check(Naming.FromUnityPartId("L7") == "Load Bearing Bar H7", "L7 -> Load Bearing Bar H7");
+        Check(Naming.LoadBearingBarPartId(15) == "L15", "L15 part id");
+        Check(Catalogue.IsInCatalogue(Naming.Parse("Load Bearing Bar H15")), "Load Bearing Bar H15 produced");
+        Check(!Catalogue.IsInCatalogue(Naming.Parse("Load Bearing Bar H19")), "Load Bearing Bar H19 not produced");
+        Check(Catalogue.LoadBearingBarSpanSnapTable().Count == CatalogueData.LoadBearingBarSizes.Length,
+            "bar span table covers every produced bar size");
+        Check(Near(Catalogue.LoadBearingBarSpanSnapTable()[0].DistanceMm, Skeleton.HSkeletonLength(3)),
+            "bar span table uses H skeleton lengths");
+
         foreach (string bad in new[]
                  {
                      "H 7", "H-7", "Panel H11 x H7", "Panel 7x7", "Outer Veneer H7",

@@ -16,6 +16,7 @@ public class SpaceHistory : MonoBehaviour
 
     public struct InstanceState
     {
+        public string InstanceId;
         public string PieceId;
         public string PieceName;
         public string Code;
@@ -24,9 +25,37 @@ public class SpaceHistory : MonoBehaviour
         public float YawDegrees;
     }
 
+    /// <summary>Backward-compatible scene snapshot carrying independent editable decor.</summary>
+    public sealed class SceneState : List<InstanceState>
+    {
+        public readonly List<DecorRecord> Decor = new List<DecorRecord>();
+        public bool DecorIncluded = true;
+        /// <summary>
+        /// Instances whose decor is NOT in <see cref="Decor"/> and must be
+        /// spawned from their (re-issued) code when the state is rebuilt: a
+        /// Customise round trip replaces the design's furnishings with the
+        /// edited design's. Runtime only, never encoded.
+        /// </summary>
+        public readonly HashSet<string> RegenerateDecorFor = new HashSet<string>(System.StringComparer.Ordinal);
+        public SceneState() { }
+        public SceneState(IEnumerable<InstanceState> states) : base(states) { }
+    }
+
+    public static List<DecorRecord> DecorOf(List<InstanceState> states) =>
+        states is SceneState scene ? scene.Decor : new List<DecorRecord>();
+
+    public static SceneState CopyState(List<InstanceState> states)
+    {
+        var copy = new SceneState(states);
+        copy.DecorIncluded = states is SceneState scene && scene.DecorIncluded;
+        copy.Decor.AddRange(DecorRecord.Copy(DecorOf(states)));
+        if (states is SceneState source) copy.RegenerateDecorFor.UnionWith(source.RegenerateDecorFor);
+        return copy;
+    }
+
     class Snapshot
     {
-        public readonly List<InstanceState> Instances = new List<InstanceState>();
+        public SceneState Instances;
         public string Signature;
     }
 
@@ -74,7 +103,7 @@ public class SpaceHistory : MonoBehaviour
             return null;
         }
         _index--;
-        return new List<InstanceState>(_timeline[_index].Instances);
+        return CopyState(_timeline[_index].Instances);
     }
 
     public List<InstanceState> Redo()
@@ -85,24 +114,28 @@ public class SpaceHistory : MonoBehaviour
             return null;
         }
         _index++;
-        return new List<InstanceState>(_timeline[_index].Instances);
+        return CopyState(_timeline[_index].Instances);
     }
 
     static Snapshot Build(List<InstanceState> current)
     {
         var snap = new Snapshot();
-        snap.Instances.AddRange(current);
+        snap.Instances = CopyState(current);
 
         var lines = new List<string>(current.Count);
         foreach (InstanceState s in current)
         {
-            lines.Add($"{s.PieceId}|{Mathf.RoundToInt(s.Position.x * 500f)}," +
+            // The code is part of the state: recolouring a piece's colour
+            // group re-issues its code without moving it, and that must be
+            // an undo step of its own.
+            lines.Add($"{s.InstanceId}|{s.PieceId}|{(s.Code != null ? s.Code.GetHashCode() : 0)}|{Mathf.RoundToInt(s.Position.x * 500f)}," +
                       $"{Mathf.RoundToInt(s.Position.y * 500f)},{Mathf.RoundToInt(s.Position.z * 500f)}" +
                       $"|{Mathf.RoundToInt(s.YawDegrees)}");
         }
         lines.Sort(System.StringComparer.Ordinal);
 
         var sb = new StringBuilder(lines.Count * 40);
+        sb.AppendLine("D|" + DecorRecordCodec.Signature(snap.Instances.Decor));
         foreach (string line in lines)
             sb.AppendLine(line);
         snap.Signature = sb.ToString();

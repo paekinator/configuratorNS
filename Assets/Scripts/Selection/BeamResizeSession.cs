@@ -215,6 +215,13 @@ public class BeamResizeSession : MonoBehaviour
         Quaternion rot = _rotation;
         EndSession();
 
+        // The post's colours follow it: the whole-frame colour onto the new
+        // length (per-part entries are addressed from the post's centre,
+        // which moves with the resize), everything back onto a revert.
+        PartColorTag oldColors = PartColorTag.Get(beam);
+        List<DressingColorEntry> oldEntries = oldColors != null ? oldColors.DressingSnapshot() : null;
+        PartColor frameColor = oldColors != null ? oldColors.Lookup(DressingKey.WholeFrame) : default;
+
         var conn = beam.GetComponentInParent<BeamConnections>();
         if (conn != null)
             conn.ReleaseAll();
@@ -230,13 +237,23 @@ public class BeamResizeSession : MonoBehaviour
             buildController.PlacePartsBatch(new[] { pose }, seatVerticalsOnFloor: false);
         bool ok = batch.Placed > 0;
 
-        if (!ok)
+        if (ok)
+        {
+            Transform placedRoot = PlacedPartLookup.Find(batch.Instances, newId, newPos, rot, toleranceMm: 5f);
+            if (placedRoot != null && !frameColor.IsDefault)
+                PartColorTag.SetWholeFrameColor(placedRoot, frameColor, notify: false);
+        }
+        else
         {
             // The new length collides with something — bring the original back.
-            buildController.PlacePartsBatch(
+            BuildController.BatchPlaceResult revert = buildController.PlacePartsBatch(
                 new[] { new TemplatePartPose(oldId, oldPos, rot, "resize revert") },
                 seatVerticalsOnFloor: false);
+            Transform revertedRoot = PlacedPartLookup.Find(revert.Instances, oldId, oldPos, rot, toleranceMm: 5f);
+            if (revertedRoot != null && oldEntries != null && oldEntries.Count > 0)
+                PartColorTag.SetDressing(revertedRoot, oldEntries);
         }
+        PartColorTag.NotifyChanged();
 
         if (panelSlotManager != null)
             panelSlotManager.RebuildConnectionsAndRescanSlots();

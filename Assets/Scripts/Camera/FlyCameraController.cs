@@ -48,6 +48,7 @@ public class FlyCameraController : MonoBehaviour
 
     void Update()
     {
+        if (UIKeyboardFocus.IsTyping) { _vel = Vector3.zero; return; }
         if (ignoreInputOverUI && EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
 

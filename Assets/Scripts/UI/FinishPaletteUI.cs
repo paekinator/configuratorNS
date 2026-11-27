@@ -3,21 +3,24 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// The colour palette popover: theme chips that set a coordinated pair, and
-/// two swatch rows ("Panels", "Veneers &amp; caps") for adjusting each slot
-/// individually. Opened from the Palette card in the Parts panel (build
-/// mode) and the Palette button in the Space panel — same popover, same
-/// global selection (<see cref="FinishStyle"/>).
+/// The Design palette popover: two swatch rows ("Panels", "Veneers &amp;
+/// caps") that set the open design's palette pair (<see cref="FinishStyle"/>).
+/// Every part without a colour of its own wears the pair; each pick is one
+/// undo step and travels in the design code, and it also becomes the
+/// user's preferred palette for new designs. Opened from the Colours card
+/// in the Parts row. In Space there is no palette to edit — a placed design
+/// carries its colours frozen in — so opening it there shows the colour
+/// groups panel instead.
 ///
 /// Built at runtime in the house style: it adopts the PartsPanel's card
-/// sprite and font, docks flush beside the left panel, and registers its
-/// surfaces with the theme controller so dark mode restyles it like every
-/// other panel.
+/// sprite and font, docks flush above the band, and registers its surfaces
+/// with the theme controller so dark mode restyles it like every other
+/// panel.
 /// </summary>
 public class FinishPaletteUI : MonoBehaviour
 {
     const float PanelWidth = 340f;
-    const float PanelHeight = 474f;
+    const float PanelHeight = 420f;
     const float Margin = 18f;
 
     static FinishPaletteUI _instance;
@@ -30,8 +33,7 @@ public class FinishPaletteUI : MonoBehaviour
 
     RectTransform _panel;
     TextMeshProUGUI _materialNote;
-    readonly System.Collections.Generic.Dictionary<string, Image> _themeChips =
-        new System.Collections.Generic.Dictionary<string, Image>();
+    TMP_InputField _panelHex, _dressingHex;
     readonly System.Collections.Generic.Dictionary<string, Image> _panelRings =
         new System.Collections.Generic.Dictionary<string, Image>();
     readonly System.Collections.Generic.Dictionary<string, Image> _dressingRings =
@@ -50,25 +52,43 @@ public class FinishPaletteUI : MonoBehaviour
 
     public static void Toggle()
     {
+        // Space edits only the colour groups a design's maker preset; the
+        // palette belongs to the open design in Design mode. Every door to
+        // this popover leads to the groups panel there.
+        if (SpaceModeController.Active)
+        {
+            PartColorPopover.Open();
+            return;
+        }
+
         if (_instance == null)
         {
             var canvas = Object.FindFirstObjectByType<Canvas>();
             if (canvas == null)
                 return;
-            var go = new GameObject("FinishPaletteUI");
+            // A RectTransform host, stretched over the canvas. The host used
+            // to be a plain Transform sitting at the canvas centre, so the
+            // panel's bottom-left anchor measured from the MIDDLE of the
+            // screen: any position meant as "above the dock" landed half a
+            // screen too high and the top of the panel was cut off.
+            var go = new GameObject("FinishPaletteUI", typeof(RectTransform));
             go.transform.SetParent(canvas.transform, false);
             _instance = go.AddComponent<FinishPaletteUI>();
             _instance.Build(canvas);
+            PartColorPopover.Hide();   // same dock: one colour popover at a time
             _instance._panel.gameObject.SetActive(true);
             _instance.PositionPanel();
             return;
         }
         bool show = !_instance._panel.gameObject.activeSelf;
+        if (show)
+            PartColorPopover.Hide();
         _instance._panel.gameObject.SetActive(show);
         if (show)
             _instance.PositionPanel();
     }
 
+    /// <summary>Close the popover; a no-op when it was never built.</summary>
     public static void Hide()
     {
         if (_instance != null && _instance._panel != null)
@@ -104,8 +124,9 @@ public class FinishPaletteUI : MonoBehaviour
     {
         _canvas = canvas;
         _theme = FindFirstObjectByType<UIThemeController>();
+        StretchHost();
 
-        Transform partsPanel = _canvas.transform.Find("PartsPanel");
+        Transform partsPanel = UIChrome.FindPanel(_canvas.transform, "PartsPanel");
         if (partsPanel != null)
         {
             var pImg = partsPanel.GetComponent<Image>();
@@ -140,42 +161,125 @@ public class FinishPaletteUI : MonoBehaviour
         BuildCloseButton();
 
         TextMeshProUGUI hint = CreateText(_panel, "Hint",
-            "Panels carry the colour, veneers outline it.", 11.5f, Muted, false);
-        PlaceTop(hint.rectTransform, 20f, -48f, PanelWidth - 40f, 16f);
+            "Two swatches for every part that follows the palette · pick a part to colour it alone.",
+            11.5f, Muted, false);
+        PlaceTop(hint.rectTransform, 20f, -46f, PanelWidth - 40f, 30f);
+        hint.textWrappingMode = TextWrappingModes.Normal;
+        hint.overflowMode = TextOverflowModes.Ellipsis;
         RegisterMuted(hint);
 
-        BuildThemeChips();
-        BuildSwatchRow("Panels", -264f, panels: true);
-        BuildSwatchRow("Veneers & caps", -336f, panels: false);
+        BuildSwatchRow("Panels", -78f, panels: true);
+        _panelHex = CustomColorInputUI.Create(_panel, "PanelCustomRGB", _font,
+            Margin, -138f, PanelWidth - 2f * Margin, FinishStyle.PanelSwatchCode, code => ApplyCustom(code, true));
+        BuildSwatchRow("Veneers & caps", -188f, panels: false);
+        _dressingHex = CustomColorInputUI.Create(_panel, "DressingCustomRGB", _font,
+            Margin, -248f, PanelWidth - 2f * Margin, FinishStyle.DressingSwatchCode, code => ApplyCustom(code, false));
 
         _materialNote = CreateText(_panel, "MaterialNote", "", 11f, Muted, false);
-        PlaceTop(_materialNote.rectTransform, 20f, -402f, PanelWidth - 40f, 58f);
+        PlaceTop(_materialNote.rectTransform, 20f, -292f, PanelWidth - 40f, 58f);
         _materialNote.textWrappingMode = TextWrappingModes.Normal;
         RegisterMuted(_materialNote);
+
+        BuildResetButton();
 
         RefreshSelection();
     }
 
     /// <summary>
-    /// Dock the popover beside the left panel with a small gutter, BOTTOM
-    /// edges aligned — right next to the Palette buttons that open it (the
-    /// bottom row of the Space panel, the bottom cards of the Parts panel).
-    /// Recomputed on every open so it tracks the panel of the current mode.
+    /// Two doors to the individual colours: the Colours panel (groups list,
+    /// selection colouring) and a reset that drops every individually
+    /// chosen part colour and colour group so the whole design follows the
+    /// palette again (one undo step).
+    /// </summary>
+    void BuildResetButton()
+    {
+        float half = (PanelWidth - 2f * Margin - 8f) * 0.5f;
+        Button groups = MakeBottomButton("Btn_ColourGroups", "Colour groups", Margin, half);
+        groups.onClick.AddListener(PartColorPopover.Open);
+
+        Button button = MakeBottomButton("Btn_ResetPartColours", "Reset part colours", Margin + half + 8f, half);
+        button.onClick.AddListener(() =>
+        {
+            var build = FindFirstObjectByType<BuildController>();
+            int cleared = PartColorTag.ClearAll(build != null ? build.ghostLayerMask.value : 0);
+            bool hadGroups = PartColorGroups.Count > 0;
+            PartColorGroups.Clear();
+            if (cleared > 0 || hadGroups)
+            {
+                BuildHistory.NotifyChanged();
+                SelectionStatus.Set(
+                    $"Reset {cleared} part colour{(cleared == 1 ? "" : "s")} · everything follows the palette again. Ctrl+Z (Cmd+Z) to undo.", 5f);
+            }
+            else
+            {
+                SelectionStatus.Set("No individual part colours to reset.", 3f);
+            }
+        });
+    }
+
+    Button MakeBottomButton(string name, string text, float x, float width)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(_panel, false);
+        var rt = (RectTransform)go.transform;
+        PlaceTop(rt, x, -366f, width, 36f);
+
+        var bg = go.GetComponent<Image>();
+        bg.color = Surface;
+        StyleCard(bg, 1.8f);
+        if (_theme != null)
+            _theme.surfaceImages.Add(bg);
+
+        TextMeshProUGUI label = CreateText(rt, "Label", text, 12.5f, Ink, true);
+        var labelRt = label.rectTransform;
+        labelRt.anchorMin = Vector2.zero;
+        labelRt.anchorMax = Vector2.one;
+        labelRt.offsetMin = Vector2.zero;
+        labelRt.offsetMax = Vector2.zero;
+        label.alignment = TextAlignmentOptions.Midline;
+        RegisterInk(label);
+
+        var button = go.GetComponent<Button>();
+        UiPolish.HoverTint(button);
+        return button;
+    }
+
+    /// <summary>
+    /// Dock the popover just above the band, left-aligned with the dock — the
+    /// Palette card that opens it is in the dock below.
+    ///
+    /// It used to sit beside the LEFT PANEL, measuring that panel's offsets.
+    /// The panel became a page inside the dock body, whose offsets are
+    /// body-local zeros, so the measurement put the popover in the screen's
+    /// bottom-left corner, on top of the dock. The band rides down when the
+    /// dock collapses; the popover follows that offset at open time.
+    /// Recomputed on every open.
     /// </summary>
     void PositionPanel()
     {
-        float panelRight = 360f;  // left panel: x 24 + width 336
-        float panelBottom = 24f;  // left panel's bottom margin
-
-        if (_canvas != null && _canvas.transform.Find("PartsPanel") is RectTransform partsRt)
-        {
-            panelRight = partsRt.offsetMax.x;
-            panelBottom = partsRt.offsetMin.y;
-        }
+        var collapse = FindFirstObjectByType<DockCollapse>();
+        float ride = collapse != null ? collapse.Offset : 0f;
 
         _panel.anchorMin = _panel.anchorMax = new Vector2(0f, 0f);
         _panel.pivot = new Vector2(0f, 0f);
-        _panel.anchoredPosition = new Vector2(panelRight + 12f, panelBottom);
+        _panel.anchoredPosition = new Vector2(UIChrome.DockInset, UIChrome.AboveBandY + ride);
+    }
+
+    /// <summary>
+    /// The host fills the canvas, so the panel's anchors are canvas anchors.
+    /// Scenes and code paths that made the host without a RectTransform get
+    /// one here rather than a panel positioned from the screen's centre.
+    /// </summary>
+    void StretchHost()
+    {
+        var host = transform as RectTransform;
+        if (host == null)
+            host = gameObject.AddComponent<RectTransform>();
+        host.anchorMin = Vector2.zero;
+        host.anchorMax = Vector2.one;
+        host.offsetMin = Vector2.zero;
+        host.offsetMax = Vector2.zero;
+        host.localScale = Vector3.one;
     }
 
     void BuildCloseButton()
@@ -209,73 +313,12 @@ public class FinishPaletteUI : MonoBehaviour
         button.onClick.AddListener(Hide);
     }
 
-    void BuildThemeChips()
-    {
-        CreateSectionLabel("ThemesLabel", "THEMES", -78f);
-
-        const float chipWidth = 148f;
-        const float chipHeight = 44f;
-
-        for (int i = 0; i < FinishStyle.Themes.Length; i++)
-        {
-            FinishStyle.Theme theme = FinishStyle.Themes[i];
-            float x = Margin + (i % 2) * (chipWidth + 8f);
-            float y = -98f - (i / 2) * (chipHeight + 8f);
-
-            var chipGo = new GameObject("Theme_" + theme.Id,
-                typeof(RectTransform), typeof(Image), typeof(Button));
-            chipGo.transform.SetParent(_panel, false);
-            var rt = (RectTransform)chipGo.transform;
-            PlaceTop(rt, x, y, chipWidth, chipHeight);
-
-            var bg = chipGo.GetComponent<Image>();
-            bg.color = Surface;
-            StyleCard(bg, 1.8f);
-            _themeChips[theme.Id] = bg;
-
-            // Two colour dots preview the pair: panel field + dressing dot.
-            AddDot(rt, "PanelDot", new Vector2(12f, -13f), 18f,
-                FinishStyle.Themes[i].PanelSwatch);
-            AddDot(rt, "DressDot", new Vector2(24f, -19f), 12f,
-                FinishStyle.Themes[i].DressingSwatch);
-
-            TextMeshProUGUI name = CreateText(rt, "Name", theme.Label, 12f, Ink, true);
-            var nameRt = name.rectTransform;
-            nameRt.anchorMin = new Vector2(0f, 0f);
-            nameRt.anchorMax = new Vector2(1f, 1f);
-            nameRt.pivot = new Vector2(0f, 0.5f);
-            nameRt.offsetMin = new Vector2(46f, 0f);
-            nameRt.offsetMax = new Vector2(-8f, 0f);
-            name.alignment = TextAlignmentOptions.MidlineLeft;
-            RegisterInk(name);
-
-            var button = chipGo.GetComponent<Button>();
-            UiPolish.HoverTint(button);
-
-            FinishStyle.Theme captured = theme;
-            button.onClick.AddListener(() =>
-            {
-                FinishStyle.SetTheme(captured);
-                SelectionStatus.Set($"Theme applied: {captured.Label}", 3f);
-            });
-        }
-    }
-
-    void AddDot(RectTransform parent, string name, Vector2 pos, float size, string swatchId)
-    {
-        var dotGo = new GameObject(name, typeof(RectTransform), typeof(Image));
-        dotGo.transform.SetParent(parent, false);
-        var rt = (RectTransform)dotGo.transform;
-        PlaceTop(rt, pos.x, pos.y, size, size);
-        var img = dotGo.GetComponent<Image>();
-        img.color = SwatchColor(swatchId);
-        img.raycastTarget = false;
-        StyleCard(img, 6f);
-        var outline = dotGo.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0f, 0f, 0.10f);
-        outline.effectDistance = new Vector2(1f, -1f);
-    }
-
+    /// <summary>
+    /// One row of swatches for a palette slot. A pick sets the open design's
+    /// slot (and the preferred palette) and records one undo step — only
+    /// when the slot really changed, so re-picking the current swatch
+    /// leaves history alone.
+    /// </summary>
     void BuildSwatchRow(string caption, float y, bool panels)
     {
         CreateSectionLabel(caption + "Label", caption.ToUpperInvariant(), y);
@@ -346,12 +389,18 @@ public class FinishPaletteUI : MonoBehaviour
             {
                 if (panels)
                 {
+                    bool changed = FinishStyle.PanelSwatchId != captured;
                     FinishStyle.SetPanelSwatch(captured);
+                    if (changed)
+                        BuildHistory.NotifyChanged();
                     SelectionStatus.Set($"Panels: {capturedLabel}.", 2.5f);
                 }
                 else
                 {
+                    bool changed = FinishStyle.DressingSwatchId != captured;
                     FinishStyle.SetDressingSwatch(captured);
+                    if (changed)
+                        BuildHistory.NotifyChanged();
                     SelectionStatus.Set($"Veneers & caps: {capturedLabel}.", 2.5f);
                 }
             });
@@ -370,26 +419,29 @@ public class FinishPaletteUI : MonoBehaviour
     // Selection highlight
     // ------------------------------------------------------------------
 
+    /// <summary>
+    /// The rings follow the open design's pair, whatever it is — a loaded
+    /// design's palette highlights exactly as the user's own pick does.
+    /// </summary>
     void RefreshSelection()
     {
-        bool hasTheme = FinishStyle.TryCurrentTheme(out FinishStyle.Theme current);
-
-        foreach (var pair in _themeChips)
-        {
-            if (pair.Value == null)
-                continue;
-            bool active = hasTheme && pair.Key == current.Id;
-            pair.Value.color = active
-                ? new Color(Accent.r, Accent.g, Accent.b, 0.22f)
-                : Surface;
-        }
-
+        CustomColorInputUI.SetCurrent(_panelHex, FinishStyle.PanelSwatchCode);
+        CustomColorInputUI.SetCurrent(_dressingHex, FinishStyle.DressingSwatchCode);
         HighlightRow(_panelRings, FinishStyle.PanelSwatchId);
         HighlightRow(_dressingRings, FinishStyle.DressingSwatchId);
         if (_materialNote != null)
             _materialNote.text = $"Panels: {FinishStyle.PanelSwatch.Label}" +
                 (FinishStyle.PanelSwatch.Frosted ? " (translucent preview)" : " (opaque preview)") +
                 $". Veneers & caps: {FinishStyle.DressingSwatch.Label}. Confirm physical samples and material specifications before ordering.";
+    }
+
+    void ApplyCustom(int code, bool panels)
+    {
+        int before = panels ? FinishStyle.PanelSwatchCode : FinishStyle.DressingSwatchCode;
+        if (panels) FinishStyle.SetPanelSwatch(FinishStyle.IdOf(code));
+        else FinishStyle.SetDressingSwatch(FinishStyle.IdOf(code));
+        if (before != code) BuildHistory.NotifyChanged();
+        SelectionStatus.Set($"{(panels ? "Panels" : "Veneers & caps")}: {FinishStyle.LabelOf(code)}.", 3f);
     }
 
     static void HighlightRow(System.Collections.Generic.Dictionary<string, Image> row, string selectedId)
@@ -405,14 +457,6 @@ public class FinishPaletteUI : MonoBehaviour
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
-
-    static Color SwatchColor(string id)
-    {
-        foreach (FinishStyle.Swatch s in FinishStyle.Swatches)
-            if (s.Id == id)
-                return s.Color;
-        return Color.white;
-    }
 
     void RegisterInk(TextMeshProUGUI text)
     {

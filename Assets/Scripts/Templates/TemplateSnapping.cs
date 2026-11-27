@@ -32,11 +32,25 @@ public static class TemplateSnapping
     public static string VLabel(int n) =>
         $"V{n} · {Skeleton.VBodyLength(n):0} mm";
 
+    /// <summary>Load bearing bar label: catalogue name plus its H-equivalent body length.</summary>
+    public static string LoadBearingBarLabel(int n) =>
+        $"Load Bearing Bar H{n} · {Skeleton.HBodyLength(n):0} mm";
+
     /// <summary>
     /// Lock the hover to the dominant horizontal axis from the anchor and snap the
     /// distance to the nearest catalogue H span (post spacing).
     /// </summary>
     public static Result GroundSpan(Vector3 anchor, Vector3 hover)
+    {
+        return GroundSpan(anchor, hover, Catalogue.HSpanSnapTable(), HLabel);
+    }
+
+    /// <summary>
+    /// Same axis lock and snapping over a caller-supplied span table — the
+    /// load bearing bar tool passes its own (fewer) produced sizes.
+    /// </summary>
+    public static Result GroundSpan(Vector3 anchor, Vector3 hover,
+        List<Catalogue.SnapEntry> table, System.Func<int, string> label)
     {
         var result = new Result { Stops = new List<Vector3>(), ActiveStop = -1 };
 
@@ -67,7 +81,6 @@ public static class TemplateSnapping
             return result;
         }
 
-        List<Catalogue.SnapEntry> table = Catalogue.HSpanSnapTable();
         float bestDiff = float.PositiveInfinity;
         for (int i = 0; i < table.Count; i++)
         {
@@ -84,7 +97,7 @@ public static class TemplateSnapping
         }
 
         result.End = result.Stops[result.ActiveStop];
-        result.Label = HLabel(result.Size);
+        result.Label = label(result.Size);
         return result;
     }
 

@@ -45,6 +45,17 @@ public static class WorkflowUIRegression
         foreach (string problem in wiringFailures)
             failure("Redesign UI wiring: " + problem);
 
+        // A pasted design code must survive the Add dialog's box whole. Codes
+        // carry the palette, colour groups and group names, so they run far
+        // past the 48 characters the builder's InputField helper allows by
+        // default; UIAddBlockDialog lifts the cap at Awake for older bakes.
+        var addDialog = Object.FindFirstObjectByType<UIAddBlockDialog>(FindObjectsInactive.Include);
+        Check(addDialog != null && addDialog.codeInput != null, "The Add dialog must exist with its code box.");
+        if (addDialog != null && addDialog.codeInput != null)
+            Check(addDialog.codeInput.characterLimit == 0,
+                "The Add dialog's code box must take a code of any length; it is capped at "
+                + addDialog.codeInput.characterLimit + " characters.");
+
         Canvas canvas = Object.FindFirstObjectByType<Canvas>();
         var build = Object.FindFirstObjectByType<BuildController>();
         var history = Object.FindFirstObjectByType<BuildHistory>();
@@ -62,15 +73,21 @@ public static class WorkflowUIRegression
         history.ClearAll();
         yield return Frames(5);
 
-        Transform spaceItem = UIChrome.FindButton(canvas.transform, "Btn_SpaceSize");
-        Check(spaceItem != null && spaceItem.IsChildOf(rail) && spaceItem.GetComponent<Button>() != null,
-            "Set space size must be connected to the real utility rail.");
+        // The price-side actions live in the Build Kit panel behind the
+        // header's price button, not on the rail.
+        Transform kitButton = canvas.transform.Find("Btn_BuildKit");
+        Check(kitButton != null && kitButton.GetComponent<Button>() != null,
+            "The Build Kit price button must exist in the header.");
+        Transform kitPanel = UIChrome.FindPanel(canvas.transform, "BuildKitPanel");
+        Check(kitPanel != null && !kitPanel.gameObject.activeSelf, "The Build Kit panel must exist and start closed.");
+        Transform spaceItem = UIChrome.FindPanel(canvas.transform, "BuildKitPanel/Btn_YourSpace");
+        Check(spaceItem != null && spaceItem.GetComponent<Button>() != null,
+            "Your space must be a button in the Build Kit panel.");
         if (spaceItem == null) yield break;
-        Check(spaceItem.GetComponent<RailButtonVisual>()?.hint == "Set space size" &&
-            spaceItem.GetComponentInChildren<TMP_Text>(true)?.text == "Size",
-            "The space size rail button must carry its label and hint.");
+        Check(spaceItem.GetComponentInChildren<TMP_Text>(true)?.text == "Your space",
+            "The space button must carry its label.");
         Canvas.ForceUpdateCanvases();
-        Check(WithinCanvas((RectTransform)rail, canvasRect), "The utility rail with the workflow rows must fit within the canvas.");
+        Check(WithinCanvas((RectTransform)rail, canvasRect), "The utility rail must fit within the canvas.");
         var planningControls = WorkspaceControls();
         spaceItem.GetComponent<Button>().onClick.Invoke();
         yield return Frames(2);
@@ -110,7 +127,7 @@ public static class WorkflowUIRegression
         Canvas.ForceUpdateCanvases();
         Check(WithinCanvas(review, canvasRect), "The guide rectangle must fit within the current canvas.");
         var body = review.Find("ReviewText")?.GetComponent<TMP_InputField>();
-        Check(body != null && body.readOnly && body.text.Contains("1. SET YOUR SPACE") && body.text.Contains("4. SAVE"),
+        Check(body != null && body.readOnly && body.text.Contains("1. YOUR SPACE") && body.text.Contains("5. SAVE"),
             "The guide must contain the size and save journey in a read-only field.");
         Check(review.Find("Download .txt") != null && !review.Find("Download .txt").gameObject.activeSelf,
             "The guide must not expose the quote download action.");
@@ -125,17 +142,17 @@ public static class WorkflowUIRegression
         Check(placement.Placed == 1, "The real scene catalogue must place a V9 for quote review.");
         yield return Frames(3);
         var partsControls = WorkspaceControls();
-        Transform partsItem = UIChrome.FindButton(canvas.transform, "Btn_PartsPrices");
-        Check(partsItem != null && partsItem.IsChildOf(rail) && partsItem.GetComponent<Button>() != null,
-            "Parts & prices must be connected to the real utility rail.");
+        Transform partsItem = UIChrome.FindPanel(canvas.transform, "BuildKitPanel/Btn_PartsList");
+        Check(partsItem != null && partsItem.GetComponent<Button>() != null,
+            "Parts list must be a button in the Build Kit panel.");
         if (partsItem != null)
             partsItem.GetComponent<Button>().onClick.Invoke();
         else
             workflow.ShowParts();
         yield return Frames(2);
         var stats = Object.FindFirstObjectByType<UIBuildStats>();
-        Check(review.gameObject.activeSelf && review.Find("Title").GetComponent<TMP_Text>().text == "Parts & prices",
-            "Parts & prices must open its named dialog.");
+        Check(review.gameObject.activeSelf && review.Find("Title").GetComponent<TMP_Text>().text == "Parts list",
+            "Parts list must open its named dialog.");
         Check(AllPaused(partsControls), "The parts dialog must pause workspace input.");
         Check(stats != null && body != null && body.readOnly &&
             body.text == QuoteSummary.CreateParts(stats.Summary),
@@ -148,17 +165,14 @@ public static class WorkflowUIRegression
         yield return null;
         Check(!review.gameObject.activeSelf && Restored(partsControls), "Closing the parts dialog must restore previous input states.");
 
-        // Raycast the visible pill, then dispatch the same left-click interface
-        // used by the event system. This also catches a blocked raycast target.
-        // The redesign keeps UIBuildStats as a service without its own pill
-        // (the total moves to the Checkout tab); then the rail's Parts row is
-        // the click path and gets the same raycast treatment.
+        // Raycast the visible price button, then dispatch the same left-click
+        // interface used by the event system. This also catches a blocked
+        // raycast target. The button opens the Build Kit panel; the parts
+        // list is one click further, through the panel's own button.
         var pillControls = WorkspaceControls();
         Canvas.ForceUpdateCanvases();
         bool pillHit = false;
-        RectTransform pill = stats != null && stats.GetComponent<Graphic>() != null && stats.gameObject.activeInHierarchy
-            ? stats.transform as RectTransform
-            : partsItem as RectTransform;
+        RectTransform pill = kitButton as RectTransform;
         if (pill != null && EventSystem.current != null)
         {
             var click = new PointerEventData(EventSystem.current)
@@ -171,12 +185,19 @@ public static class WorkflowUIRegression
             pillHit = hits.Count > 0 && hits[0].gameObject.transform.IsChildOf(pill);
             if (pillHit) ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, click, ExecuteEvents.pointerClickHandler);
         }
-        Check(pillHit, "The visible parts control must receive the pointer raycast at its centre.");
+        Check(pillHit, "The Build Kit price button must receive the pointer raycast at its centre.");
+        yield return Frames(2);
+        Check(kitPanel != null && kitPanel.gameObject.activeSelf, "Clicking the price button must open the Build Kit panel.");
+        var kitLabel = kitButton != null ? kitButton.Find("Txt_Total")?.GetComponent<TMP_Text>() : null;
+        Check(kitLabel != null && kitLabel.text.StartsWith("A$") && kitLabel.text != "A$0",
+            "The price button must show the live estimate for the placed V9.");
+        if (partsItem != null)
+            partsItem.GetComponent<Button>().onClick.Invoke();
         yield return Frames(2);
         Check(review.gameObject.activeSelf && body != null && stats != null &&
             body.text == QuoteSummary.CreateParts(stats.Summary),
-            "Left-clicking the stats pill must open Parts & prices with the shared current BOM.");
-        Check(AllPaused(pillControls), "Opening parts through the pill must pause workspace input.");
+            "Parts list from the Build Kit panel must show the shared current BOM.");
+        Check(AllPaused(pillControls), "Opening the parts list through the Build Kit must pause workspace input.");
         Canvas.ForceUpdateCanvases();
         Check(WithinCanvas(review, canvasRect), "The Parts & prices dialog must fit within the canvas.");
         // WaitForEndOfFrame requires a rendered editor; batch validation still
@@ -191,7 +212,10 @@ public static class WorkflowUIRegression
         }
         review.Find("Close").GetComponent<Button>().onClick.Invoke();
         yield return null;
-        Check(!review.gameObject.activeSelf && Restored(pillControls), "Closing parts opened through the pill must restore input.");
+        Check(!review.gameObject.activeSelf && Restored(pillControls), "Closing the parts list opened through the Build Kit must restore input.");
+        UIChrome.FindPanel(canvas.transform, "BuildKitPanel/Btn_Close")?.GetComponent<Button>()?.onClick.Invoke();
+        yield return null;
+        Check(kitPanel != null && !kitPanel.gameObject.activeSelf, "The Build Kit panel's close button must close it.");
 
         var quoteControls = WorkspaceControls();
         workflow.ShowQuote();

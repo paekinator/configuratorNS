@@ -78,6 +78,7 @@ public class ConfiguratorCameraController : MonoBehaviour
 
     void Update()
     {
+        if (UIKeyboardFocus.IsTyping) return;
         if (cam == null) return;
 
         // If mouse over UI, ignore camera movement (prevents fights with buttons/scroll views)

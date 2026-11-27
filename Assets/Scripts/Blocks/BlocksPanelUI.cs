@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -129,6 +130,7 @@ public class BlocksPanelUI : MonoBehaviour
     {
         SpaceModeController.ModeChanged -= OnModeChanged;
         ReleaseThumbnails();
+        AbandonPhotoStage();
     }
 
     void OnModeChanged(bool _) => Refresh();
@@ -177,7 +179,12 @@ public class BlocksPanelUI : MonoBehaviour
         _rowBackgrounds.Clear();
         _rowRects.Clear();
 
-        AddParent(BlockCollections.Parent.Neospace);
+        // The range appears when there is a range. An empty "NEOSPACE range"
+        // heading over nothing told a first-time visitor that something was
+        // broken; its collections arrive with catalogue data, not from a
+        // click, so until then the column shows only what the person owns.
+        if (BlockCollections.In(BlockCollections.Parent.Neospace).Count > 0)
+            AddParent(BlockCollections.Parent.Neospace);
         AddParent(BlockCollections.Parent.Mine);
 
         // Land somewhere sensible on first open rather than showing a chosen
@@ -361,14 +368,14 @@ public class BlocksPanelUI : MonoBehaviour
 
         if (dialog == null)
         {
-            SelectionStatus.Set($"\"{collection.name}\" still holds {held} block"
+            SelectionStatus.Set($"\"{collection.name}\" still holds {held} design"
                                 + $"{(held == 1 ? "" : "s")} · empty it first.", 6f);
             return;
         }
 
         dialog.Ask(
             $"Delete \"{collection.name}\"?",
-            $"It holds {held} block{(held == 1 ? "" : "s")}, and "
+            $"It holds {held} design{(held == 1 ? "" : "s")}, and "
             + (held == 1 ? "it will be deleted with it." : "they will be deleted with it.")
             + " This cannot be undone.",
             "Delete both",
@@ -396,7 +403,7 @@ public class BlocksPanelUI : MonoBehaviour
         Refresh();
         SelectionStatus.Set(held.Count == 0
             ? $"Deleted \"{collection.name}\"."
-            : $"Deleted \"{collection.name}\" and {held.Count} block{(held.Count == 1 ? "" : "s")}.", 5f);
+            : $"Deleted \"{collection.name}\" and {held.Count} design{(held.Count == 1 ? "" : "s")}.", 5f);
     }
 
     // ------------------------------------------------------------------
@@ -478,7 +485,7 @@ public class BlocksPanelUI : MonoBehaviour
         if (!CanCapture)
         {
             SelectionStatus.Set(
-                $"Modules are only in {UIChrome.ProLabel} · switch over to replace a block.", 6f);
+                $"Replacing needs a structure to pick from · switch to {UIChrome.DesignLabel} and try again.", 6f);
             return;
         }
 
@@ -488,7 +495,7 @@ public class BlocksPanelUI : MonoBehaviour
             ConfigurationModel model = ConfigurationCapture.Capture(build, module);
             if (model.Beams.Count == 0 && model.Panels.Count == 0)
             {
-                SelectionStatus.Set("That module could not be read · nothing changed.", 6f);
+                SelectionStatus.Set("That structure could not be read · nothing changed.", 6f);
                 return;
             }
 
@@ -502,9 +509,7 @@ public class BlocksPanelUI : MonoBehaviour
             record.modifiedUtc = PieceLibrary.NowUtc();
 
             Camera cam = build != null && build.cam != null ? build.cam : Camera.main;
-            Texture2D shot = module.HasBounds
-                ? ThumbnailCapture.FramedIsolated(cam, module.WorldBounds, module.Roots)
-                : ThumbnailCapture.Plain(cam);
+            Texture2D shot = PhotographModule(cam, module);
             if (shot != null)
             {
                 PieceLibrary.SaveThumbnail(record.id, shot);
@@ -515,8 +520,34 @@ public class BlocksPanelUI : MonoBehaviour
             PieceLibrary.Save(record);
             _editingBlockId = null;
             Refresh();
-            SelectionStatus.Set($"\"{record.name}\" now matches that module.", 5f);
+            SelectionStatus.Set($"\"{record.name}\" now matches that structure.", 5f);
         });
+    }
+
+    /// <summary>
+    /// The card's picture of a live module: isolated AND framed. Framing
+    /// alone still photographs the grid floor and whatever else falls behind
+    /// the module, so three blocks captured from one room came back as three
+    /// pictures of the room. The decor attached to the module is in the
+    /// picture too — it is part of the design the card stands for, and the
+    /// same code imported elsewhere is photographed with it.
+    /// </summary>
+    static Texture2D PhotographModule(Camera cam, ModuleSolver.Module module)
+    {
+        if (!module.HasBounds)
+            return ThumbnailCapture.Plain(cam);
+
+        Bounds bounds = module.WorldBounds;
+        var keep = new List<Transform>(module.Roots);
+        foreach (DecorInstance decor in DecorScene.CollectAttached(module.Roots, null))
+        {
+            if (decor == null)
+                continue;
+            keep.Add(decor.transform);
+            if (decor.TryBounds(out Bounds decorBounds))
+                bounds.Encapsulate(decorBounds);
+        }
+        return ThumbnailCapture.FramedIsolated(cam, bounds, keep);
     }
 
     /// <summary>
@@ -556,7 +587,7 @@ public class BlocksPanelUI : MonoBehaviour
             var interaction = FindFirstObjectByType<SpaceInteractionController>();
             if (interaction == null)
             {
-                SelectionStatus.Set("Block placement is not available in this scene.", 5f);
+                SelectionStatus.Set("Design placement is not available in this scene.", 5f);
                 return;
             }
 
@@ -591,7 +622,7 @@ public class BlocksPanelUI : MonoBehaviour
         var clipboard = FindFirstObjectByType<StructureClipboard>();
         if (clipboard == null)
         {
-            SelectionStatus.Set("Block placement is not available in this scene.", 5f);
+            SelectionStatus.Set("Design placement is not available in this scene.", 5f);
             return;
         }
 
@@ -623,7 +654,7 @@ public class BlocksPanelUI : MonoBehaviour
 
         dialog.Ask(
             $"Delete \"{record.name}\"?",
-            "The block is removed from your library. Anything already placed "
+            "The design is removed from your library. Anything already placed "
             + "in a scene stays where it is. This cannot be undone.",
             "Delete",
             () => RemoveBlock(record));
@@ -791,8 +822,8 @@ public class BlocksPanelUI : MonoBehaviour
             bool empty = blocks.Count == 0;
             emptyLabel.gameObject.SetActive(empty && !CanCapture);
             if (empty && !CanCapture)
-                emptyLabel.text = "No blocks in this collection yet · "
-                                  + $"switch to {UIChrome.ProLabel} to add one from your scene.";
+                emptyLabel.text = "No designs in this collection yet · "
+                                  + $"switch to {UIChrome.DesignLabel} to save one from your scene.";
         }
     }
 
@@ -822,7 +853,7 @@ public class BlocksPanelUI : MonoBehaviour
         Show(card.transform, "Actions/Btn_EditBlock/Icon_Edit", !editing);
         Show(card.transform, "Actions/Btn_EditBlock/Icon_Done", editing);
         Hover(card.transform, "Actions/Btn_EditBlock",
-              editing ? "Finish editing?" : "Edit this block?",
+              editing ? "Finish editing?" : "Edit this design?",
               editing ? status : null);
 
         Wire(card.transform, "Actions/Btn_EditBlock", () => ToggleBlockEdit(id), true);
@@ -933,6 +964,19 @@ public class BlocksPanelUI : MonoBehaviour
     }
 
     /// <summary>
+    /// One import at a time. The master build and the photo take a few
+    /// frames, and a second click in that window would file the same code
+    /// twice: the duplicate check runs before the first record is saved.
+    /// </summary>
+    bool _importing;
+    GameObject _photoStage;
+    List<DecorInstance> _photoDecor;
+    // The validated paste while its photo is taken: filed without a picture
+    // if the page closes before the coroutine reaches FinishImport.
+    UIAddBlockDialog _pendingDialog;
+    PieceLibrary.PieceRecord _pendingRecord;
+
+    /// <summary>
     /// Turn a pasted block code into a card.
     ///
     /// The size and the picture are MEASURED, not guessed: the code is built
@@ -941,9 +985,21 @@ public class BlocksPanelUI : MonoBehaviour
     /// measured there. A card whose picture and dimensions came from the
     /// actual thing is worth the round trip; one showing a blank square and
     /// "0 × 0 × 0 mm" would be worse than no card.
+    ///
+    /// The master handed back is INACTIVE (every later placement clones it,
+    /// so it must stay as it is) and carries no decor, so it cannot be
+    /// photographed directly: the size comes from its structure box, and the
+    /// picture from a photo stage — an active clone with the code's decor
+    /// spawned around it — that is torn down again afterwards.
     /// </summary>
     void ImportCode(UIAddBlockDialog dialog, string code)
     {
+        if (_importing)
+        {
+            dialog.Note("Still reading the previous code…", true);
+            return;
+        }
+
         if (SpaceCodec.LooksLikeSpaceCode(code))
         {
             dialog.Note("That is a space code, which holds a whole scene · "
@@ -974,7 +1030,7 @@ public class BlocksPanelUI : MonoBehaviour
         var factory = FindFirstObjectByType<PieceInstanceFactory>();
         if (factory == null)
         {
-            dialog.Note("Block importing is not available in this scene.", true);
+            dialog.Note("Design import is not available in this scene.", true);
             return;
         }
 
@@ -992,65 +1048,154 @@ public class BlocksPanelUI : MonoBehaviour
         };
 
         dialog.Note("Reading the code…", false);
+        _importing = true;
 
         factory.GetMaster(record.id, code, master =>
         {
             if (master == null)
             {
+                _importing = false;
                 dialog.Note("That code could not be built.", true);
                 return;
             }
 
-            Bounds bounds = RendererBounds(master.transform);
-            float toMm = NeospaceUnits.MetersToMm;
-            record.widthMm = Mathf.RoundToInt(bounds.size.x * toMm);
-            record.depthMm = Mathf.RoundToInt(bounds.size.z * toMm);
-            record.heightMm = Mathf.RoundToInt(bounds.size.y * toMm);
-
-            var build = FindFirstObjectByType<BuildController>();
-            Camera cam = build != null && build.cam != null ? build.cam : Camera.main;
-            Texture2D shot = ThumbnailCapture.FramedIsolated(
-                cam, bounds, new[] { master.transform });
-            if (shot != null)
+            if (!isActiveAndEnabled)
             {
-                PieceLibrary.SaveThumbnail(record.id, shot);
-                record.hasThumbnail = true;
-                Destroy(shot);
+                // The page closed while the master was building: a coroutine
+                // cannot start here. File the card without a picture rather
+                // than lose the paste.
+                MeasureFromMaster(record, master);
+                _importing = false;
+                FinishImport(dialog, record);
+                return;
             }
 
-            PieceLibrary.Save(record);
-            dialog.Close();
-
-            // Opens in edit mode, as a captured block does: an imported block
-            // arrives called "Untitled Block" too, and naming it is still the
-            // next thing you were going to do.
-            _editingBlockId = record.id;
-            _focusBlockId = record.id;
-            Refresh();
-            _focusBlockId = string.Empty;
-            SelectionStatus.Set("Imported · name the block, Enter to keep it.", 0f);
+            _pendingDialog = dialog;
+            _pendingRecord = record;
+            StartCoroutine(PhotographAndSave(dialog, factory, record, master));
         });
     }
 
-    static Bounds RendererBounds(Transform root)
+    /// <summary>
+    /// The structure's size, read from the master's box collider — the same
+    /// footprint Space placement uses. The master is inactive, so its
+    /// renderers cannot be measured; the box was measured while it was live.
+    /// </summary>
+    static void MeasureFromMaster(PieceLibrary.PieceRecord record, GameObject master)
     {
-        var bounds = new Bounds(root.position, Vector3.zero);
-        bool any = false;
-        foreach (Renderer r in root.GetComponentsInChildren<Renderer>())
+        var box = master.GetComponent<BoxCollider>();
+        Vector3 size = box != null ? box.size : Vector3.zero;
+        float toMm = NeospaceUnits.MetersToMm;
+        record.widthMm = Mathf.RoundToInt(size.x * toMm);
+        record.depthMm = Mathf.RoundToInt(size.z * toMm);
+        record.heightMm = Mathf.RoundToInt(size.y * toMm);
+    }
+
+    /// <summary>
+    /// Stage an active clone with its decor, wait for the decor art (which
+    /// loads asynchronously; unavailable assets simply have no visual), frame
+    /// the lot in isolation, then take the stage down and file the card.
+    /// </summary>
+    IEnumerator PhotographAndSave(UIAddBlockDialog dialog, PieceInstanceFactory factory,
+        PieceLibrary.PieceRecord record, GameObject master)
+    {
+        MeasureFromMaster(record, master);
+
+        Texture2D shot = null;
+        _photoDecor = new List<DecorInstance>();
+        _photoStage = factory.CreatePhotoStage(master, record.code, _photoDecor);
+        try
         {
-            if (r == null)
-                continue;
-            if (!any)
+            for (int frame = 0; frame < 120 && AnyDecorLoading(_photoDecor); frame++)
+                yield return null;
+
+            if (_photoStage != null && PieceInstanceFactory.TryStageBounds(_photoStage, _photoDecor, out Bounds bounds))
             {
-                bounds = r.bounds;
-                any = true;
-            }
-            else
-            {
-                bounds.Encapsulate(r.bounds);
+                var keep = new List<Transform> { _photoStage.transform };
+                foreach (DecorInstance decor in _photoDecor)
+                    if (decor != null)
+                        keep.Add(decor.transform);
+
+                var build = FindFirstObjectByType<BuildController>();
+                Camera cam = build != null && build.cam != null ? build.cam : Camera.main;
+                shot = ThumbnailCapture.FramedIsolated(cam, bounds, keep);
             }
         }
-        return bounds;
+        finally
+        {
+            // Whatever happens to the shot, the stage never outlives it.
+            factory.DestroyPhotoStage(_photoStage, _photoDecor);
+            _photoStage = null;
+            _photoDecor = null;
+        }
+
+        if (shot != null)
+        {
+            PieceLibrary.SaveThumbnail(record.id, shot);
+            record.hasThumbnail = true;
+            Destroy(shot);
+        }
+
+        _pendingDialog = null;
+        _pendingRecord = null;
+        _importing = false;
+        FinishImport(dialog, record);
+    }
+
+    static bool AnyDecorLoading(List<DecorInstance> decor)
+    {
+        if (decor == null)
+            return false;
+        foreach (DecorInstance instance in decor)
+            if (instance != null && instance.IsLoading)
+                return true;
+        return false;
+    }
+
+    void FinishImport(UIAddBlockDialog dialog, PieceLibrary.PieceRecord record)
+    {
+        PieceLibrary.Save(record);
+        dialog.Close();
+
+        // Opens in edit mode, as a captured block does: an imported block
+        // arrives called "Untitled Block" too, and naming it is still the
+        // next thing you were going to do.
+        _editingBlockId = record.id;
+        _focusBlockId = record.id;
+        Refresh();
+        _focusBlockId = string.Empty;
+        SelectionStatus.Set("Imported · name the design, Enter to keep it.", 0f);
+    }
+
+    /// <summary>
+    /// A photo cut short by the page closing (which stops its coroutine)
+    /// must not leave the stage standing in the scene or the guard armed.
+    /// </summary>
+    void AbandonPhotoStage()
+    {
+        bool photographing = _photoStage != null || _photoDecor != null || _pendingRecord != null;
+        if (_photoStage != null || _photoDecor != null)
+        {
+            var factory = FindFirstObjectByType<PieceInstanceFactory>();
+            if (factory != null)
+                factory.DestroyPhotoStage(_photoStage, _photoDecor);
+            _photoStage = null;
+            _photoDecor = null;
+        }
+        if (_pendingRecord != null)
+        {
+            // The coroutine died with the page: file the validated paste
+            // without its picture, as the callback does when the page is
+            // already closed, rather than lose it.
+            PieceLibrary.Save(_pendingRecord);
+            if (_pendingDialog != null)
+                _pendingDialog.Close();
+            _pendingRecord = null;
+            _pendingDialog = null;
+        }
+        // A master still building keeps its guard: its callback clears it.
+        if (photographing)
+            _importing = false;
     }
 
     /// <summary>
@@ -1083,7 +1228,7 @@ public class BlocksPanelUI : MonoBehaviour
         ConfigurationModel model = ConfigurationCapture.Capture(build, module);
         if (model.Beams.Count == 0 && model.Panels.Count == 0)
         {
-            SelectionStatus.Set("That module could not be read · nothing was saved.", 6f);
+            SelectionStatus.Set("That structure could not be read · nothing was saved.", 6f);
             return;
         }
 
@@ -1123,13 +1268,9 @@ public class BlocksPanelUI : MonoBehaviour
             price = PriceOf(module),
         };
 
-        // Isolated AND framed. Framing alone still photographs the grid floor
-        // and whatever else falls behind the module, so three blocks captured
-        // from one room came back as three pictures of the room.
+        // Isolated and framed, decor included — see PhotographModule.
         Camera cam = build != null && build.cam != null ? build.cam : Camera.main;
-        Texture2D thumb = module.HasBounds
-            ? ThumbnailCapture.FramedIsolated(cam, module.WorldBounds, module.Roots)
-            : ThumbnailCapture.Plain(cam);
+        Texture2D thumb = PhotographModule(cam, module);
         if (thumb != null)
         {
             PieceLibrary.SaveThumbnail(record.id, thumb);
@@ -1146,7 +1287,7 @@ public class BlocksPanelUI : MonoBehaviour
         _focusBlockId = record.id;
         Refresh();
         _focusBlockId = string.Empty;
-        SelectionStatus.Set("Name the block · Enter to keep it.", 0f);
+        SelectionStatus.Set("Name the design · Enter to keep it.", 0f);
     }
 
     /// <summary>

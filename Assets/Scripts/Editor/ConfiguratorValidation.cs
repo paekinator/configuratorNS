@@ -8,8 +8,26 @@ using UnityEngine;
 /// <summary>Batch entry: pure checks followed by real-prefab Play Mode regressions.</summary>
 public static class ConfiguratorValidation
 {
+    /// <summary>Run in an isolated copy: bake the current UI, then execute the complete suite.</summary>
+    public static void RunDecorRelease()
+    {
+        var scene = EditorSceneManager.OpenScene("Assets/Scenes/ConfiguratorScene.unity", OpenSceneMode.Single);
+        if (!ConfiguratorUIBuilder.RebuildNonInteractive()) throw new InvalidOperationException("The UI rebuild failed.");
+        Canvas.ForceUpdateCanvases();
+        int checks = UIWiringCheck.RunAll(out var failures);
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join("\n", failures));
+        EditorSceneManager.SaveScene(scene);
+        AssetDatabase.SaveAssets();
+        Directory.CreateDirectory("Logs");
+        File.WriteAllText("Logs/decor-ui-rebuild.txt", checks + " UI wiring checks; 0 failures\n");
+        DecorLibraryValidation.ValidateMenu();
+        Run();
+    }
+
     public static void Run()
     {
+        SessionState.SetBool("ConfiguratorValidation.MattressSizesOnly", false);
+        SessionState.SetBool("ConfiguratorValidation.DecorShowcaseOnly", false);
         SessionState.SetBool("ConfiguratorValidation.SpaceOnly", false);
         var failures = new List<string>();
         int count = NeospaceSelfTest.RunAll(out var core); failures.AddRange(core);
@@ -22,6 +40,10 @@ public static class ConfiguratorValidation
         count += FinishPanelMaskingSelfTest.RunAll(out var panelMasking); failures.AddRange(panelMasking);
         count += FinishChannelExposureSelfTest.RunAll(out var exposure); failures.AddRange(exposure);
         count += FinishSpaceJunctionSelfTest.RunAll(out var junctions); failures.AddRange(junctions);
+        count += PartColorSelfTest.RunAll(out var colours); failures.AddRange(colours);
+        count += StartIntentSelfTest.RunAll(out var intent); failures.AddRange(intent);
+        count += DecorLibrarySelfTest.RunAll(out var decorLibrary); failures.AddRange(decorLibrary);
+        count += DecorClipboardSelfTest.RunAll(out var decorClipboard); failures.AddRange(decorClipboard);
         Directory.CreateDirectory("Logs");
         File.WriteAllText("Logs/validation-pure.txt", $"{count} checks; {failures.Count} failures\n" + string.Join("\n", failures));
         Debug.Log($"Configurator pure validation: {count} checks, {failures.Count} failures");
@@ -32,9 +54,37 @@ public static class ConfiguratorValidation
         EditorApplication.EnterPlaymode();
     }
 
+    public static void RunDecorShowcase()
+    {
+        SessionState.SetBool("ConfiguratorValidation.MattressSizesOnly", false);
+        SessionState.SetBool("ConfiguratorValidation.DecorShowcaseOnly", true);
+        SessionState.SetBool("ConfiguratorValidation.SpaceOnly", false);
+        SessionState.SetString("ConfiguratorValidation.Failures", "");
+        SessionState.SetInt("ConfiguratorValidation.PureCount", 0);
+        SessionState.SetBool("ConfiguratorValidation.Pending", true);
+        EditorSceneManager.OpenScene("Assets/Scenes/ConfiguratorScene.unity", OpenSceneMode.Single);
+        EditorApplication.EnterPlaymode();
+    }
+
+    /// <summary>Run in an isolated project copy: current baked UI and actual mattress sizes, saving and history.</summary>
+    public static void RunMattressSizes()
+    {
+        Directory.CreateDirectory("Logs");
+        SessionState.SetBool("ConfiguratorValidation.MattressSizesOnly", true);
+        SessionState.SetBool("ConfiguratorValidation.DecorShowcaseOnly", false);
+        SessionState.SetBool("ConfiguratorValidation.SpaceOnly", false);
+        SessionState.SetString("ConfiguratorValidation.Failures", "");
+        SessionState.SetInt("ConfiguratorValidation.PureCount", 0);
+        SessionState.SetBool("ConfiguratorValidation.Pending", true);
+        EditorSceneManager.OpenScene("Assets/Scenes/ConfiguratorScene.unity", OpenSceneMode.Single);
+        EditorApplication.EnterPlaymode();
+    }
+
     /// <summary>Focused reproduction of Space joint, split and refresh regressions.</summary>
     public static void RunSpaceFinishing()
     {
+        SessionState.SetBool("ConfiguratorValidation.MattressSizesOnly", false);
+        SessionState.SetBool("ConfiguratorValidation.DecorShowcaseOnly", false);
         int count = FinishSpaceJunctionSelfTest.RunAll(out var failures);
         Directory.CreateDirectory("Logs");
         File.WriteAllText("Logs/validation-pure.txt", $"{count} checks; {failures.Count} failures\n" + string.Join("\n", failures));

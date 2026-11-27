@@ -86,7 +86,8 @@ public static class ConfiguratorEnvironmentStyler
     {
         "Assets/Prefabs/Vertical",
         "Assets/Prefabs/Horizontal",
-        "Assets/Prefabs/TwistBeams"
+        "Assets/Prefabs/TwistBeams",
+        "Assets/Prefabs/LoadBearingBars"
     };
 
     [MenuItem("Tools/Configurator/Apply Beam Aluminum Material")]

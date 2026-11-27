@@ -22,7 +22,8 @@ public static class ConfigurationCapture
     /// scene holding several, instead of every scattered part in it. The
     /// module decides membership on both sides — its frames and the panels
     /// seated in them — so a panel can never be captured away from the frames
-    /// that hold it, or left behind by them.
+    /// that hold it, or left behind by them. The decor attached to those
+    /// supports comes too, so the design carries its own furnishings.
     ///
     /// Null captures everything, which is what saving a project does.
     /// </summary>
@@ -33,10 +34,15 @@ public static class ConfigurationCapture
 
         HashSet<Transform> allowedFrames = null;
         HashSet<PanelInstance> allowedPanels = null;
+        // The supports a module capture actually recorded — its decor
+        // membership is decided against these, so a frame the capture skipped
+        // cannot bring its furnishings along.
+        List<Transform> supports = null;
         if (only != null)
         {
             allowedFrames = new HashSet<Transform>(only.Frames);
             allowedPanels = new HashSet<PanelInstance>(only.Panels);
+            supports = new List<Transform>();
         }
 
         Roots.Clear();
@@ -82,7 +88,12 @@ public static class ConfigurationCapture
                     out record.EulerXDeci, out record.EulerYDeci, out record.EulerZDeci);
             }
 
+            PartColorTag colors = root.GetComponent<PartColorTag>();
+            if (colors != null && colors.dressing != null && colors.dressing.Count > 0)
+                record.Dressing = colors.DressingSnapshot();
+
             model.Beams.Add(record);
+            supports?.Add(root);
         }
 
         foreach (PanelInstance pi in Object.FindObjectsByType<PanelInstance>(FindObjectsSortMode.None))
@@ -98,16 +109,72 @@ public static class ConfigurationCapture
                 YMm = ToMm(pi.transform.position.y),
                 ZMm = ToMm(pi.transform.position.z),
                 Axis = PoseQuantizer.ToSlotAxis(pi.transform.forward),
-                SideMinus = pi.side < 0
+                SideMinus = pi.side < 0,
+                Color = PartColorTag.PanelColorOf(pi.gameObject)
             });
+            supports?.Add(pi.transform);
         }
 
         model.FinishApplied = AnyFinishVisible();
+        CaptureColors(model, wholeScene: only == null);
+
+        // Decor travels with what it sits on. A whole-scene capture (a
+        // project) takes every furnishing in the room. A module capture takes
+        // the decor attached to this module's frames and panels, and whatever
+        // is stacked on that decor — DecorScene.AttachedIds is the one
+        // membership rule — so a saved design brings its own furnishings when
+        // it is placed in Space, while free decor elsewhere in the room stays
+        // where it is.
+        List<DecorRecord> decor = DecorScene.Capture();
+        if (only == null)
+        {
+            model.Decor.AddRange(decor);
+        }
+        else
+        {
+            HashSet<string> attached = DecorScene.AttachedIds(decor, DecorScene.SurfaceIds(supports), null);
+            foreach (DecorRecord record in decor)
+                if (attached.Contains(record.InstanceId))
+                    model.Decor.Add(record);
+        }
 
         if (only != null)
             MoveToOwnOrigin(model);
 
         return model;
+    }
+
+    /// <summary>
+    /// The colour state that belongs to the design. A whole-scene capture
+    /// (a project, a shared code) carries the palette pair it was designed
+    /// with and every colour group, so it opens looking the same elsewhere.
+    /// A MODULE capture (a block) is a thing, not a scene: it carries only
+    /// the groups its own parts reference and no palette — a block stamped
+    /// into another design must not repaint that design.
+    /// </summary>
+    static void CaptureColors(ConfigurationModel model, bool wholeScene)
+    {
+        if (wholeScene)
+        {
+            model.BasePanelSwatch = FinishStyle.CodeOf(FinishStyle.PanelSwatchId);
+            model.BaseDressingSwatch = FinishStyle.CodeOf(FinishStyle.DressingSwatchId);
+            model.ColorGroups.AddRange(PartColorGroups.Snapshot());
+            return;
+        }
+
+        var referenced = new HashSet<int>();
+        foreach (BeamRecord b in model.Beams)
+            if (b.Dressing != null)
+                foreach (DressingColorEntry e in b.Dressing)
+                    if (e.Color.Group > 0)
+                        referenced.Add(e.Color.Group);
+        foreach (PanelRecord p in model.Panels)
+            if (p.Color.Group > 0)
+                referenced.Add(p.Color.Group);
+
+        foreach (ColorGroupRecord g in PartColorGroups.Snapshot())
+            if (referenced.Contains(g.Group))
+                model.ColorGroups.Add(g);
     }
 
     /// <summary>
@@ -138,6 +205,11 @@ public static class ConfigurationCapture
     ///   points, connected to nothing. Flooring to the module below also keeps
     ///   two identical modules identical even if they were somehow off-lattice,
     ///   since both carry the same sub-module remainder.
+    ///
+    /// The module's decor moves with it: its world position is metres from
+    /// the same origin the beams are measured from, and its geometric surface
+    /// locator names the beam or panel by world millimetres, so both take the
+    /// same shift. Height and the local attachment pose are left alone.
     /// </summary>
     static void MoveToOwnOrigin(ConfigurationModel model)
     {
@@ -175,6 +247,13 @@ public static class ConfigurationCapture
             p.XMm -= shiftX;
             p.ZMm -= shiftZ;
             model.Panels[i] = p;
+        }
+
+        foreach (DecorRecord d in model.Decor)
+        {
+            d.X -= shiftX / 1000f;
+            d.Z -= shiftZ / 1000f;
+            d.SurfaceId = DecorSurface.ShiftIdentity(d.SurfaceId, -shiftX, -shiftZ);
         }
     }
 

@@ -1,0 +1,7 @@
+Windows x64 startup smoke check, 29 September 2026.
+The freshly built executable was launched with -batchmode -nographics and its own log file.
+It remained running and responsive, initialized Unity 6000.5.0f1, calibrated the configurator scale and initialized connection/panel systems.
+No application exceptions or assembly/scene loading failures were logged.
+Unity cloud analytics connections were blocked by the restricted test environment (Curl error 7); these did not stop startup.
+Only the owned smoke-test process was stopped after inspection.
+This is a startup check, not a rendered standalone UI or target-device performance acceptance test.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -28,18 +29,21 @@ public static class UIWiringCheck
     /// <summary>Paths that must resolve. First segment is searched at any depth.</summary>
     static readonly string[] RequiredPaths =
     {
-        "Dock", "Dock/Nav", "Dock/Body", "Dock/Footer",
+        "Dock", "Dock/Nav", "Dock/Body",
         "UtilityRail",
         "Wordmark",
         "UIServices",
         "PartsPanel", "PartsPanel/PartsScroll",
-        "Dock/Body/BuildColumn", "Dock/Footer/Txt_DockHint",
+        "Dock/Body/BuildColumn",
+        "Dock/Body/DecorPage", "Dock/Body/DecorPage/Filters/Search",
+        "Dock/Body/DecorPage/Filters/Category", "Dock/Body/DecorPage/DecorGallery",
         "GuidedToolsPanel", "GuidedToolsPanel/Btn_T1_Posts",
         "GuidedToolsPanel/Btn_T3_PanelBay",
         "ControlSettingsPanel", "ControlSettingsPanel/Btn_Close",
+        "ControlSettingsPanel/Btn_Fullscreen",
         "ProjectsPanel", "ProjectsPanel/Btn_Close",
         "ProjectsPanel/Btn_SaveProject", "ProjectsPanel/Btn_OpenFromCode",
-        "ProjectsPanel/Btn_NewProject",
+        "ProjectsPanel/Btn_NewProject", "ProjectsPanel/Btn_StartAgain",
         "ProjectsPanel/ProjectScroll/Viewport/Content",
         "ProjectsPanel/ProjectRowTemplate",
         "ConfirmDialog", "ConfirmDialog/Card",
@@ -67,6 +71,10 @@ public static class UIWiringCheck
         "ControlSettingsPanel/Btn_Close",
         "ControlSettingsPanel/Btn_SchemeWalkthrough",
         "ControlSettingsPanel/Btn_SchemeCad",
+        "ControlSettingsPanel/Btn_ControlsSimple",
+        "ControlSettingsPanel/Btn_ControlsFull",
+        "ControlSettingsPanel/Btn_ControlsEngineering",
+        "ControlSettingsPanel/Btn_Fullscreen",
         "Btn_Settings",
         "Btn_Undo",
         "Btn_Redo",
@@ -74,34 +82,39 @@ public static class UIWiringCheck
         "ProjectsPanel/Btn_SaveProject",
         "ProjectsPanel/Btn_OpenFromCode",
         "ProjectsPanel/Btn_NewProject",
-        "Btn_Projects",
+        // The project name IS the projects button.
+        "ProjectName",
+        "Btn_BuildKit",
+        "BuildKitPanel/Btn_Close",
     };
 
     /// <summary>Objects that must be unique — a duplicate means a bootstrap re-created one.</summary>
     static readonly string[] MustBeUnique =
     {
         "Dock", "UtilityRail", "PartsPanel", "GuidedToolsPanel", "ControlSettingsPanel",
-        "ProjectsPanel",
+        "ProjectsPanel", "BuildKitPanel", "DecorPage",
     };
 
     /// <summary>
-    /// Every button the rail should hold, in order. Dimensions and fullscreen
-    /// used to be created by their own bootstraps at runtime, so they could
-    /// only be checked in play mode; the builder bakes them all now.
+    /// Every button the rail should hold, in order: view tools only. Projects
+    /// moved to the header (the project name is the menu), and the parts
+    /// list, quote and space brief moved into the Build Kit panel. Help is
+    /// the one action left here, because it is about the whole screen.
     /// </summary>
     static readonly string[] RailButtons =
     {
         "Btn_Dimensions", "Btn_Undo", "Btn_Redo",
-        "Btn_Projects", "Btn_Settings", "Btn_Fullscreen",
+        "Btn_Settings", "Btn_Help",
     };
 
     /// <summary>
-    /// Rows WorkflowReviewUI clones onto the rail at runtime, below the baked
-    /// ones: the space-size dialog, the parts list, the guide and the quote.
+    /// The Build Kit panel's actions. WorkflowReviewUI wires them at runtime,
+    /// so in edit mode they need only exist; in play mode each must respond.
     /// </summary>
-    static readonly string[] WorkflowRailButtons =
+    static readonly string[] BuildKitButtons =
     {
-        "Btn_SpaceSize", "Btn_PartsPrices", "Btn_BuildGuide", "Btn_Quote",
+        "BuildKitPanel/Btn_PartsList", "BuildKitPanel/Btn_Quote", "BuildKitPanel/Btn_YourSpace",
+        "BuildKitPanel/Btn_Technical",
     };
 
     public static int RunAll(out List<string> failures)
@@ -153,6 +166,23 @@ public static class UIWiringCheck
                 failures.Add("no baked onClick listener: " + path);
         }
 
+        // --- the Add dialog's code box takes a whole code --------------
+        // Design codes carry the palette, colour groups and group names, so
+        // they run well past 48 characters. The builder's InputField helper
+        // caps a box at 48 by default; that cap on this box cut every pasted
+        // design code short and the import failed with "could not be read".
+        {
+            checks++;
+            const string CodeBox = "AddBlockDialog/Card/CodeRow/CodeInput";
+            Transform box = UIChrome.FindPanel(root, CodeBox);
+            var input = box != null ? box.GetComponent<TMP_InputField>() : null;
+            if (input == null)
+                failures.Add(CodeBox + " carries no TMP_InputField");
+            else if (input.characterLimit != 0)
+                failures.Add(CodeBox + " is capped at " + input.characterLimit
+                             + " characters; design codes are longer and get cut short on paste");
+        }
+
         // --- no ExperienceTabs rows ------------------------------------
         // This rule used to be the opposite: EXACTLY ONE row per page, because
         // GuidedBootstrap rebuilt a missing one and shifted every sibling below
@@ -173,23 +203,69 @@ public static class UIWiringCheck
                              + "the dock's left column now and the rows were retired with it");
         }
 
-        // --- the Pro | Lite mode switch --------------------------------
+        // --- the Design | Space workspace switch ------------------------
         checks++;
         Transform modeSwitch = UIChrome.ModeSwitch(root);
         if (modeSwitch == null)
         {
-            failures.Add("no Pro|Lite mode switch: expected a '" + UIChrome.ModeSwitchName
+            failures.Add("no Design|Space workspace switch: expected a '" + UIChrome.ModeSwitchName
                          + "' holding " + UIChrome.ProSegmentName + " and " + UIChrome.LiteSegmentName);
         }
         else
         {
             // Labels, not object names. The objects keep the historical
             // Build/Space wording so existing scenes stay wired; what the user
-            // reads must say Pro and Lite.
+            // reads must be the workspace names, never Pro and Lite.
             checks += 2;
-            CheckSegmentLabel(modeSwitch, UIChrome.ProSegmentName, UIChrome.ProLabel, failures);
-            CheckSegmentLabel(modeSwitch, UIChrome.LiteSegmentName, UIChrome.LiteLabel, failures);
+            CheckSegmentLabel(modeSwitch, UIChrome.ProSegmentName, UIChrome.DesignLabel, failures);
+            CheckSegmentLabel(modeSwitch, UIChrome.LiteSegmentName, UIChrome.SpaceLabel, failures);
         }
+
+        // --- the Build Kit: the price is a button, always on screen -------
+        // The total lived on a Checkout tab that was never built, so it
+        // vanished from view. It is a header button now, with the panel of
+        // price-side actions behind it.
+        checks++;
+        var kitButton = root.Find("Btn_BuildKit");
+        if (kitButton == null)
+            failures.Add("no Btn_BuildKit; the live total has nowhere to show");
+        else if (kitButton.Find("Txt_Total") == null)
+            failures.Add("Btn_BuildKit has no Txt_Total label; BuildKitPanelUI writes the total there");
+
+        Transform kitPanel = UIChrome.FindPanel(root, "BuildKitPanel");
+        checks++;
+        var kitUi = kitPanel != null ? kitPanel.GetComponent<BuildKitPanelUI>() : null;
+        if (kitUi == null)
+            failures.Add("BuildKitPanel carries no BuildKitPanelUI");
+        else if (kitUi.panel == null || kitUi.headerTotal == null || kitUi.totalText == null
+                 || kitUi.partsText == null || kitUi.fitText == null)
+            failures.Add("BuildKitPanelUI has unassigned references");
+
+        checks++;
+        if (kitPanel != null && kitPanel.gameObject.activeSelf)
+            failures.Add("BuildKitPanel is baked ON; it would cover the rail panels' slot on start");
+
+        // Wired at runtime by WorkflowReviewUI, whose dialogs they open; a
+        // UnityEvent does not expose its runtime listeners, so the play-mode
+        // proof that they respond is WorkflowUIRegression's.
+        foreach (string path in BuildKitButtons)
+        {
+            checks++;
+            Transform t = UIChrome.FindPanel(root, path);
+            if (t == null)
+                failures.Add("missing Build Kit action: " + path);
+            else if (t.GetComponent<Button>() == null)
+                failures.Add("not a Button: " + path);
+        }
+
+        // --- no hint pill --------------------------------------------------
+        // "Arrows nudge 88 mm · Esc drops the tool · Ctrl+Z undo" sat in the
+        // band permanently. Inverted, like the other retired controls: the
+        // shortcuts are in Help now, and the status pill says "R rotates,
+        // Esc puts it down" when they apply.
+        checks++;
+        if (UIChrome.FindPanel(root, "HintPill") != null)
+            failures.Add("HintPill exists; the hint pill is retired — shortcuts live in Help");
 
         // --- the band above the dock -----------------------------------
         // The mode switch, the collapse control and the two pills share one
@@ -207,13 +283,11 @@ public static class UIWiringCheck
 
         var dock = UIChrome.FindPanel(root, UIChrome.DockName) as RectTransform;
         var statusPill = UIChrome.FindPanel(root, "StatusPill") as RectTransform;
-        var hintPill = UIChrome.FindPanel(root, "HintPill") as RectTransform;
         var modeSwitchRt = modeSwitch as RectTransform;
         var toggle = UIChrome.FindPanel(root, "Btn_DockToggle") as RectTransform;
 
         MustClearDock("the mode switch", modeSwitchRt);
         MustClearDock("the status pill", statusPill);
-        MustClearDock("the keyboard hint pill", hintPill);
 
         checks++;
         if (modeSwitchRt != null && statusPill != null && Overlaps(modeSwitchRt, statusPill))
@@ -259,7 +333,6 @@ public static class UIWiringCheck
         // rather than checking a list against a list.
         BandRider("the mode switch", modeSwitchRt);
         BandRider("the status pill", statusPill);
-        BandRider("the keyboard hint pill", hintPill);
         BandRider("the dock collapse control", toggle);
 
         void BandRider(string what, RectTransform rt)
@@ -291,35 +364,10 @@ public static class UIWiringCheck
                                 + "); it would be left behind when the dock collapses");
         }
 
-        // The two pills sit side by side in the same band and must read as
-        // one family. Their look is set in THREE places — the builder bakes
-        // both, UIThemeController paints the hint pill from palette.hintBg,
-        // and HintPillBootstrap copies the status pill's Image over it at
-        // runtime — so they drift apart easily and only differ subtly.
-        if (statusPill != null && hintPill != null)
-        {
-            var a = statusPill.GetComponent<Image>();
-            var b = hintPill.GetComponent<Image>();
-            if (a != null && b != null)
-            {
-                checks++;
-                if (a.sprite != b.sprite || a.type != b.type ||
-                    !Mathf.Approximately(a.pixelsPerUnitMultiplier, b.pixelsPerUnitMultiplier))
-                    failures.Add("the status and hint pills are drawn with different sprites or "
-                                 + "corner rounding (" + a.pixelsPerUnitMultiplier.ToString("F2")
-                                 + " vs " + b.pixelsPerUnitMultiplier.ToString("F2") + ")");
-
-                checks++;
-                if (a.color != b.color)
-                    failures.Add("the status and hint pills are different colours ("
-                                 + a.color + " vs " + b.color + ")");
-            }
-
-            // A shadow spread drawn for a large card leaves a halo taller
-            // than the pill itself.
+        // A shadow spread drawn for a large card leaves a halo taller than
+        // the pill itself.
+        if (statusPill != null)
             CheckPillShadow("status pill", statusPill);
-            CheckPillShadow("hint pill", hintPill);
-        }
 
         void CheckPillShadow(string what, RectTransform pill)
         {
@@ -347,20 +395,29 @@ public static class UIWiringCheck
                  statusBar.statusText.textWrappingMode != TMPro.TextWrappingModes.NoWrap)
             failures.Add("the status pill's text may wrap — it must stay on one line");
 
-        // --- the dock footer carries the page caption, not the hint ----
-        // Both showing the live message is the repetition this replaced.
+        // --- no footer; the page caption feeds the pill ------------------
+        // The footer was a 36-unit band under the body for one line of grey
+        // text, and it went with the slim dock. A builder that bakes one back
+        // puts a tenth of the dock's height under the body again. Its caption
+        // lives on the tab row now (DockPageCaption) and the status pill
+        // reads it, so the Blocks and Checkout pages still say what they are.
         checks++;
-        Transform footer = UIChrome.FindPanel(root, "Dock/Footer");
-        var footerCaption = footer != null ? footer.GetComponent<DockFooterCaption>() : null;
-        if (footerCaption == null)
-            failures.Add("Dock/Footer has no DockFooterCaption — its line will never follow "
-                         + "the Tools/Parts switch");
-        else if (footerCaption.caption == null)
-            failures.Add("DockFooterCaption.caption is not wired");
+        if (UIChrome.FindPanel(root, "Dock/Footer") != null)
+            failures.Add("Dock/Footer exists; the footer is retired — the page caption is "
+                         + "DockPageCaption on Dock/Nav/Tabs, shown by the status pill");
+
+        Transform tabsRow = UIChrome.FindPanel(root, "Dock/Nav/Tabs");
+        checks++;
+        var pageCaption = tabsRow != null ? tabsRow.GetComponent<DockPageCaption>() : null;
+        if (pageCaption == null)
+            failures.Add("Dock/Nav/Tabs has no DockPageCaption — the status pill would go on "
+                         + "giving build guidance under the Blocks gallery");
+        else if (pageCaption.dockTabs == null)
+            failures.Add("DockPageCaption.dockTabs is unassigned; it would describe the Build "
+                         + "page whatever tab is open");
 
         // --- the dock's three tabs -------------------------------------
         checks++;
-        Transform tabsRow = UIChrome.FindPanel(root, "Dock/Nav/Tabs");
         var dockTabs = tabsRow != null ? tabsRow.GetComponent<DockTabs>() : null;
         if (dockTabs == null)
         {
@@ -368,33 +425,44 @@ public static class UIWiringCheck
         }
         else
         {
-            // Two sets of three sharing the same three thirds: Pro is
-            // Build/Blocks/Checkout, Lite is Blocks/Style/Checkout. Both sets
-            // must be complete, or switching mode lands on a third of the
-            // strip with nothing in it.
-            int pro = 0, lite = 0;
+            // Two sets of three share the strip: Design Add/Designs/Decor,
+            // Space Designs/Colours/Decor. Both sets must be complete, or
+            // switching workspace lands on a share of the strip with nothing
+            // in it. No Checkout: a tab reading "Not built yet" is not a tab.
+            int design = 0, space = 0;
             foreach (DockTabs.Tab t in dockTabs.tabs)
             {
-                if (t.mode == DockTabs.Mode.Pro) pro++;
-                else lite++;
+                if (t.mode == DockTabs.Mode.Design) design++;
+                else space++;
             }
 
             checks++;
-            if (pro != 3 || lite != 3)
-                failures.Add("expected 3 Pro tabs and 3 Lite tabs, found "
-                             + pro + " and " + lite);
+            if (design != 3 || space != 3)
+                failures.Add("expected 3 Design tabs and 3 Space tabs, found "
+                             + design + " and " + space);
 
-            // Every Lite tab needs a page: Lite has no equivalent of Build,
+            // Every Space tab needs a page: Space has no equivalent of Add,
             // which is the one tab allowed to defer to the experience.
             foreach (DockTabs.Tab t in dockTabs.tabs)
             {
-                if (t.mode != DockTabs.Mode.Lite)
+                if (t.mode != DockTabs.Mode.Space)
                     continue;
 
                 checks++;
                 if (t.body == null)
-                    failures.Add("Lite tab '" + (t.label != null ? t.label.text : "?")
+                    failures.Add("Space tab '" + (t.label != null ? t.label.text : "?")
                                  + "' has no page — it would open an empty dock");
+            }
+
+            // No placeholder pages: the Checkout and Style pages were
+            // "Not built yet" text under a tab, and a copy creeping back is
+            // one third of the strip doing nothing again.
+            foreach (string retired in new[] { "CheckoutPage", "LiteCheckoutPage", "LiteStylePage" })
+            {
+                checks++;
+                if (UIChrome.FindPanel(root, retired) != null)
+                    failures.Add(retired + " exists; placeholder tabs are retired — the price is the "
+                                 + "Build Kit button and colours are the Colours tab");
             }
 
             // Build has no page of its own: it defers to the experience. If
@@ -416,6 +484,67 @@ public static class UIWiringCheck
                                  + "' is missing a part (button/label/background/seam)");
 
                 CheckHover(tab.button != null ? tab.button.transform : null);
+            }
+        }
+
+        // Decor uses the same baked-template contract as the block gallery.
+        Transform decor = UIChrome.FindPanel(root, "DecorPage");
+        if (decor != null)
+        {
+            var ui = decor.GetComponent<DecorPanelUI>();
+            checks++;
+            if (ui == null)
+                failures.Add("DecorPage carries no DecorPanelUI");
+            else
+            {
+                checks += 5;
+                if (ui.search == null || ui.category == null || ui.inventoryLabel == null || ui.missingButton == null)
+                    failures.Add("DecorPanelUI search/category/status references are unassigned");
+                if (ui.gallery == null || ui.galleryScroll == null || ui.cardTemplate == null || ui.message == null)
+                    failures.Add("DecorPanelUI gallery references are unassigned");
+                if (ui.selectionPanel == null || ui.selectionName == null || ui.selectionDetails == null ||
+                    ui.variants == null || ui.variantsLabel == null || ui.tint == null)
+                    failures.Add("DecorPanelUI selection references are unassigned");
+                if (ui.moveButton == null || ui.rotateButton == null || ui.duplicateButton == null || ui.deleteButton == null ||
+                    ui.smallerButton == null || ui.largerButton == null || ui.browseButton == null)
+                    failures.Add("DecorPanelUI action references are unassigned");
+                if (ui.spaceDecorToggle == null || ui.spaceNote == null)
+                    failures.Add("DecorPanelUI space references (Decor on/off toggle, Space note) are unassigned");
+                // The size and tint pickers were clipped for as long as they
+                // lived inside the selection strip's masked, scrolling Content:
+                // on any layout narrower than that content the picker was cut
+                // off and its option list opened inside the mask, so a
+                // mattress could not be made King or Single. They belong to
+                // the strip itself — a direct child, inside it, under no mask.
+                if (ui.selectionPanel != null && ui.selectionPanel.transform is RectTransform strip)
+                {
+                    foreach (Component picker in new Component[] { ui.variantsLabel, ui.variants, ui.tint })
+                    {
+                        if (picker == null || !(picker.transform is RectTransform pickerRt))
+                            continue;
+
+                        checks++;
+                        if (UnderMask(pickerRt))
+                            failures.Add(Path(pickerRt) + " sits under a RectMask2D or Mask and can be clipped — "
+                                         + "bake it as a child of the Decor SelectionPanel, not of its Content");
+                        else if (pickerRt.parent != strip)
+                            failures.Add(Path(pickerRt) + " must be a direct child of the Decor SelectionPanel "
+                                         + "so the strip's mask can never clip it");
+                        else if (!Contains(strip, pickerRt))
+                            failures.Add(Path(pickerRt) + " is baked outside the Decor selection strip and would not be drawn");
+                    }
+                }
+                CheckTemplate(ui.cardTemplate, ui.gallery, "decorCardTemplate", ref checks, failuresRef);
+                CheckChildren(ui.cardTemplate, DecorPanelUI.CardControls, ref checks, failuresRef);
+                if (ui.cardTemplate != null && ui.cardTemplate.GetComponent<DecorCardDrag>() == null)
+                    failures.Add("Decor card template has no drag handler");
+                foreach (DockTabs.Mode mode in new[] { DockTabs.Mode.Design, DockTabs.Mode.Space })
+                {
+                    checks++;
+                    bool found = dockTabs != null && dockTabs.tabs.Exists(t => t.mode == mode &&
+                        t.page == DockTabs.Page.Decor && t.body == decor.gameObject);
+                    if (!found) failures.Add(mode + " has no tab wired to the shared Decor page");
+                }
             }
         }
 
@@ -865,22 +994,30 @@ public static class UIWiringCheck
                 failures.Add("ConfirmDialog/Backdrop is baked ON; it would swallow every click");
         }
 
-        // --- the footer caption knows which page is open ------------------
-        // It followed the Tools/Parts switch alone once, and went on saying
-        // "Pick a tool…" underneath the Blocks gallery — describing a page
-        // that was not on screen, which is worse than describing nothing.
-        Transform footerHint = UIChrome.FindPanel(root, "Dock/Footer/Txt_DockHint");
-        if (footerHint != null)
+        // --- the dock is baked at the size UIChrome says ------------------
+        // The geometry constants moved once already (the slim dock), and a
+        // scene baked before the move keeps the old 330-unit slab while every
+        // runtime bootstrap positions itself for the new one: pills inside
+        // the dock, popovers on top of it, the camera framing around a dock
+        // that is not where it thinks. The two must agree; when they do not,
+        // the fix is always to rebuild the UI, never to move a constant to
+        // match a stale scene.
+        if (dock != null)
         {
-            checks += 2;
-            var captionOwner = Object.FindFirstObjectByType<DockFooterCaption>();
-            if (captionOwner == null)
-                failures.Add("no DockFooterCaption; the footer line would never change");
-            else if (captionOwner.dockTabs == null)
-                failures.Add("DockFooterCaption.dockTabs is unassigned; the footer would "
-                             + "describe the Build page whatever tab is open");
-            else if (captionOwner.caption == null)
-                failures.Add("DockFooterCaption.caption is unassigned");
+            checks++;
+            if (Mathf.Abs(dock.rect.height - UIChrome.DockHeight) > 0.5f)
+                failures.Add("the dock is baked " + Mathf.RoundToInt(dock.rect.height)
+                             + " units tall but UIChrome.DockHeight is "
+                             + Mathf.RoundToInt(UIChrome.DockHeight)
+                             + " — run Tools > Configurator > Rebuild UI");
+
+            checks++;
+            var dockBody = UIChrome.FindPanel(root, UIChrome.DockBodyPath) as RectTransform;
+            if (dockBody != null && Mathf.Abs(dockBody.rect.height - UIChrome.DockBodyHeight) > 0.5f)
+                failures.Add("Dock/Body is baked " + Mathf.RoundToInt(dockBody.rect.height)
+                             + " units tall but UIChrome.DockBodyHeight is "
+                             + Mathf.RoundToInt(UIChrome.DockBodyHeight)
+                             + " — run Tools > Configurator > Rebuild UI");
         }
 
         // --- text that is set but renders nothing -------------------------
@@ -1000,12 +1137,11 @@ public static class UIWiringCheck
         // could land outside the rail.
         if (rail != null)
         {
-            // Baked rows first, in order; then the workflow rows that
-            // WorkflowReviewUI appends at runtime (Set space size, Parts &
-            // prices, the guide, the quote), also in order. In edit mode only
-            // the baked rows exist; in play mode all of them must.
+            // Baked rows, in order, and nothing else. The four workflow rows
+            // WorkflowReviewUI used to clone onto the rail at runtime are the
+            // Build Kit panel's buttons now; a row appearing here again is
+            // the clutter coming back.
             int expected = 0;
-            int workflow = 0;
             foreach (Transform child in rail)
             {
                 if (!child.name.StartsWith("Btn_"))
@@ -1019,16 +1155,10 @@ public static class UIWiringCheck
                                      + ", expected " + RailButtons[expected]);
                     expected++;
                 }
-                else if (workflow < WorkflowRailButtons.Length)
-                {
-                    if (child.name != WorkflowRailButtons[workflow])
-                        failures.Add("workflow rail button " + workflow + " is " + child.name
-                                     + ", expected " + WorkflowRailButtons[workflow]);
-                    workflow++;
-                }
                 else
                 {
-                    failures.Add("unexpected extra rail button: " + child.name);
+                    failures.Add("unexpected extra rail button: " + child.name
+                                 + " — the rail holds view tools only");
                 }
             }
 
@@ -1036,10 +1166,6 @@ public static class UIWiringCheck
             if (expected != RailButtons.Length)
                 failures.Add("the rail holds " + expected + " baked buttons, expected "
                              + RailButtons.Length);
-            checks++;
-            if (Application.isPlaying && workflow != WorkflowRailButtons.Length)
-                failures.Add("the rail holds " + workflow + " workflow buttons at runtime, expected "
-                             + WorkflowRailButtons.Length + " (WorkflowReviewUI appends them)");
         }
 
         // --- runtime-only ----------------------------------------------
@@ -1182,6 +1308,15 @@ public static class UIWiringCheck
         const float slack = 0.5f;   // rounding on the layout pass
         return ci[0].x >= co[0].x - slack && ci[2].x <= co[2].x + slack &&
                ci[0].y >= co[0].y - slack && ci[2].y <= co[2].y + slack;
+    }
+
+    /// <summary>Does any ancestor carry a RectMask2D or Mask, so this rect can be clipped?</summary>
+    static bool UnderMask(Transform t)
+    {
+        for (Transform parent = t.parent; parent != null; parent = parent.parent)
+            if (parent.GetComponent<RectMask2D>() != null || parent.GetComponent<Mask>() != null)
+                return true;
+        return false;
     }
 
     /// <summary>Readable hierarchy path, for naming the offender in a failure.</summary>

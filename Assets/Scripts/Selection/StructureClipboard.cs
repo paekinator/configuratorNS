@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 
 /// <summary>
@@ -22,6 +24,7 @@ public class StructureClipboard : MonoBehaviour
         public string PartId;
         public Vector3 Offset;      // from the ground anchor (XZ); Y stays absolute
         public Quaternion Rotation;
+        public List<DressingColorEntry> Colors;   // coloured veneers/caps on the frame; null = none
     }
 
     struct PanelEntry
@@ -31,6 +34,7 @@ public class StructureClipboard : MonoBehaviour
         public int Side;             // +1 / -1 relative to that normal
         public Vector3 Right, Up;    // in-plane sheet axes (world; stamps never rotate)
         public float HalfW, HalfH;   // sheet half extents along Right / Up
+        public PartColor Color;      // the panel's own colour
 
         /// <summary>
         /// The entry names a slot rather than describing a sheet: seat into
@@ -42,6 +46,13 @@ public class StructureClipboard : MonoBehaviour
 
     readonly List<BeamEntry> _beams = new List<BeamEntry>();
     readonly List<PanelEntry> _panels = new List<PanelEntry>();
+    readonly List<DecorRecord> _decor = new List<DecorRecord>();
+    Vector3 _decorSourceAnchor;
+
+    // Colour groups the copied parts belong to. Stamping merges them into
+    // the design: an id the design lacks is created with its swatch, an id
+    // it already has keeps the design's colour and the newcomers join it.
+    readonly List<ColorGroupRecord> _groups = new List<ColorGroupRecord>();
 
     // Single-horizontal copies get more freedom than whole structures: the
     // copy can attach to ANY free hole (any post, any height), not just
@@ -86,7 +97,7 @@ public class StructureClipboard : MonoBehaviour
     public static StructureClipboard Active { get; private set; }
 
     /// <summary>True while a copied structure is following the cursor.</summary>
-    public bool IsActive => _beams.Count > 0 || _panels.Count > 0;
+    public bool IsActive => _beams.Count > 0 || _panels.Count > 0 || _decor.Count > 0;
 
     /// <summary>Global gate other click consumers check to stay out of the way.</summary>
     public static bool StampingActive => Active != null && Active.IsActive;
@@ -132,6 +143,8 @@ public class StructureClipboard : MonoBehaviour
 
         Vector3 anchor = T1PostsPlanner.SnapGround(bounds.center);
         anchor.y = 0f;
+        _decorSourceAnchor = anchor;
+        var copiedSurfaces = new HashSet<string>(StringComparer.Ordinal);
 
         foreach (Transform root in roots)
         {
@@ -141,6 +154,7 @@ public class StructureClipboard : MonoBehaviour
             var pi = root.GetComponentInChildren<PanelInstance>();
             if (pi != null)
             {
+                copiedSurfaces.Add(DecorSurface.Identity(pi.transform));
                 Vector3 normal = pi.transform.forward; // panels face along their slot normal
                 Vector3 scale = pi.transform.lossyScale;
                 _panels.Add(new PanelEntry
@@ -151,7 +165,8 @@ public class StructureClipboard : MonoBehaviour
                     Right = pi.transform.right,
                     Up = pi.transform.up,
                     HalfW = Mathf.Abs(scale.x) * 0.5f,
-                    HalfH = Mathf.Abs(scale.y) * 0.5f
+                    HalfH = Mathf.Abs(scale.y) * 0.5f,
+                    Color = PartColorTag.PanelColorOf(pi.gameObject)
                 });
                 continue;
             }
@@ -160,16 +175,23 @@ public class StructureClipboard : MonoBehaviour
             if (id == null)
                 continue;
 
+            copiedSurfaces.Add(DecorSurface.Identity(root));
+
+            PartColorTag colors = PartColorTag.Get(root);
             _beams.Add(new BeamEntry
             {
                 PartId = id,
                 Offset = root.position - anchor,
-                Rotation = root.rotation
+                Rotation = root.rotation,
+                Colors = colors != null && colors.dressing != null && colors.dressing.Count > 0
+                    ? colors.DressingSnapshot() : null
             });
         }
+        CopyAttachedDecor(copiedSurfaces);
+        _groups.AddRange(PartColorGroups.Snapshot());
 
         // One horizontal beam and nothing else: unlock hole-attach stamping.
-        if (_beams.Count == 1 && _panels.Count == 0 &&
+        if (_beams.Count == 1 && _panels.Count == 0 && _decor.Count == 0 &&
             BeamPartUtility.IsHorizontalLike(_beams[0].PartId))
         {
             float lengthMm = SpanLengthMm(_beams[0].PartId);
@@ -184,10 +206,23 @@ public class StructureClipboard : MonoBehaviour
         {
             SelectionStatus.Set(_spanPartId != null
                 ? $"Copied {_spanPartId} · hover a blue ring and click to attach · Esc to finish"
-                : $"Copied {_beams.Count + _panels.Count} parts · click to stamp copies · Esc to finish");
+                : $"Copied {_beams.Count + _panels.Count} parts" + (_decor.Count > 0 ? $" and {_decor.Count} decor items" : "") + " · click to stamp copies · Esc to finish");
         }
 
         return _beams.Count + _panels.Count;
+    }
+
+    void CopyAttachedDecor(HashSet<string> surfaces)
+    {
+        surfaces.Remove("");
+        var captured = DecorScene.Capture();
+        // Only furnishings belonging to copied supports travel with a structural
+        // selection. Free-standing room decor and other structures stay behind.
+        // The same rule decides what is deleted with a support, so copy and
+        // delete can never disagree about what belongs to a frame or panel.
+        HashSet<string> included = DecorScene.AttachedIds(captured, surfaces, null);
+        foreach (DecorRecord record in captured)
+            if (included.Contains(record.InstanceId)) _decor.Add(record.Clone());
     }
 
     /// <summary>Catalogue axis-to-axis span (mm) for an H/T part id, 0 when unknown.</summary>
@@ -242,6 +277,26 @@ public class StructureClipboard : MonoBehaviour
             max.x = Mathf.Max(max.x, p.x); max.z = Mathf.Max(max.z, p.z);
             any = true;
         }
+        // Decor-only saved configurations still have an editable placement path.
+        // Use their footprint only when structural roots cannot supply one.
+        if (!any)
+        {
+            foreach (PanelRecord p in model.Panels)
+            {
+                Vector3 point = WorldOf(p.XMm, p.YMm, p.ZMm);
+                min.x = Mathf.Min(min.x, point.x); min.z = Mathf.Min(min.z, point.z);
+                max.x = Mathf.Max(max.x, point.x); max.z = Mathf.Max(max.z, point.z);
+                any = true;
+            }
+            if (!any)
+                foreach (DecorRecord decor in model.Decor)
+                {
+                    Vector3 point = DecorScene.FromMetres(decor.X, decor.Y, decor.Z);
+                    min.x = Mathf.Min(min.x, point.x); min.z = Mathf.Min(min.z, point.z);
+                    max.x = Mathf.Max(max.x, point.x); max.z = Mathf.Max(max.z, point.z);
+                    any = true;
+                }
+        }
         if (!any)
             return 0;
 
@@ -252,6 +307,8 @@ public class StructureClipboard : MonoBehaviour
         Vector3 anchor = T1PostsPlanner.SnapGround((min + max) * 0.5f);
         anchor.y = 0f;
         _anchorModel = anchor;
+        _decorSourceAnchor = anchor;
+        _decor.AddRange(DecorRecord.Copy(model.Decor));
         _rebased = false;
 
         foreach (BeamRecord b in model.Beams)
@@ -269,8 +326,11 @@ public class StructureClipboard : MonoBehaviour
                 Rotation = PoseQuantizer.IsValidOrientationIndex(b.OrientIndex)
                     ? PoseQuantizer.FromOrientationIndex(b.OrientIndex)
                     : PoseQuantizer.FromEulerDeci(b.EulerXDeci, b.EulerYDeci, b.EulerZDeci),
+                Colors = b.Dressing != null && b.Dressing.Count > 0
+                    ? new List<DressingColorEntry>(b.Dressing) : null
             });
         }
+        _groups.AddRange(model.ColorGroups);
 
         foreach (PanelRecord p in model.Panels)
         {
@@ -297,6 +357,7 @@ public class StructureClipboard : MonoBehaviour
                 Up = Vector3.Cross(right, normal).normalized,
                 HalfW = 0f,
                 HalfH = 0f,
+                Color = p.Color,
                 AnySize = true,
             });
         }
@@ -309,7 +370,7 @@ public class StructureClipboard : MonoBehaviour
         // OnEnable/OnDisable, and what makes a stamp live is IsActive — which
         // is now true because there are entries.
         _spanPartId = null;
-        return _beams.Count + _panels.Count;
+        return _beams.Count + _panels.Count + _decor.Count;
     }
 
     static Vector3 WorldOf(int xMm, int yMm, int zMm) =>
@@ -319,6 +380,9 @@ public class StructureClipboard : MonoBehaviour
     {
         _beams.Clear();
         _panels.Clear();
+        _decor.Clear();
+        _decorSourceAnchor = Vector3.zero;
+        _groups.Clear();
         _spanPartId = null;
         _spanLength = 0f;
         _blockName = null;
@@ -504,17 +568,34 @@ public class StructureClipboard : MonoBehaviour
             return;
         }
 
+        // Colours travel with the stamp: the source's groups join the design
+        // and each stamped frame gets its entries back. A frame the merge
+        // reused or split is not in the result and keeps the design's colour.
+        PartColorGroups.Merge(_groups);
+        for (int i = 0; i < poses.Count && i < _beams.Count; i++)
+        {
+            List<DressingColorEntry> colors = _beams[i].Colors;
+            if (colors == null || colors.Count == 0)
+                continue;
+            Transform root = PlacedPartLookup.Find(batch.Instances, poses[i].PartId,
+                poses[i].Position, poses[i].Rotation, toleranceMm: 5f);
+            if (root != null)
+                PartColorTag.SetDressing(root, colors);
+        }
+        PartColorTag.NotifyChanged();
+
         // Panels are seated one frame later: a merge stamp splits/destroys
         // beams and slots this frame, and Unity's deferred Destroy means the
         // same-frame slot state can still contain dying slots. Next frame the
         // per-frame scan runs on settled geometry, so the copied panels land
         // on the slots the freshly stamped (and merged) beams really form.
-        StartCoroutine(PlacePanelsNextFrame(target, new List<PanelEntry>(_panels), batch, StampTurn));
+        StartCoroutine(PlacePanelsNextFrame(target, new List<PanelEntry>(_panels), batch, StampTurn,
+            DecorRecord.Copy(_decor), _decorSourceAnchor));
     }
 
     System.Collections.IEnumerator PlacePanelsNextFrame(
         Vector3 target, List<PanelEntry> panels, BuildController.BatchPlaceResult batch,
-        Quaternion turn)
+        Quaternion turn, List<DecorRecord> decor, Vector3 decorSourceAnchor)
     {
         // Slots settle over a few frames after a merge stamp: Destroy is
         // deferred, the per-frame scan rebuilds composite spans, and blockers
@@ -528,27 +609,44 @@ public class StructureClipboard : MonoBehaviour
         for (int attempt = 0; attempt < maxAttempts && pending.Count > 0; attempt++)
         {
             yield return null;
+            // Keep the structure, its delayed panels and furnishings in one
+            // existing-history capture while this stamp is still settling.
+            BuildHistory.NotifyChanged();
             if (panelSlotManager == null)
                 break;
             panelSlotManager.RebuildConnectionsAndRescanSlots();
 
+            var spawned = new List<GameObject>();
+            bool coloured = false;
             for (int i = pending.Count - 1; i >= 0; i--)
             {
                 PanelEntry entry = pending[i];
-                int placedHere = PlaceIntoSlotsInRect(entry, target + turn * entry.CenterOffset, turn);
+                spawned.Clear();
+                int placedHere = PlaceIntoSlotsInRect(entry, target + turn * entry.CenterOffset, turn, spawned);
                 if (placedHere > 0)
                 {
                     panelsPlaced += placedHere;
                     pending.RemoveAt(i);
+                    if (!entry.Color.IsDefault)
+                    {
+                        foreach (GameObject go in spawned)
+                            PartColorTag.SetPanelColor(go, entry.Color, notify: false);
+                        coloured = true;
+                    }
                 }
             }
+            if (coloured)
+                PartColorTag.NotifyChanged();
         }
+
+        int decorPlaced = StampDecor(decor, decorSourceAnchor, target, turn);
 
         int skippedBeams = batch.Requested - batch.Placed - batch.Blocked;
         string beamPart = skippedBeams > 0
             ? $"{batch.Placed}/{batch.Requested} beams ({skippedBeams} shared with existing)"
             : $"{batch.Placed} beams";
         string panelPart = panels.Count > 0 ? $", {panelsPlaced}/{panels.Count} panels" : string.Empty;
+        string decorPart = decor.Count > 0 ? $", {decorPlaced} decor items" : string.Empty;
         string mergePart = batch.SplitBeams > 0
             ? $" Split {batch.SplitBeams} existing beam{(batch.SplitBeams > 1 ? "s" : "")} to merge."
             : string.Empty;
@@ -556,8 +654,112 @@ public class StructureClipboard : MonoBehaviour
             ? $" {batch.Blocked} part{(batch.Blocked > 1 ? "s" : "")} refused (no valid split there)."
             : string.Empty;
         SelectionStatus.Set(
-            $"Stamped {beamPart}{panelPart}.{mergePart}{blockPart} Click to stamp another, Esc to finish.");
+            $"Stamped {beamPart}{panelPart}{decorPart}.{mergePart}{blockPart} Click to stamp another, Esc to finish.");
     }
+
+    static int StampDecor(IEnumerable<DecorRecord> source, Vector3 sourceAnchor, Vector3 target, Quaternion turn)
+    {
+        var records = TransformDecorForStamp(source, sourceAnchor, target, turn);
+        var created = new List<DecorInstance>(records.Count);
+        foreach (DecorRecord record in records) created.Add(DecorScene.Create(record));
+        // Both parent and child may appear first in a saved list. Resolve only
+        // after every root and every replayed structural surface exists.
+        foreach (DecorInstance instance in created)
+        {
+            Transform support = DecorSurface.Resolve(instance.Record.ParentInstanceId, instance.Record.SurfaceId, instance);
+            if (support != null) instance.ResolveAttachment();
+            else if (!string.IsNullOrEmpty(instance.Record.ParentInstanceId) || !string.IsNullOrEmpty(instance.Record.SurfaceId))
+                instance.AttachTo(null, WorldSupportNormal(instance.Record));
+        }
+        if (created.Count > 0) DecorScene.NotifyChanged();
+        return created.Count;
+    }
+
+    /// <summary>
+    /// Transport a furnished configuration with the same pivot and yaw as its
+    /// beams. Pure record conversion so assets may be missing and still survive.
+    /// Every stamp gets new instance ids; nested attachments stay inside that copy.
+    /// </summary>
+    public static List<DecorRecord> TransformDecorForStamp(IEnumerable<DecorRecord> source,
+        Vector3 sourceAnchor, Vector3 target, Quaternion turn)
+    {
+        var records = DecorRecord.Copy(source);
+        var ids = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (DecorRecord record in records)
+            if (!string.IsNullOrEmpty(record.InstanceId)) ids[record.InstanceId] = Guid.NewGuid().ToString("N");
+        foreach (DecorRecord record in records)
+        {
+            Vector3 worldNormal = turn * WorldSupportNormal(record);
+            Vector3 world = target + turn * (DecorScene.FromMetres(record.X, record.Y, record.Z) - sourceAnchor);
+            Vector3 metres = DecorScene.ToMetres(world);
+            Quaternion rotation = turn * new Quaternion(record.RotationX, record.RotationY, record.RotationZ, record.RotationW);
+            record.InstanceId = !string.IsNullOrEmpty(record.InstanceId) && ids.TryGetValue(record.InstanceId, out string id)
+                ? id : Guid.NewGuid().ToString("N");
+            record.X = metres.x; record.Y = metres.y; record.Z = metres.z;
+            record.RotationX = rotation.x; record.RotationY = rotation.y; record.RotationZ = rotation.z; record.RotationW = rotation.w;
+            if (!string.IsNullOrEmpty(record.ParentInstanceId) && ids.TryGetValue(record.ParentInstanceId, out string parent))
+            {
+                record.ParentInstanceId = parent;
+                record.SurfaceId = "decor:" + parent;
+            }
+            else
+            {
+                record.ParentInstanceId = "";
+                if (TryTransportSurface(record.SurfaceId, sourceAnchor, target, turn, out string movedSurface))
+                    record.SurfaceId = movedSurface;
+                else
+                {
+                    // An external room/space parent was not copied. Preserve
+                    // world pose instead of attaching this copy to the original.
+                    record.SurfaceId = "";
+                    record.SurfaceNormalX = worldNormal.x;
+                    record.SurfaceNormalY = worldNormal.y;
+                    record.SurfaceNormalZ = worldNormal.z;
+                }
+            }
+        }
+        return records;
+    }
+
+    static Vector3 WorldSupportNormal(DecorRecord record)
+    {
+        Vector3 normal = new Vector3(record.SurfaceNormalX, record.SurfaceNormalY, record.SurfaceNormalZ);
+        if (string.IsNullOrEmpty(record.ParentInstanceId) && string.IsNullOrEmpty(record.SurfaceId)) return normal;
+        Quaternion world = new Quaternion(record.RotationX, record.RotationY, record.RotationZ, record.RotationW);
+        Quaternion local = new Quaternion(record.LocalRotationX, record.LocalRotationY, record.LocalRotationZ, record.LocalRotationW);
+        return world * Quaternion.Inverse(local) * normal;
+    }
+
+    static bool TryTransportSurface(string identity, Vector3 sourceAnchor, Vector3 target, Quaternion turn, out string result)
+    {
+        result = null;
+        if (string.IsNullOrEmpty(identity)) return false;
+        string[] fields = identity.Split('|');
+        if (fields.Length != 3 || (fields[0] != "panel" && !fields[0].StartsWith("beam:", StringComparison.Ordinal))) return false;
+        if (!TryLocatorVector(fields[1], out Vector3 mm) || !TryLocatorVector(fields[2], out Vector3 deciEuler)) return false;
+        Vector3 moved = DecorScene.ToMetres(target + turn * (mm * NeospaceUnits.Mm(1f) - sourceAnchor)) * 1000f;
+        Vector3 angles = (turn * Quaternion.Euler(deciEuler * 0.1f)).eulerAngles * 10f;
+        result = fields[0] + "|" + LocatorVector(moved) + "|" + LocatorVector(angles);
+        return true;
+    }
+
+    static bool TryLocatorVector(string text, out Vector3 vector)
+    {
+        vector = Vector3.zero;
+        string[] values = text.Split(',');
+        if (values.Length != 3) return false;
+        for (int i = 0; i < 3; i++)
+        {
+            if (!int.TryParse(values[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) return false;
+            vector[i] = number;
+        }
+        return true;
+    }
+
+    static string LocatorVector(Vector3 vector) =>
+        Mathf.RoundToInt(vector.x).ToString(CultureInfo.InvariantCulture) + "," +
+        Mathf.RoundToInt(vector.y).ToString(CultureInfo.InvariantCulture) + "," +
+        Mathf.RoundToInt(vector.z).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
     /// The stamp's turn about its own anchor, in quarters. Zero for a copied
@@ -679,6 +881,7 @@ public class StructureClipboard : MonoBehaviour
             return;
 
         Vector3 delta = _anchorModel - info.ModelPivot;
+        _decorSourceAnchor = info.ModelPivot;
         if (delta.sqrMagnitude < 1e-8f)
         {
             _rebased = true;
@@ -749,11 +952,12 @@ public class StructureClipboard : MonoBehaviour
     /// go through the same rotation the beams did, or a turned block would
     /// look for its panels on the plane they used to be in.
     /// </summary>
-    int PlaceIntoSlotsInRect(in PanelEntry entry, Vector3 worldCenter, Quaternion turn)
+    int PlaceIntoSlotsInRect(in PanelEntry entry, Vector3 worldCenter, Quaternion turn,
+        List<GameObject> placedOut = null)
     {
         return PlacePanelIntoRect(panelSlotManager, worldCenter, turn * entry.Normal,
             turn * entry.Right, turn * entry.Up, entry.HalfW, entry.HalfH, entry.Side,
-            placedOut: null, anySize: entry.AnySize);
+            placedOut, anySize: entry.AnySize);
     }
 
     /// <summary>

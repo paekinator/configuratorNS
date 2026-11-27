@@ -8,7 +8,7 @@ public static class QuoteSummary
 {
     /// <summary>The same active-part snapshot used by the count and price pill.</summary>
     public static string Create(ConfigurationModel model, BuildPartSummary summary,
-        string panelFinish, string frameFinish, DateTime utcNow)
+        string panelFinish, string frameFinish, DateTime utcNow, string partColours = null)
     {
         if (model == null) throw new ArgumentNullException(nameof(model));
         if (summary == null) throw new ArgumentNullException(nameof(summary));
@@ -25,7 +25,9 @@ public static class QuoteSummary
         text.AppendLine();
         text.AppendLine("Panel colour preview: " + panelFinish);
         text.AppendLine("Veneer/cap colour preview: " + frameFinish);
-        text.AppendLine("Colour previews require physical sample confirmation. Palette selections are listed separately from the design code.");
+        if (!string.IsNullOrEmpty(partColours))
+            text.AppendLine(partColours);
+        text.AppendLine("Colour previews require physical sample confirmation. Palette selections are listed separately from the design code; individual part colours and colour groups travel inside it.");
         text.AppendLine("Not included: delivery, installation, unlisted accessories and any tax adjustments.");
         text.AppendLine("Twist-frame estimates may use the matching H-frame price; supplier must verify them.");
         text.AppendLine("This is a design review list, not a manufacturing approval or an order. No payment has been taken.");

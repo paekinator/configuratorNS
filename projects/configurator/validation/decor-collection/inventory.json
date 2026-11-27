@@ -1,0 +1,5488 @@
+{
+  "InventorySource": "NEOSPACE_Configurator_Asset_Checklist.pdf / Contextual Assets V3",
+  "RequiredCount": 94,
+  "ReadyCount": 94,
+  "MissingCount": 0,
+  "Missing": [],
+  "ModelForms": 116,
+  "AdditionalVariants": 22,
+  "Materials": 45,
+  "TextureMaps": 180,
+  "Limits": [
+    "Original procedural models and PBR textures; not photogrammetry or scanned surfaces.",
+    "URP alpha glass does not simulate optical refraction or caustics.",
+    "Editor rendering observations do not certify standalone Windows, WebGL or mobile device performance."
+  ],
+  "Items": [
+    {
+      "ChecklistNumber": 1,
+      "AssetId": "neospace.decor.book",
+      "Name": "Book",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 210.50003051757812,
+        "y": 29.23003578186035,
+        "z": 322.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/book.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/book.png",
+      "Variants": [
+        {
+          "Id": "open",
+          "Name": "Open",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/open",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 1,
+          "id": "neospace.decor.book",
+          "name": "Book",
+          "variant": "default",
+          "model": "Assets/Decor/Models/01_book__default.fbx",
+          "source": "Tools/DecorSource/Blends/01_book__default.blend",
+          "sizeMm": [
+            210.5,
+            29.23,
+            322.0
+          ],
+          "triangles": [
+            5796,
+            3013,
+            1274
+          ],
+          "materials": [
+            "NSD_green",
+            "NSD_paper",
+            "NSD_brass",
+            "NSD_terracotta"
+          ],
+          "seconds": 0.33
+        },
+        {
+          "number": 1,
+          "id": "neospace.decor.book",
+          "name": "Book",
+          "variant": "open",
+          "model": "Assets/Decor/Models/01_book__open.fbx",
+          "source": "Tools/DecorSource/Blends/01_book__open.blend",
+          "sizeMm": [
+            426.0,
+            29.672,
+            297.0
+          ],
+          "triangles": [
+            58608,
+            30476,
+            12892
+          ],
+          "materials": [
+            "NSD_green",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.94
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 2,
+      "AssetId": "neospace.decor.notebook",
+      "Name": "Notebook",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 148.50001525878906,
+        "y": 16.50002670288086,
+        "z": 231.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/notebook.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/notebook.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 2,
+          "id": "neospace.decor.notebook",
+          "name": "Notebook",
+          "variant": "default",
+          "model": "Assets/Decor/Models/02_notebook__default.fbx",
+          "source": "Tools/DecorSource/Blends/02_notebook__default.blend",
+          "sizeMm": [
+            148.5,
+            16.5,
+            231.0
+          ],
+          "triangles": [
+            2164,
+            1125,
+            476
+          ],
+          "materials": [
+            "NSD_felt",
+            "NSD_paper",
+            "NSD_rubber",
+            "NSD_terracotta",
+            "NSD_brass"
+          ],
+          "seconds": 0.11
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 3,
+      "AssetId": "neospace.decor.document-folder",
+      "Name": "Document folder",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 241.00003051757812,
+        "y": 26.784778594970703,
+        "z": 329.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/document-folder.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/document-folder.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 3,
+          "id": "neospace.decor.document-folder",
+          "name": "Document folder",
+          "variant": "default",
+          "model": "Assets/Decor/Models/03_document-folder__default.fbx",
+          "source": "Tools/DecorSource/Blends/03_document-folder__default.blend",
+          "sizeMm": [
+            241.0,
+            26.785,
+            329.0
+          ],
+          "triangles": [
+            6016,
+            3128,
+            1322
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_paper",
+            "NSD_graphite",
+            "NSD_felt"
+          ],
+          "seconds": 0.16
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 4,
+      "AssetId": "neospace.decor.pen-and-pencil",
+      "Name": "Pen and pencil",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 148.0,
+        "y": 13.310897827148438,
+        "z": 31.300016403198242
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/pen-and-pencil.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/pen-and-pencil.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 4,
+          "id": "neospace.decor.pen-and-pencil",
+          "name": "Pen and pencil",
+          "variant": "default",
+          "model": "Assets/Decor/Models/04_pen-and-pencil__default.fbx",
+          "source": "Tools/DecorSource/Blends/04_pen-and-pencil__default.blend",
+          "sizeMm": [
+            148.0,
+            13.311,
+            31.3
+          ],
+          "triangles": [
+            3636,
+            1890,
+            799
+          ],
+          "materials": [
+            "NSD_green",
+            "NSD_oak",
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_terracotta",
+            "NSD_rubber"
+          ],
+          "seconds": 0.14
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 5,
+      "AssetId": "neospace.decor.magazine",
+      "Name": "Magazine",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 211.25001525878906,
+        "y": 5.900035381317139,
+        "z": 297.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/magazine.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/magazine.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 5,
+          "id": "neospace.decor.magazine",
+          "name": "Magazine",
+          "variant": "default",
+          "model": "Assets/Decor/Models/05_magazine__default.fbx",
+          "source": "Tools/DecorSource/Blends/05_magazine__default.blend",
+          "sizeMm": [
+            211.25,
+            5.9,
+            297.0
+          ],
+          "triangles": [
+            8056,
+            4189,
+            1772
+          ],
+          "materials": [
+            "NSD_paper",
+            "NSD_terracotta",
+            "NSD_green",
+            "NSD_graphite",
+            "NSD_kraft",
+            "NSD_aluminium"
+          ],
+          "seconds": 0.17
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 6,
+      "AssetId": "neospace.decor.clothing",
+      "Name": "Clothing",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 282.35003662109375,
+        "y": 70.69245910644531,
+        "z": 342.3500061035156
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/clothing.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/clothing.png",
+      "Variants": [
+        {
+          "Id": "hanging",
+          "Name": "Hanging",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/hanging",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 6,
+          "id": "neospace.decor.clothing",
+          "name": "Clothing",
+          "variant": "default",
+          "model": "Assets/Decor/Models/06_clothing__default.fbx",
+          "source": "Tools/DecorSource/Blends/06_clothing__default.blend",
+          "sizeMm": [
+            282.35,
+            70.692,
+            342.35
+          ],
+          "triangles": [
+            19548,
+            10164,
+            4300
+          ],
+          "materials": [
+            "NSD_linen_blue",
+            "NSD_cotton",
+            "NSD_ceramic",
+            "NSD_graphite"
+          ],
+          "seconds": 0.37
+        },
+        {
+          "number": 6,
+          "id": "neospace.decor.clothing",
+          "name": "Clothing",
+          "variant": "hanging",
+          "model": "Assets/Decor/Models/06_clothing__hanging.fbx",
+          "source": "Tools/DecorSource/Blends/06_clothing__hanging.blend",
+          "sizeMm": [
+            616.326,
+            694.49,
+            53.956
+          ],
+          "triangles": [
+            8296,
+            4312,
+            1825
+          ],
+          "materials": [
+            "NSD_oak",
+            "NSD_aluminium",
+            "NSD_walnut",
+            "NSD_linen_blue"
+          ],
+          "seconds": 0.17
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 7,
+      "AssetId": "neospace.decor.footwear",
+      "Name": "Footwear",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 104.0000228881836,
+        "y": 115.37425231933594,
+        "z": 295.7262268066406
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/footwear.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/footwear.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 7,
+          "id": "neospace.decor.footwear",
+          "name": "Footwear",
+          "variant": "default",
+          "model": "Assets/Decor/Models/07_footwear__default.fbx",
+          "source": "Tools/DecorSource/Blends/07_footwear__default.blend",
+          "sizeMm": [
+            104.0,
+            115.374,
+            295.726
+          ],
+          "triangles": [
+            14948,
+            7771,
+            3288
+          ],
+          "materials": [
+            "NSD_plastic_ivory",
+            "NSD_leather_ivory",
+            "NSD_cotton",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_linen_olive"
+          ],
+          "seconds": 0.35
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 8,
+      "AssetId": "neospace.decor.bag",
+      "Name": "Bag",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 304.00006103515625,
+        "y": 432.32049560546875,
+        "z": 289.12353515625
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/bag.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/bag.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 8,
+          "id": "neospace.decor.bag",
+          "name": "Bag",
+          "variant": "default",
+          "model": "Assets/Decor/Models/08_bag__default.fbx",
+          "source": "Tools/DecorSource/Blends/08_bag__default.blend",
+          "sizeMm": [
+            304.0,
+            432.321,
+            289.123
+          ],
+          "triangles": [
+            15500,
+            8058,
+            3409
+          ],
+          "materials": [
+            "NSD_linen_olive",
+            "NSD_cotton",
+            "NSD_felt",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_leather",
+            "NSD_rubber"
+          ],
+          "seconds": 0.27
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 9,
+      "AssetId": "neospace.decor.sleeping-pillow",
+      "Name": "Sleeping pillow",
+      "Category": "Soft furnishings",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 704.0000610351562,
+        "y": 171.6979522705078,
+        "z": 454.00006103515625
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/sleeping-pillow.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/sleeping-pillow.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 9,
+          "id": "neospace.decor.sleeping-pillow",
+          "name": "Sleeping pillow",
+          "variant": "default",
+          "model": "Assets/Decor/Models/09_sleeping-pillow__default.fbx",
+          "source": "Tools/DecorSource/Blends/09_sleeping-pillow__default.blend",
+          "sizeMm": [
+            704.0,
+            171.698,
+            454.0
+          ],
+          "triangles": [
+            4608,
+            2396,
+            1012
+          ],
+          "materials": [
+            "NSD_cotton"
+          ],
+          "seconds": 0.07
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 10,
+      "AssetId": "neospace.decor.bed-linen",
+      "Name": "Bed linen",
+      "Category": "Soft furnishings",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 1583.993408203125,
+        "y": 181.1543731689453,
+        "z": 2033.75
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/bed-linen.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/bed-linen.png",
+      "Variants": [
+        {
+          "Id": "king",
+          "Name": "King",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/king",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "single",
+          "Name": "Single",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/single",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 10,
+          "id": "neospace.decor.bed-linen",
+          "name": "Bed linen",
+          "variant": "default",
+          "model": "Assets/Decor/Models/10_bed-linen__default.fbx",
+          "source": "Tools/DecorSource/Blends/10_bed-linen__default.blend",
+          "sizeMm": [
+            1583.993,
+            181.154,
+            2033.75
+          ],
+          "triangles": [
+            21116,
+            10980,
+            4644
+          ],
+          "materials": [
+            "NSD_cotton",
+            "NSD_linen"
+          ],
+          "seconds": 0.34
+        },
+        {
+          "number": 10,
+          "id": "neospace.decor.bed-linen",
+          "name": "Bed linen",
+          "variant": "king",
+          "model": "Assets/Decor/Models/10_bed-linen__king.fbx",
+          "source": "Tools/DecorSource/Blends/10_bed-linen__king.blend",
+          "sizeMm": [
+            1883.968,
+            181.176,
+            2033.75
+          ],
+          "triangles": [
+            21116,
+            10980,
+            4644
+          ],
+          "materials": [
+            "NSD_cotton",
+            "NSD_linen"
+          ],
+          "seconds": 0.3
+        },
+        {
+          "number": 10,
+          "id": "neospace.decor.bed-linen",
+          "name": "Bed linen",
+          "variant": "single",
+          "model": "Assets/Decor/Models/10_bed-linen__single.fbx",
+          "source": "Tools/DecorSource/Blends/10_bed-linen__single.blend",
+          "sizeMm": [
+            974.066,
+            181.052,
+            2033.75
+          ],
+          "triangles": [
+            21116,
+            10980,
+            4644
+          ],
+          "materials": [
+            "NSD_cotton",
+            "NSD_linen"
+          ],
+          "seconds": 0.3
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 11,
+      "AssetId": "neospace.decor.scatter-cushion",
+      "Name": "Scatter cushion",
+      "Category": "Soft furnishings",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 454.0000305175781,
+        "y": 155.53814697265625,
+        "z": 454.0000305175781
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/scatter-cushion.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/scatter-cushion.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 11,
+          "id": "neospace.decor.scatter-cushion",
+          "name": "Scatter cushion",
+          "variant": "default",
+          "model": "Assets/Decor/Models/11_scatter-cushion__default.fbx",
+          "source": "Tools/DecorSource/Blends/11_scatter-cushion__default.blend",
+          "sizeMm": [
+            454.0,
+            155.538,
+            454.0
+          ],
+          "triangles": [
+            4608,
+            2396,
+            1012
+          ],
+          "materials": [
+            "NSD_linen_olive",
+            "NSD_cotton"
+          ],
+          "seconds": 0.08
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 12,
+      "AssetId": "neospace.decor.throw-or-blanket",
+      "Name": "Throw or blanket",
+      "Category": "Soft furnishings",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 600.7500610351562,
+        "y": 60.16474533081055,
+        "z": 433.6954650878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/throw-or-blanket.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/throw-or-blanket.png",
+      "Variants": [
+        {
+          "Id": "draped",
+          "Name": "Draped",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/draped",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 12,
+          "id": "neospace.decor.throw-or-blanket",
+          "name": "Throw or blanket",
+          "variant": "default",
+          "model": "Assets/Decor/Models/12_throw-or-blanket__default.fbx",
+          "source": "Tools/DecorSource/Blends/12_throw-or-blanket__default.blend",
+          "sizeMm": [
+            600.75,
+            60.165,
+            433.695
+          ],
+          "triangles": [
+            29672,
+            15428,
+            6526
+          ],
+          "materials": [
+            "NSD_linen_terracotta",
+            "NSD_cotton"
+          ],
+          "seconds": 0.48
+        },
+        {
+          "number": 12,
+          "id": "neospace.decor.throw-or-blanket",
+          "name": "Throw or blanket",
+          "variant": "draped",
+          "model": "Assets/Decor/Models/12_throw-or-blanket__draped.fbx",
+          "source": "Tools/DecorSource/Blends/12_throw-or-blanket__draped.blend",
+          "sizeMm": [
+            809.414,
+            511.542,
+            1176.464
+          ],
+          "triangles": [
+            25232,
+            13120,
+            5550
+          ],
+          "materials": [
+            "NSD_linen_terracotta"
+          ],
+          "seconds": 0.35
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 13,
+      "AssetId": "neospace.decor.towel",
+      "Name": "Towel",
+      "Category": "Soft furnishings",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 301.10003662109375,
+        "y": 64.21976470947266,
+        "z": 201.1000213623047
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/towel.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/towel.png",
+      "Variants": [
+        {
+          "Id": "rolled",
+          "Name": "Rolled",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/rolled",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 13,
+          "id": "neospace.decor.towel",
+          "name": "Towel",
+          "variant": "default",
+          "model": "Assets/Decor/Models/13_towel__default.fbx",
+          "source": "Tools/DecorSource/Blends/13_towel__default.blend",
+          "sizeMm": [
+            301.1,
+            64.22,
+            201.1
+          ],
+          "triangles": [
+            13072,
+            6796,
+            2874
+          ],
+          "materials": [
+            "NSD_cotton",
+            "NSD_linen"
+          ],
+          "seconds": 0.19
+        },
+        {
+          "number": 13,
+          "id": "neospace.decor.towel",
+          "name": "Towel",
+          "variant": "rolled",
+          "model": "Assets/Decor/Models/13_towel__rolled.fbx",
+          "source": "Tools/DecorSource/Blends/13_towel__rolled.blend",
+          "sizeMm": [
+            122.5,
+            122.0,
+            284.4
+          ],
+          "triangles": [
+            4892,
+            2542,
+            1076
+          ],
+          "materials": [
+            "NSD_cotton"
+          ],
+          "seconds": 0.08
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 14,
+      "AssetId": "neospace.decor.clothes-hanger",
+      "Name": "Clothes hanger",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 437.82568359375,
+        "y": 195.7700653076172,
+        "z": 22.998302459716797
+      },
+      "Placement": 6,
+      "Prefab": "Assets/Resources/Decor/Prefabs/clothes-hanger.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/clothes-hanger.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 14,
+          "id": "neospace.decor.clothes-hanger",
+          "name": "Clothes hanger",
+          "variant": "default",
+          "model": "Assets/Decor/Models/14_clothes-hanger__default.fbx",
+          "source": "Tools/DecorSource/Blends/14_clothes-hanger__default.blend",
+          "sizeMm": [
+            437.826,
+            195.77,
+            22.998
+          ],
+          "triangles": [
+            5320,
+            2766,
+            1170
+          ],
+          "materials": [
+            "NSD_oak",
+            "NSD_aluminium",
+            "NSD_walnut"
+          ],
+          "seconds": 0.1
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 15,
+      "AssetId": "neospace.decor.jewellery",
+      "Name": "Jewellery",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 57.360008239746094,
+        "y": 30.880006790161133,
+        "z": 64.54552459716797
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/jewellery.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/jewellery.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 15,
+          "id": "neospace.decor.jewellery",
+          "name": "Jewellery",
+          "variant": "default",
+          "model": "Assets/Decor/Models/15_jewellery__default.fbx",
+          "source": "Tools/DecorSource/Blends/15_jewellery__default.blend",
+          "sizeMm": [
+            57.36,
+            30.88,
+            64.546
+          ],
+          "triangles": [
+            13118,
+            6820,
+            2885
+          ],
+          "materials": [
+            "NSD_brass",
+            "NSD_glass"
+          ],
+          "seconds": 0.23
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 16,
+      "AssetId": "neospace.decor.soft-toy",
+      "Name": "Soft toy",
+      "Category": "Books & personal",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 231.85043334960938,
+        "y": 310.0,
+        "z": 185.41729736328125
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/soft-toy.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/soft-toy.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 16,
+          "id": "neospace.decor.soft-toy",
+          "name": "Soft toy",
+          "variant": "default",
+          "model": "Assets/Decor/Models/16_soft-toy__default.fbx",
+          "source": "Tools/DecorSource/Blends/16_soft-toy__default.blend",
+          "sizeMm": [
+            231.85,
+            310.0,
+            185.417
+          ],
+          "triangles": [
+            22716,
+            11812,
+            4997
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_graphite",
+            "NSD_cotton",
+            "NSD_linen_olive"
+          ],
+          "seconds": 0.55
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 17,
+      "AssetId": "neospace.decor.small-potted-plant",
+      "Name": "Small potted plant",
+      "Category": "Plants & artwork",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 128.00001525878906,
+        "y": 297.66876220703125,
+        "z": 165.84530639648438
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/small-potted-plant.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/small-potted-plant.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 17,
+          "id": "neospace.decor.small-potted-plant",
+          "name": "Small potted plant",
+          "variant": "default",
+          "model": "Assets/Decor/Models/17_small-potted-plant__default.fbx",
+          "source": "Tools/DecorSource/Blends/17_small-potted-plant__default.blend",
+          "sizeMm": [
+            128.0,
+            297.669,
+            165.845
+          ],
+          "triangles": [
+            14600,
+            7591,
+            3212
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_soil",
+            "NSD_foliage_dark",
+            "NSD_foliage",
+            "NSD_foliage_light"
+          ],
+          "seconds": 0.47
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 18,
+      "AssetId": "neospace.decor.vase",
+      "Name": "Vase",
+      "Category": "Plants & artwork",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 140.00001525878906,
+        "y": 250.99998474121094,
+        "z": 140.00003051757812
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/vase.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/vase.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 18,
+          "id": "neospace.decor.vase",
+          "name": "Vase",
+          "variant": "default",
+          "model": "Assets/Decor/Models/18_vase__default.fbx",
+          "source": "Tools/DecorSource/Blends/18_vase__default.blend",
+          "sizeMm": [
+            140.0,
+            251.0,
+            140.0
+          ],
+          "triangles": [
+            4736,
+            2462,
+            1040
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_terracotta"
+          ],
+          "seconds": 0.11
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 19,
+      "AssetId": "neospace.decor.flower-arrangement",
+      "Name": "Flower arrangement",
+      "Category": "Plants & artwork",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 195.9111785888672,
+        "y": 348.1906433105469,
+        "z": 190.30223083496094
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/flower-arrangement.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/flower-arrangement.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 19,
+          "id": "neospace.decor.flower-arrangement",
+          "name": "Flower arrangement",
+          "variant": "default",
+          "model": "Assets/Decor/Models/19_flower-arrangement__default.fbx",
+          "source": "Tools/DecorSource/Blends/19_flower-arrangement__default.blend",
+          "sizeMm": [
+            195.911,
+            348.191,
+            190.302
+          ],
+          "triangles": [
+            58632,
+            30488,
+            12898
+          ],
+          "materials": [
+            "NSD_foliage_dark",
+            "NSD_foliage",
+            "NSD_foliage_light",
+            "NSD_cotton",
+            "NSD_banana"
+          ],
+          "seconds": 2.66
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 20,
+      "AssetId": "neospace.decor.artwork-or-photograph",
+      "Name": "Artwork or photograph",
+      "Category": "Plants & artwork",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 400.0,
+        "y": 499.9999694824219,
+        "z": 31.800086975097656
+      },
+      "Placement": 6,
+      "Prefab": "Assets/Resources/Decor/Prefabs/artwork-or-photograph.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/artwork-or-photograph.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 20,
+          "id": "neospace.decor.artwork-or-photograph",
+          "name": "Artwork or photograph",
+          "variant": "default",
+          "model": "Assets/Decor/Models/20_artwork-or-photograph__default.fbx",
+          "source": "Tools/DecorSource/Blends/20_artwork-or-photograph__default.blend",
+          "sizeMm": [
+            400.0,
+            500.0,
+            31.8
+          ],
+          "triangles": [
+            4214,
+            2190,
+            927
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_oak",
+            "NSD_paper",
+            "NSD_terracotta",
+            "NSD_green",
+            "NSD_graphite",
+            "NSD_glass",
+            "NSD_aluminium"
+          ],
+          "seconds": 0.17
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 21,
+      "AssetId": "neospace.decor.mug-or-cup",
+      "Name": "Mug or cup",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 123.62542724609375,
+        "y": 100.0,
+        "z": 82.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/mug-or-cup.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/mug-or-cup.png",
+      "Variants": [
+        {
+          "Id": "takeaway",
+          "Name": "Takeaway",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/takeaway",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 21,
+          "id": "neospace.decor.mug-or-cup",
+          "name": "Mug or cup",
+          "variant": "default",
+          "model": "Assets/Decor/Models/21_mug-or-cup__default.fbx",
+          "source": "Tools/DecorSource/Blends/21_mug-or-cup__default.blend",
+          "sizeMm": [
+            123.625,
+            100.0,
+            82.0
+          ],
+          "triangles": [
+            3608,
+            1875,
+            792
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_terracotta"
+          ],
+          "seconds": 0.09
+        },
+        {
+          "number": 21,
+          "id": "neospace.decor.mug-or-cup",
+          "name": "Mug or cup",
+          "variant": "takeaway",
+          "model": "Assets/Decor/Models/21_mug-or-cup__takeaway.fbx",
+          "source": "Tools/DecorSource/Blends/21_mug-or-cup__takeaway.blend",
+          "sizeMm": [
+            92.0,
+            141.25,
+            92.0
+          ],
+          "triangles": [
+            3356,
+            1744,
+            738
+          ],
+          "materials": [
+            "NSD_paper",
+            "NSD_kraft",
+            "NSD_plastic_ivory",
+            "NSD_graphite"
+          ],
+          "seconds": 0.12
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 22,
+      "AssetId": "neospace.decor.drinking-glass",
+      "Name": "Drinking glass",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 75.00000762939453,
+        "y": 140.5,
+        "z": 75.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/drinking-glass.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/drinking-glass.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 22,
+          "id": "neospace.decor.drinking-glass",
+          "name": "Drinking glass",
+          "variant": "default",
+          "model": "Assets/Decor/Models/22_drinking-glass__default.fbx",
+          "source": "Tools/DecorSource/Blends/22_drinking-glass__default.blend",
+          "sizeMm": [
+            75.0,
+            140.5,
+            75.0
+          ],
+          "triangles": [
+            2016,
+            1048,
+            442
+          ],
+          "materials": [
+            "NSD_glass"
+          ],
+          "seconds": 0.06
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 23,
+      "AssetId": "neospace.decor.bottle",
+      "Name": "Bottle",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 70.54557800292969,
+        "y": 248.0,
+        "z": 70.73003387451172
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/bottle.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/bottle.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 23,
+          "id": "neospace.decor.bottle",
+          "name": "Bottle",
+          "variant": "default",
+          "model": "Assets/Decor/Models/23_bottle__default.fbx",
+          "source": "Tools/DecorSource/Blends/23_bottle__default.blend",
+          "sizeMm": [
+            70.546,
+            248.0,
+            70.73
+          ],
+          "triangles": [
+            5756,
+            2993,
+            1265
+          ],
+          "materials": [
+            "NSD_amber_glass",
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_paper"
+          ],
+          "seconds": 0.16
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 24,
+      "AssetId": "neospace.decor.jar-or-canister",
+      "Name": "Jar or canister",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 108.00000762939453,
+        "y": 162.0,
+        "z": 108.0000228881836
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/jar-or-canister.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/jar-or-canister.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 24,
+          "id": "neospace.decor.jar-or-canister",
+          "name": "Jar or canister",
+          "variant": "default",
+          "model": "Assets/Decor/Models/24_jar-or-canister__default.fbx",
+          "source": "Tools/DecorSource/Blends/24_jar-or-canister__default.blend",
+          "sizeMm": [
+            108.0,
+            162.0,
+            108.0
+          ],
+          "triangles": [
+            5668,
+            2946,
+            1246
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_rubber",
+            "NSD_oak",
+            "NSD_graphite"
+          ],
+          "seconds": 0.13
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 25,
+      "AssetId": "neospace.decor.plate-or-bowl",
+      "Name": "Plate or bowl",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 262.0000305175781,
+        "y": 27.000030517578125,
+        "z": 262.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/plate-or-bowl.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/plate-or-bowl.png",
+      "Variants": [
+        {
+          "Id": "bowl",
+          "Name": "Bowl",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/bowl",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 25,
+          "id": "neospace.decor.plate-or-bowl",
+          "name": "Plate or bowl",
+          "variant": "bowl",
+          "model": "Assets/Decor/Models/25_plate-or-bowl__bowl.fbx",
+          "source": "Tools/DecorSource/Blends/25_plate-or-bowl__bowl.blend",
+          "sizeMm": [
+            190.0,
+            82.0,
+            190.0
+          ],
+          "triangles": [
+            2816,
+            1464,
+            618
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_terracotta"
+          ],
+          "seconds": 0.07
+        },
+        {
+          "number": 25,
+          "id": "neospace.decor.plate-or-bowl",
+          "name": "Plate or bowl",
+          "variant": "default",
+          "model": "Assets/Decor/Models/25_plate-or-bowl__default.fbx",
+          "source": "Tools/DecorSource/Blends/25_plate-or-bowl__default.blend",
+          "sizeMm": [
+            262.0,
+            27.0,
+            262.0
+          ],
+          "triangles": [
+            2816,
+            1464,
+            618
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_terracotta"
+          ],
+          "seconds": 0.08
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 26,
+      "AssetId": "neospace.decor.cutlery",
+      "Name": "Cutlery",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 101.00001525878906,
+        "y": 15.038153648376465,
+        "z": 218.77415466308594
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/cutlery.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/cutlery.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 26,
+          "id": "neospace.decor.cutlery",
+          "name": "Cutlery",
+          "variant": "default",
+          "model": "Assets/Decor/Models/26_cutlery__default.fbx",
+          "source": "Tools/DecorSource/Blends/26_cutlery__default.blend",
+          "sizeMm": [
+            101.0,
+            15.038,
+            218.774
+          ],
+          "triangles": [
+            5716,
+            2972,
+            1256
+          ],
+          "materials": [
+            "NSD_aluminium",
+            "NSD_graphite"
+          ],
+          "seconds": 0.14
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 27,
+      "AssetId": "neospace.decor.fruit",
+      "Name": "Fruit",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 82.0850830078125,
+        "y": 86.1763916015625,
+        "z": 82.08509063720703
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/fruit.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/fruit.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 27,
+          "id": "neospace.decor.fruit",
+          "name": "Fruit",
+          "variant": "default",
+          "model": "Assets/Decor/Models/27_fruit__default.fbx",
+          "source": "Tools/DecorSource/Blends/27_fruit__default.blend",
+          "sizeMm": [
+            82.085,
+            86.176,
+            82.085
+          ],
+          "triangles": [
+            5128,
+            2666,
+            1128
+          ],
+          "materials": [
+            "NSD_apple_red",
+            "NSD_walnut",
+            "NSD_foliage",
+            "NSD_foliage_light"
+          ],
+          "seconds": 0.12
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 28,
+      "AssetId": "neospace.decor.bread-or-pastry",
+      "Name": "Bread or pastry",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 148.85047912597656,
+        "y": 60.679256439208984,
+        "z": 89.71533203125
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/bread-or-pastry.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/bread-or-pastry.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 28,
+          "id": "neospace.decor.bread-or-pastry",
+          "name": "Bread or pastry",
+          "variant": "default",
+          "model": "Assets/Decor/Models/28_bread-or-pastry__default.fbx",
+          "source": "Tools/DecorSource/Blends/28_bread-or-pastry__default.blend",
+          "sizeMm": [
+            148.85,
+            60.679,
+            89.715
+          ],
+          "triangles": [
+            16384,
+            8518,
+            3603
+          ],
+          "materials": [
+            "NSD_bread"
+          ],
+          "seconds": 0.42
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 29,
+      "AssetId": "neospace.decor.food-packet",
+      "Name": "Food packet",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 160.39186096191406,
+        "y": 228.5,
+        "z": 71.62940979003906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/food-packet.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/food-packet.png",
+      "Variants": [
+        {
+          "Id": "ingredient",
+          "Name": "Ingredient",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/ingredient",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "snack",
+          "Name": "Snack",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/snack",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 29,
+          "id": "neospace.decor.food-packet",
+          "name": "Food packet",
+          "variant": "default",
+          "model": "Assets/Decor/Models/29_food-packet__default.fbx",
+          "source": "Tools/DecorSource/Blends/29_food-packet__default.blend",
+          "sizeMm": [
+            160.392,
+            228.5,
+            71.629
+          ],
+          "triangles": [
+            9236,
+            4802,
+            2031
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.19
+        },
+        {
+          "number": 29,
+          "id": "neospace.decor.food-packet",
+          "name": "Food packet",
+          "variant": "ingredient",
+          "model": "Assets/Decor/Models/29_food-packet__ingredient.fbx",
+          "source": "Tools/DecorSource/Blends/29_food-packet__ingredient.blend",
+          "sizeMm": [
+            165.342,
+            258.5,
+            75.677
+          ],
+          "triangles": [
+            7832,
+            4071,
+            1723
+          ],
+          "materials": [
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.17
+        },
+        {
+          "number": 29,
+          "id": "neospace.decor.food-packet",
+          "name": "Food packet",
+          "variant": "snack",
+          "model": "Assets/Decor/Models/29_food-packet__snack.fbx",
+          "source": "Tools/DecorSource/Blends/29_food-packet__snack.blend",
+          "sizeMm": [
+            145.542,
+            198.5,
+            49.698
+          ],
+          "triangles": [
+            9436,
+            4905,
+            2075
+          ],
+          "materials": [
+            "NSD_green",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.19
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 30,
+      "AssetId": "neospace.decor.soap-or-sanitiser-dispenser",
+      "Name": "Soap or sanitiser dispenser",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 80.00000762939453,
+        "y": 183.0,
+        "z": 83.5000228881836
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/soap-or-sanitiser-dispenser.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/soap-or-sanitiser-dispenser.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 30,
+          "id": "neospace.decor.soap-or-sanitiser-dispenser",
+          "name": "Soap or sanitiser dispenser",
+          "variant": "default",
+          "model": "Assets/Decor/Models/30_soap-or-sanitiser-dispenser__default.fbx",
+          "source": "Tools/DecorSource/Blends/30_soap-or-sanitiser-dispenser__default.blend",
+          "sizeMm": [
+            80.0,
+            183.0,
+            83.5
+          ],
+          "triangles": [
+            4620,
+            2402,
+            1015
+          ],
+          "materials": [
+            "NSD_ceramic",
+            "NSD_aluminium",
+            "NSD_graphite"
+          ],
+          "seconds": 0.12
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 31,
+      "AssetId": "neospace.decor.tissue-box",
+      "Name": "Tissue box",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 232.00001525878906,
+        "y": 172.57432556152344,
+        "z": 122.00003814697266
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/tissue-box.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/tissue-box.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 31,
+          "id": "neospace.decor.tissue-box",
+          "name": "Tissue box",
+          "variant": "default",
+          "model": "Assets/Decor/Models/31_tissue-box__default.fbx",
+          "source": "Tools/DecorSource/Blends/31_tissue-box__default.blend",
+          "sizeMm": [
+            232.0,
+            172.574,
+            122.0
+          ],
+          "triangles": [
+            5780,
+            3004,
+            1270
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_linen",
+            "NSD_graphite",
+            "NSD_paper",
+            "NSD_cotton"
+          ],
+          "seconds": 0.17
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 32,
+      "AssetId": "neospace.decor.small-clock",
+      "Name": "Small clock",
+      "Category": "Dining & everyday",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 130.0,
+        "y": 131.0,
+        "z": 59.500022888183594
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/small-clock.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/small-clock.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 32,
+          "id": "neospace.decor.small-clock",
+          "name": "Small clock",
+          "variant": "default",
+          "model": "Assets/Decor/Models/32_small-clock__default.fbx",
+          "source": "Tools/DecorSource/Blends/32_small-clock__default.blend",
+          "sizeMm": [
+            130.0,
+            131.0,
+            59.5
+          ],
+          "triangles": [
+            15592,
+            8106,
+            3429
+          ],
+          "materials": [
+            "NSD_oak",
+            "NSD_ceramic",
+            "NSD_graphite",
+            "NSD_terracotta",
+            "NSD_brass",
+            "NSD_glass",
+            "NSD_rubber"
+          ],
+          "seconds": 0.6
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 33,
+      "AssetId": "neospace.decor.laptop",
+      "Name": "Laptop",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 333.20001220703125,
+        "y": 228.93588256835938,
+        "z": 269.88421630859375
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/laptop.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/laptop.png",
+      "Variants": [
+        {
+          "Id": "closed",
+          "Name": "Closed",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/closed",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 33,
+          "id": "neospace.decor.laptop",
+          "name": "Laptop",
+          "variant": "closed",
+          "model": "Assets/Decor/Models/33_laptop__closed.fbx",
+          "source": "Tools/DecorSource/Blends/33_laptop__closed.blend",
+          "sizeMm": [
+            333.2,
+            29.0,
+            230.0
+          ],
+          "triangles": [
+            18364,
+            9548,
+            4040
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_steel"
+          ],
+          "seconds": 0.42
+        },
+        {
+          "number": 33,
+          "id": "neospace.decor.laptop",
+          "name": "Laptop",
+          "variant": "default",
+          "model": "Assets/Decor/Models/33_laptop__default.fbx",
+          "source": "Tools/DecorSource/Blends/33_laptop__default.blend",
+          "sizeMm": [
+            333.2,
+            228.936,
+            269.884
+          ],
+          "triangles": [
+            45484,
+            23650,
+            10005
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_steel",
+            "NSD_print_white",
+            "NSD_screen",
+            "NSD_glass"
+          ],
+          "seconds": 1.5
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 34,
+      "AssetId": "neospace.decor.keyboard-and-mouse",
+      "Name": "Keyboard and mouse",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 414.5,
+        "y": 40.00001525878906,
+        "z": 136.00006103515625
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/keyboard-and-mouse.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/keyboard-and-mouse.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 34,
+          "id": "neospace.decor.keyboard-and-mouse",
+          "name": "Keyboard and mouse",
+          "variant": "default",
+          "model": "Assets/Decor/Models/34_keyboard-and-mouse__default.fbx",
+          "source": "Tools/DecorSource/Blends/34_keyboard-and-mouse__default.blend",
+          "sizeMm": [
+            414.5,
+            40.0,
+            136.0
+          ],
+          "triangles": [
+            23000,
+            11959,
+            5059
+          ],
+          "materials": [
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_plastic_ivory",
+            "NSD_rubber",
+            "NSD_glass"
+          ],
+          "seconds": 0.66
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 35,
+      "AssetId": "neospace.decor.headphones",
+      "Name": "Headphones",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 193.50001525878906,
+        "y": 189.0,
+        "z": 76.00005340576172
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/headphones.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/headphones.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 35,
+          "id": "neospace.decor.headphones",
+          "name": "Headphones",
+          "variant": "default",
+          "model": "Assets/Decor/Models/35_headphones__default.fbx",
+          "source": "Tools/DecorSource/Blends/35_headphones__default.blend",
+          "sizeMm": [
+            193.5,
+            189.0,
+            76.0
+          ],
+          "triangles": [
+            18316,
+            9523,
+            4029
+          ],
+          "materials": [
+            "NSD_aluminium",
+            "NSD_felt",
+            "NSD_steel",
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_print_white"
+          ],
+          "seconds": 0.41
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 36,
+      "AssetId": "neospace.decor.tablet",
+      "Name": "Tablet",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 182.50001525878906,
+        "y": 12.500030517578125,
+        "z": 252.04998779296875
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/tablet.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/tablet.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 36,
+          "id": "neospace.decor.tablet",
+          "name": "Tablet",
+          "variant": "default",
+          "model": "Assets/Decor/Models/36_tablet__default.fbx",
+          "source": "Tools/DecorSource/Blends/36_tablet__default.blend",
+          "sizeMm": [
+            182.5,
+            12.5,
+            252.05
+          ],
+          "triangles": [
+            9396,
+            4884,
+            2066
+          ],
+          "materials": [
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_screen",
+            "NSD_glass",
+            "NSD_steel",
+            "NSD_rubber",
+            "NSD_print_white"
+          ],
+          "seconds": 0.23
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 37,
+      "AssetId": "neospace.decor.smartphone",
+      "Name": "Smartphone",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 77.50001525878906,
+        "y": 12.500018119812012,
+        "z": 157.0500030517578
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/smartphone.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/smartphone.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 37,
+          "id": "neospace.decor.smartphone",
+          "name": "Smartphone",
+          "variant": "default",
+          "model": "Assets/Decor/Models/37_smartphone__default.fbx",
+          "source": "Tools/DecorSource/Blends/37_smartphone__default.blend",
+          "sizeMm": [
+            77.5,
+            12.5,
+            157.05
+          ],
+          "triangles": [
+            9396,
+            4884,
+            2066
+          ],
+          "materials": [
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_screen",
+            "NSD_glass",
+            "NSD_steel",
+            "NSD_rubber",
+            "NSD_print_white"
+          ],
+          "seconds": 0.22
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 38,
+      "AssetId": "neospace.decor.compact-speaker",
+      "Name": "Compact speaker",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 100.00000762939453,
+        "y": 171.5,
+        "z": 109.95002746582031
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/compact-speaker.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/compact-speaker.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 38,
+          "id": "neospace.decor.compact-speaker",
+          "name": "Compact speaker",
+          "variant": "default",
+          "model": "Assets/Decor/Models/38_compact-speaker__default.fbx",
+          "source": "Tools/DecorSource/Blends/38_compact-speaker__default.blend",
+          "sizeMm": [
+            100.0,
+            171.5,
+            109.95
+          ],
+          "triangles": [
+            14184,
+            7374,
+            3120
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_felt",
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_teal"
+          ],
+          "seconds": 0.34
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 39,
+      "AssetId": "neospace.decor.microphone",
+      "Name": "Microphone",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 122.00000762939453,
+        "y": 252.0,
+        "z": 122.00003814697266
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/microphone.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/microphone.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 39,
+          "id": "neospace.decor.microphone",
+          "name": "Microphone",
+          "variant": "default",
+          "model": "Assets/Decor/Models/39_microphone__default.fbx",
+          "source": "Tools/DecorSource/Blends/39_microphone__default.blend",
+          "sizeMm": [
+            122.0,
+            252.0,
+            122.0
+          ],
+          "triangles": [
+            32416,
+            16855,
+            7130
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_print_white"
+          ],
+          "seconds": 0.8
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 40,
+      "AssetId": "neospace.decor.webcam",
+      "Name": "Webcam",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 91.00000762939453,
+        "y": 49.50000762939453,
+        "z": 53.95001220703125
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/webcam.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/webcam.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 40,
+          "id": "neospace.decor.webcam",
+          "name": "Webcam",
+          "variant": "default",
+          "model": "Assets/Decor/Models/40_webcam__default.fbx",
+          "source": "Tools/DecorSource/Blends/40_webcam__default.blend",
+          "sizeMm": [
+            91.0,
+            49.5,
+            53.95
+          ],
+          "triangles": [
+            7600,
+            3950,
+            1672
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_glass",
+            "NSD_screen",
+            "NSD_teal"
+          ],
+          "seconds": 0.18
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 41,
+      "AssetId": "neospace.decor.game-controller",
+      "Name": "Game controller",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 158.87754821777344,
+        "y": 62.02200698852539,
+        "z": 134.3621368408203
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/game-controller.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/game-controller.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 41,
+          "id": "neospace.decor.game-controller",
+          "name": "Game controller",
+          "variant": "default",
+          "model": "Assets/Decor/Models/41_game-controller__default.fbx",
+          "source": "Tools/DecorSource/Blends/41_game-controller__default.blend",
+          "sizeMm": [
+            158.878,
+            62.022,
+            134.362
+          ],
+          "triangles": [
+            43868,
+            22810,
+            9649
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_plastic_ivory",
+            "NSD_rubber",
+            "NSD_steel",
+            "NSD_print_white",
+            "NSD_aluminium"
+          ],
+          "seconds": 0.88
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 42,
+      "AssetId": "neospace.decor.game-console",
+      "Name": "Game console",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 100.00001525878906,
+        "y": 393.0,
+        "z": 258.0000305175781
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/game-console.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/game-console.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 42,
+          "id": "neospace.decor.game-console",
+          "name": "Game console",
+          "variant": "default",
+          "model": "Assets/Decor/Models/42_game-console__default.fbx",
+          "source": "Tools/DecorSource/Blends/42_game-console__default.blend",
+          "sizeMm": [
+            100.0,
+            393.0,
+            258.0
+          ],
+          "triangles": [
+            15928,
+            8282,
+            3504
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_plastic_ivory",
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_aluminium"
+          ],
+          "seconds": 0.39
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 43,
+      "AssetId": "neospace.decor.camera",
+      "Name": "Camera",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 132.00001525878906,
+        "y": 93.50001525878906,
+        "z": 159.30001831054688
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/camera.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/camera.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 43,
+          "id": "neospace.decor.camera",
+          "name": "Camera",
+          "variant": "default",
+          "model": "Assets/Decor/Models/43_camera__default.fbx",
+          "source": "Tools/DecorSource/Blends/43_camera__default.blend",
+          "sizeMm": [
+            132.0,
+            93.5,
+            159.3
+          ],
+          "triangles": [
+            31704,
+            16485,
+            6974
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_glass",
+            "NSD_steel",
+            "NSD_screen",
+            "NSD_teal",
+            "NSD_print_white",
+            "NSD_aluminium"
+          ],
+          "seconds": 0.79
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 44,
+      "AssetId": "neospace.decor.usb-hub-or-docking-station",
+      "Name": "USB hub or docking station",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 209.74378967285156,
+        "y": 25.950010299682617,
+        "z": 103.4878921508789
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/usb-hub-or-docking-station.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/usb-hub-or-docking-station.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 44,
+          "id": "neospace.decor.usb-hub-or-docking-station",
+          "name": "USB hub or docking station",
+          "variant": "default",
+          "model": "Assets/Decor/Models/44_usb-hub-or-docking-station__default.fbx",
+          "source": "Tools/DecorSource/Blends/44_usb-hub-or-docking-station__default.blend",
+          "sizeMm": [
+            209.744,
+            25.95,
+            103.488
+          ],
+          "triangles": [
+            15864,
+            8249,
+            3490
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_teal",
+            "NSD_steel",
+            "NSD_print_white"
+          ],
+          "seconds": 0.38
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 45,
+      "AssetId": "neospace.decor.charging-cable",
+      "Name": "Charging cable",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 196.89999389648438,
+        "y": 8.849128723144531,
+        "z": 80.13088989257812
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/charging-cable.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/charging-cable.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 45,
+          "id": "neospace.decor.charging-cable",
+          "name": "Charging cable",
+          "variant": "default",
+          "model": "Assets/Decor/Models/45_charging-cable__default.fbx",
+          "source": "Tools/DecorSource/Blends/45_charging-cable__default.blend",
+          "sizeMm": [
+            196.9,
+            8.849,
+            80.131
+          ],
+          "triangles": [
+            9576,
+            4978,
+            2106
+          ],
+          "materials": [
+            "NSD_felt",
+            "NSD_graphite",
+            "NSD_steel",
+            "NSD_rubber"
+          ],
+          "seconds": 0.17
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 46,
+      "AssetId": "neospace.decor.power-strip",
+      "Name": "Power strip",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 336.799560546875,
+        "y": 41.745750427246094,
+        "z": 111.5000228881836
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/power-strip.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/power-strip.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 46,
+          "id": "neospace.decor.power-strip",
+          "name": "Power strip",
+          "variant": "default",
+          "model": "Assets/Decor/Models/46_power-strip__default.fbx",
+          "source": "Tools/DecorSource/Blends/46_power-strip__default.blend",
+          "sizeMm": [
+            336.8,
+            41.746,
+            111.5
+          ],
+          "triangles": [
+            10676,
+            5550,
+            2348
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_plastic_ivory",
+            "NSD_rubber",
+            "NSD_teal",
+            "NSD_print_white",
+            "NSD_steel"
+          ],
+          "seconds": 0.24
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 47,
+      "AssetId": "neospace.decor.remote-control",
+      "Name": "Remote control",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 50.00001525878906,
+        "y": 24.00002098083496,
+        "z": 180.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/remote-control.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/remote-control.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 47,
+          "id": "neospace.decor.remote-control",
+          "name": "Remote control",
+          "variant": "default",
+          "model": "Assets/Decor/Models/47_remote-control__default.fbx",
+          "source": "Tools/DecorSource/Blends/47_remote-control__default.blend",
+          "sizeMm": [
+            50.0,
+            24.0,
+            180.0
+          ],
+          "triangles": [
+            9852,
+            5123,
+            2166
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_print_white",
+            "NSD_rubber",
+            "NSD_glass"
+          ],
+          "seconds": 0.26
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 48,
+      "AssetId": "neospace.decor.desk-lamp",
+      "Name": "Desk lamp",
+      "Category": "Lighting",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 176.4757843017578,
+        "y": 429.7287902832031,
+        "z": 313.57879638671875
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/desk-lamp.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/desk-lamp.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 48,
+          "id": "neospace.decor.desk-lamp",
+          "name": "Desk lamp",
+          "variant": "default",
+          "model": "Assets/Decor/Models/48_desk-lamp__default.fbx",
+          "source": "Tools/DecorSource/Blends/48_desk-lamp__default.blend",
+          "sizeMm": [
+            176.476,
+            429.729,
+            313.579
+          ],
+          "triangles": [
+            13676,
+            7110,
+            3008
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_felt",
+            "NSD_aluminium",
+            "NSD_print_white",
+            "NSD_rubber",
+            "NSD_steel"
+          ],
+          "seconds": 0.3
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 49,
+      "AssetId": "neospace.decor.clip-on-light",
+      "Name": "Clip-on light",
+      "Category": "Lighting",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 60.0000114440918,
+        "y": 200.13783264160156,
+        "z": 141.8529510498047
+      },
+      "Placement": 6,
+      "Prefab": "Assets/Resources/Decor/Prefabs/clip-on-light.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/clip-on-light.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 49,
+          "id": "neospace.decor.clip-on-light",
+          "name": "Clip-on light",
+          "variant": "default",
+          "model": "Assets/Decor/Models/49_clip-on-light__default.fbx",
+          "source": "Tools/DecorSource/Blends/49_clip-on-light__default.blend",
+          "sizeMm": [
+            60.0,
+            200.138,
+            141.853
+          ],
+          "triangles": [
+            11908,
+            6192,
+            2618
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_steel",
+            "NSD_print_white",
+            "NSD_aluminium"
+          ],
+          "seconds": 0.31
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 50,
+      "AssetId": "neospace.decor.handheld-radio",
+      "Name": "Handheld radio",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 62.50000762939453,
+        "y": 230.49998474121094,
+        "z": 56.660518646240234
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/handheld-radio.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/handheld-radio.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 50,
+          "id": "neospace.decor.handheld-radio",
+          "name": "Handheld radio",
+          "variant": "default",
+          "model": "Assets/Decor/Models/50_handheld-radio__default.fbx",
+          "source": "Tools/DecorSource/Blends/50_handheld-radio__default.blend",
+          "sizeMm": [
+            62.5,
+            230.5,
+            56.66
+          ],
+          "triangles": [
+            14660,
+            7623,
+            3225
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_print_white"
+          ],
+          "seconds": 0.36
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 51,
+      "AssetId": "neospace.decor.filament-spool",
+      "Name": "Filament spool",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 200.00001525878906,
+        "y": 70.41502380371094,
+        "z": 200.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/filament-spool.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/filament-spool.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 51,
+          "id": "neospace.decor.filament-spool",
+          "name": "Filament spool",
+          "variant": "default",
+          "model": "Assets/Decor/Models/51_filament-spool__default.fbx",
+          "source": "Tools/DecorSource/Blends/51_filament-spool__default.blend",
+          "sizeMm": [
+            200.0,
+            70.415,
+            200.0
+          ],
+          "triangles": [
+            15892,
+            8262,
+            3495
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_teal",
+            "NSD_plastic_ivory",
+            "NSD_paper"
+          ],
+          "seconds": 0.31
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 52,
+      "AssetId": "neospace.decor.3d-printed-sample",
+      "Name": "3D-printed sample",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 88.24019622802734,
+        "y": 120.0,
+        "z": 88.24020385742188
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/3d-printed-sample.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/3d-printed-sample.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 52,
+          "id": "neospace.decor.3d-printed-sample",
+          "name": "3D-printed sample",
+          "variant": "default",
+          "model": "Assets/Decor/Models/52_3d-printed-sample__default.fbx",
+          "source": "Tools/DecorSource/Blends/52_3d-printed-sample__default.blend",
+          "sizeMm": [
+            88.24,
+            120.0,
+            88.24
+          ],
+          "triangles": [
+            20156,
+            10480,
+            4434
+          ],
+          "materials": [
+            "NSD_orange"
+          ],
+          "seconds": 0.43
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 53,
+      "AssetId": "neospace.decor.digital-calliper",
+      "Name": "Digital calliper",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 254.00001525878906,
+        "y": 24.215007781982422,
+        "z": 72.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/digital-calliper.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/digital-calliper.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 53,
+          "id": "neospace.decor.digital-calliper",
+          "name": "Digital calliper",
+          "variant": "default",
+          "model": "Assets/Decor/Models/53_digital-calliper__default.fbx",
+          "source": "Tools/DecorSource/Blends/53_digital-calliper__default.blend",
+          "sizeMm": [
+            254.0,
+            24.215,
+            72.0
+          ],
+          "triangles": [
+            7480,
+            3889,
+            1645
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_graphite",
+            "NSD_screen",
+            "NSD_plastic_ivory",
+            "NSD_red",
+            "NSD_teal"
+          ],
+          "seconds": 0.27
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 54,
+      "AssetId": "neospace.decor.screwdriver",
+      "Name": "Screwdriver",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 34.59679412841797,
+        "y": 34.41502380371094,
+        "z": 206.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/screwdriver.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/screwdriver.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 54,
+          "id": "neospace.decor.screwdriver",
+          "name": "Screwdriver",
+          "variant": "default",
+          "model": "Assets/Decor/Models/54_screwdriver__default.fbx",
+          "source": "Tools/DecorSource/Blends/54_screwdriver__default.blend",
+          "sizeMm": [
+            34.597,
+            34.415,
+            206.0
+          ],
+          "triangles": [
+            3924,
+            2040,
+            862
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_rubber",
+            "NSD_plastic_ivory"
+          ],
+          "seconds": 0.1
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 55,
+      "AssetId": "neospace.decor.pliers-or-cutters",
+      "Name": "Pliers or cutters",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 75.1791000366211,
+        "y": 17.800020217895508,
+        "z": 182.06155395507812
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/pliers-or-cutters.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/pliers-or-cutters.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 55,
+          "id": "neospace.decor.pliers-or-cutters",
+          "name": "Pliers or cutters",
+          "variant": "default",
+          "model": "Assets/Decor/Models/55_pliers-or-cutters__default.fbx",
+          "source": "Tools/DecorSource/Blends/55_pliers-or-cutters__default.blend",
+          "sizeMm": [
+            75.179,
+            17.8,
+            182.062
+          ],
+          "triangles": [
+            7784,
+            4047,
+            1712
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_rubber",
+            "NSD_graphite"
+          ],
+          "seconds": 0.22
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 56,
+      "AssetId": "neospace.decor.spanner",
+      "Name": "Spanner",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 44.70451736450195,
+        "y": 11.50002384185791,
+        "z": 212.6072998046875
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/spanner.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/spanner.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 56,
+          "id": "neospace.decor.spanner",
+          "name": "Spanner",
+          "variant": "default",
+          "model": "Assets/Decor/Models/56_spanner__default.fbx",
+          "source": "Tools/DecorSource/Blends/56_spanner__default.blend",
+          "sizeMm": [
+            44.705,
+            11.5,
+            212.607
+          ],
+          "triangles": [
+            2048,
+            1063,
+            450
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_graphite"
+          ],
+          "seconds": 0.06
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 57,
+      "AssetId": "neospace.decor.cordless-drill",
+      "Name": "Cordless drill",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 77.0000228881836,
+        "y": 208.0,
+        "z": 222.50003051757812
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/cordless-drill.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/cordless-drill.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 57,
+          "id": "neospace.decor.cordless-drill",
+          "name": "Cordless drill",
+          "variant": "default",
+          "model": "Assets/Decor/Models/57_cordless-drill__default.fbx",
+          "source": "Tools/DecorSource/Blends/57_cordless-drill__default.blend",
+          "sizeMm": [
+            77.0,
+            208.0,
+            222.5
+          ],
+          "triangles": [
+            17352,
+            9022,
+            3816
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_teal",
+            "NSD_plastic_ivory",
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_glass"
+          ],
+          "seconds": 0.47
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 58,
+      "AssetId": "neospace.decor.fasteners",
+      "Name": "Fasteners",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 78.0,
+        "y": 9.000008583068848,
+        "z": 80.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/fasteners.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/fasteners.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 58,
+          "id": "neospace.decor.fasteners",
+          "name": "Fasteners",
+          "variant": "default",
+          "model": "Assets/Decor/Models/58_fasteners__default.fbx",
+          "source": "Tools/DecorSource/Blends/58_fasteners__default.blend",
+          "sizeMm": [
+            78.0,
+            9.0,
+            80.0
+          ],
+          "triangles": [
+            20136,
+            10469,
+            4428
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_graphite"
+          ],
+          "seconds": 0.33
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 59,
+      "AssetId": "neospace.decor.cutting-or-esd-mat",
+      "Name": "Cutting or ESD mat",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 600.0000610351562,
+        "y": 3.7000534534454346,
+        "z": 450.0000305175781
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/cutting-or-esd-mat.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/cutting-or-esd-mat.png",
+      "Variants": [
+        {
+          "Id": "esd",
+          "Name": "Esd",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/esd",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 59,
+          "id": "neospace.decor.cutting-or-esd-mat",
+          "name": "Cutting or ESD mat",
+          "variant": "default",
+          "model": "Assets/Decor/Models/59_cutting-or-esd-mat__default.fbx",
+          "source": "Tools/DecorSource/Blends/59_cutting-or-esd-mat__default.blend",
+          "sizeMm": [
+            600.0,
+            3.7,
+            450.0
+          ],
+          "triangles": [
+            9320,
+            4845,
+            2050
+          ],
+          "materials": [
+            "NSD_green",
+            "NSD_paper"
+          ],
+          "seconds": 0.54
+        },
+        {
+          "number": 59,
+          "id": "neospace.decor.cutting-or-esd-mat",
+          "name": "Cutting or ESD mat",
+          "variant": "esd",
+          "model": "Assets/Decor/Models/59_cutting-or-esd-mat__esd.fbx",
+          "source": "Tools/DecorSource/Blends/59_cutting-or-esd-mat__esd.blend",
+          "sizeMm": [
+            621.697,
+            7.544,
+            450.0
+          ],
+          "triangles": [
+            2952,
+            1535,
+            649
+          ],
+          "materials": [
+            "NSD_blue",
+            "NSD_plastic_ivory",
+            "NSD_steel",
+            "NSD_graphite"
+          ],
+          "seconds": 0.09
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 60,
+      "AssetId": "neospace.decor.soldering-iron-station",
+      "Name": "Soldering iron station",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 179.6985321044922,
+        "y": 229.17333984375,
+        "z": 220.3187255859375
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/soldering-iron-station.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/soldering-iron-station.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 60,
+          "id": "neospace.decor.soldering-iron-station",
+          "name": "Soldering iron station",
+          "variant": "default",
+          "model": "Assets/Decor/Models/60_soldering-iron-station__default.fbx",
+          "source": "Tools/DecorSource/Blends/60_soldering-iron-station__default.blend",
+          "sizeMm": [
+            179.699,
+            229.173,
+            220.319
+          ],
+          "triangles": [
+            15908,
+            8271,
+            3498
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_teal",
+            "NSD_screen",
+            "NSD_aluminium",
+            "NSD_steel",
+            "NSD_red",
+            "NSD_ceramic",
+            "NSD_copper",
+            "NSD_plastic_ivory"
+          ],
+          "seconds": 0.38
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 61,
+      "AssetId": "neospace.decor.multimeter",
+      "Name": "Multimeter",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 285.2327880859375,
+        "y": 59.74399185180664,
+        "z": 217.54393005371094
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/multimeter.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/multimeter.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 61,
+          "id": "neospace.decor.multimeter",
+          "name": "Multimeter",
+          "variant": "default",
+          "model": "Assets/Decor/Models/61_multimeter__default.fbx",
+          "source": "Tools/DecorSource/Blends/61_multimeter__default.blend",
+          "sizeMm": [
+            285.233,
+            59.744,
+            217.544
+          ],
+          "triangles": [
+            14800,
+            7694,
+            3255
+          ],
+          "materials": [
+            "NSD_orange",
+            "NSD_graphite",
+            "NSD_rubber",
+            "NSD_screen",
+            "NSD_plastic_ivory",
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_blue",
+            "NSD_red"
+          ],
+          "seconds": 0.35
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 62,
+      "AssetId": "neospace.decor.circuit-board",
+      "Name": "Circuit board",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 100.00000762939453,
+        "y": 14.275009155273438,
+        "z": 81.1500015258789
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/circuit-board.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/circuit-board.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 62,
+          "id": "neospace.decor.circuit-board",
+          "name": "Circuit board",
+          "variant": "default",
+          "model": "Assets/Decor/Models/62_circuit-board__default.fbx",
+          "source": "Tools/DecorSource/Blends/62_circuit-board__default.blend",
+          "sizeMm": [
+            100.0,
+            14.275,
+            81.15
+          ],
+          "triangles": [
+            27444,
+            14269,
+            6037
+          ],
+          "materials": [
+            "NSD_green",
+            "NSD_brass",
+            "NSD_graphite",
+            "NSD_paper",
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_plastic_ivory"
+          ],
+          "seconds": 1.01
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 63,
+      "AssetId": "neospace.decor.scissors",
+      "Name": "Scissors",
+      "Category": "Art & textiles",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 99.00000762939453,
+        "y": 10.600025177001953,
+        "z": 198.77847290039062
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/scissors.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/scissors.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 63,
+          "id": "neospace.decor.scissors",
+          "name": "Scissors",
+          "variant": "default",
+          "model": "Assets/Decor/Models/63_scissors__default.fbx",
+          "source": "Tools/DecorSource/Blends/63_scissors__default.blend",
+          "sizeMm": [
+            99.0,
+            10.6,
+            198.778
+          ],
+          "triangles": [
+            5692,
+            2958,
+            1252
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_teal",
+            "NSD_rubber",
+            "NSD_graphite"
+          ],
+          "seconds": 0.11
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 64,
+      "AssetId": "neospace.decor.thread-or-yarn",
+      "Name": "Thread or yarn",
+      "Category": "Art & textiles",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 76.00000762939453,
+        "y": 106.5,
+        "z": 76.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/thread-or-yarn.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/thread-or-yarn.png",
+      "Variants": [
+        {
+          "Id": "yarn",
+          "Name": "Yarn",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/yarn",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 64,
+          "id": "neospace.decor.thread-or-yarn",
+          "name": "Thread or yarn",
+          "variant": "default",
+          "model": "Assets/Decor/Models/64_thread-or-yarn__default.fbx",
+          "source": "Tools/DecorSource/Blends/64_thread-or-yarn__default.blend",
+          "sizeMm": [
+            76.0,
+            106.5,
+            76.0
+          ],
+          "triangles": [
+            38048,
+            19783,
+            8369
+          ],
+          "materials": [
+            "NSD_oak",
+            "NSD_thread_teal",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.55
+        },
+        {
+          "number": 64,
+          "id": "neospace.decor.thread-or-yarn",
+          "name": "Thread or yarn",
+          "variant": "yarn",
+          "model": "Assets/Decor/Models/64_thread-or-yarn__yarn.fbx",
+          "source": "Tools/DecorSource/Blends/64_thread-or-yarn__yarn.blend",
+          "sizeMm": [
+            80.999,
+            64.929,
+            101.0
+          ],
+          "triangles": [
+            38356,
+            19945,
+            8438
+          ],
+          "materials": [
+            "NSD_thread_teal",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.66
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 65,
+      "AssetId": "neospace.decor.folded-fabric-or-fabric-roll",
+      "Name": "Folded fabric or fabric roll",
+      "Category": "Art & textiles",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 400.4000244140625,
+        "y": 72.23587799072266,
+        "z": 298.6988830566406
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/folded-fabric-or-fabric-roll.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/folded-fabric-or-fabric-roll.png",
+      "Variants": [
+        {
+          "Id": "roll",
+          "Name": "Roll",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/roll",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 65,
+          "id": "neospace.decor.folded-fabric-or-fabric-roll",
+          "name": "Folded fabric or fabric roll",
+          "variant": "default",
+          "model": "Assets/Decor/Models/65_folded-fabric-or-fabric-roll__default.fbx",
+          "source": "Tools/DecorSource/Blends/65_folded-fabric-or-fabric-roll__default.blend",
+          "sizeMm": [
+            400.4,
+            72.236,
+            298.699
+          ],
+          "triangles": [
+            36276,
+            18862,
+            7980
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.79
+        },
+        {
+          "number": 65,
+          "id": "neospace.decor.folded-fabric-or-fabric-roll",
+          "name": "Folded fabric or fabric roll",
+          "variant": "roll",
+          "model": "Assets/Decor/Models/65_folded-fabric-or-fabric-roll__roll.fbx",
+          "source": "Tools/DecorSource/Blends/65_folded-fabric-or-fabric-roll__roll.blend",
+          "sizeMm": [
+            391.7,
+            143.111,
+            241.7
+          ],
+          "triangles": [
+            26008,
+            13523,
+            5721
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_linen"
+          ],
+          "seconds": 0.41
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 66,
+      "AssetId": "neospace.decor.paintbrush",
+      "Name": "Paintbrush",
+      "Category": "Art & textiles",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 16.500019073486328,
+        "y": 10.600025177001953,
+        "z": 221.84022521972656
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/paintbrush.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/paintbrush.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 66,
+          "id": "neospace.decor.paintbrush",
+          "name": "Paintbrush",
+          "variant": "default",
+          "model": "Assets/Decor/Models/66_paintbrush__default.fbx",
+          "source": "Tools/DecorSource/Blends/66_paintbrush__default.blend",
+          "sizeMm": [
+            16.5,
+            10.6,
+            221.84
+          ],
+          "triangles": [
+            7596,
+            3949,
+            1671
+          ],
+          "materials": [
+            "NSD_oak",
+            "NSD_aluminium",
+            "NSD_steel",
+            "NSD_kraft",
+            "NSD_graphite"
+          ],
+          "seconds": 0.16
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 67,
+      "AssetId": "neospace.decor.paint-tube-or-pot",
+      "Name": "Paint tube or pot",
+      "Category": "Art & textiles",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 42.0000114440918,
+        "y": 19.06306266784668,
+        "z": 125.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/paint-tube-or-pot.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/paint-tube-or-pot.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 67,
+          "id": "neospace.decor.paint-tube-or-pot",
+          "name": "Paint tube or pot",
+          "variant": "default",
+          "model": "Assets/Decor/Models/67_paint-tube-or-pot__default.fbx",
+          "source": "Tools/DecorSource/Blends/67_paint-tube-or-pot__default.blend",
+          "sizeMm": [
+            42.0,
+            19.063,
+            125.0
+          ],
+          "triangles": [
+            14356,
+            7464,
+            3158
+          ],
+          "materials": [
+            "NSD_paper",
+            "NSD_steel",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_blue"
+          ],
+          "seconds": 0.34
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 68,
+      "AssetId": "neospace.decor.wire-spool",
+      "Name": "Wire spool",
+      "Category": "Making & tools",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 144.011962890625,
+        "y": 92.38412475585938,
+        "z": 139.94114685058594
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/wire-spool.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/wire-spool.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 68,
+          "id": "neospace.decor.wire-spool",
+          "name": "Wire spool",
+          "variant": "default",
+          "model": "Assets/Decor/Models/68_wire-spool__default.fbx",
+          "source": "Tools/DecorSource/Blends/68_wire-spool__default.blend",
+          "sizeMm": [
+            144.012,
+            92.384,
+            139.941
+          ],
+          "triangles": [
+            19300,
+            10035,
+            4245
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_copper",
+            "NSD_plastic_ivory",
+            "NSD_steel",
+            "NSD_paper"
+          ],
+          "seconds": 0.39
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 69,
+      "AssetId": "neospace.decor.cardboard-carton",
+      "Name": "Cardboard carton",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 400.0000305175781,
+        "y": 303.4750061035156,
+        "z": 302.00006103515625
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/cardboard-carton.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/cardboard-carton.png",
+      "Variants": [
+        {
+          "Id": "open",
+          "Name": "Open",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/open",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 69,
+          "id": "neospace.decor.cardboard-carton",
+          "name": "Cardboard carton",
+          "variant": "default",
+          "model": "Assets/Decor/Models/69_cardboard-carton__default.fbx",
+          "source": "Tools/DecorSource/Blends/69_cardboard-carton__default.blend",
+          "sizeMm": [
+            400.0,
+            303.475,
+            302.0
+          ],
+          "triangles": [
+            21954,
+            11416,
+            4828
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_oak",
+            "NSD_paper",
+            "NSD_graphite",
+            "NSD_steel"
+          ],
+          "seconds": 1.4
+        },
+        {
+          "number": 69,
+          "id": "neospace.decor.cardboard-carton",
+          "name": "Cardboard carton",
+          "variant": "open",
+          "model": "Assets/Decor/Models/69_cardboard-carton__open.fbx",
+          "source": "Tools/DecorSource/Blends/69_cardboard-carton__open.blend",
+          "sizeMm": [
+            616.806,
+            429.291,
+            515.218
+          ],
+          "triangles": [
+            21954,
+            11416,
+            4829
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_oak",
+            "NSD_paper",
+            "NSD_graphite",
+            "NSD_steel"
+          ],
+          "seconds": 1.42
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 70,
+      "AssetId": "neospace.decor.retail-product-package",
+      "Name": "Retail product package",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 151.39974975585938,
+        "y": 215.99998474121094,
+        "z": 39.16796875
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/retail-product-package.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/retail-product-package.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 70,
+          "id": "neospace.decor.retail-product-package",
+          "name": "Retail product package",
+          "variant": "default",
+          "model": "Assets/Decor/Models/70_retail-product-package__default.fbx",
+          "source": "Tools/DecorSource/Blends/70_retail-product-package__default.blend",
+          "sizeMm": [
+            151.4,
+            216.0,
+            39.168
+          ],
+          "triangles": [
+            7712,
+            4009,
+            1696
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_oak",
+            "NSD_paper",
+            "NSD_graphite",
+            "NSD_teal"
+          ],
+          "seconds": 0.23
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 71,
+      "AssetId": "neospace.decor.barcode-scanner",
+      "Name": "Barcode scanner",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 85.2368392944336,
+        "y": 171.95631408691406,
+        "z": 126.10003662109375
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/barcode-scanner.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/barcode-scanner.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 71,
+          "id": "neospace.decor.barcode-scanner",
+          "name": "Barcode scanner",
+          "variant": "default",
+          "model": "Assets/Decor/Models/71_barcode-scanner__default.fbx",
+          "source": "Tools/DecorSource/Blends/71_barcode-scanner__default.blend",
+          "sizeMm": [
+            85.237,
+            171.956,
+            126.1
+          ],
+          "triangles": [
+            2776,
+            1443,
+            609
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_red",
+            "NSD_glass",
+            "NSD_teal",
+            "NSD_orange",
+            "NSD_plastic_ivory",
+            "NSD_steel"
+          ],
+          "seconds": 0.09
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 72,
+      "AssetId": "neospace.decor.label-printer",
+      "Name": "Label printer",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 132.00001525878906,
+        "y": 114.01502227783203,
+        "z": 255.50001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/label-printer.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/label-printer.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 72,
+          "id": "neospace.decor.label-printer",
+          "name": "Label printer",
+          "variant": "default",
+          "model": "Assets/Decor/Models/72_label-printer__default.fbx",
+          "source": "Tools/DecorSource/Blends/72_label-printer__default.blend",
+          "sizeMm": [
+            132.0,
+            114.015,
+            255.5
+          ],
+          "triangles": [
+            8640,
+            4492,
+            1900
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_plastic_ivory",
+            "NSD_paper",
+            "NSD_glass",
+            "NSD_teal",
+            "NSD_steel"
+          ],
+          "seconds": 0.38
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 73,
+      "AssetId": "neospace.decor.card-payment-terminal",
+      "Name": "Card payment terminal",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 90.00001525878906,
+        "y": 54.00001525878906,
+        "z": 171.5
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/card-payment-terminal.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/card-payment-terminal.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 73,
+          "id": "neospace.decor.card-payment-terminal",
+          "name": "Card payment terminal",
+          "variant": "default",
+          "model": "Assets/Decor/Models/73_card-payment-terminal__default.fbx",
+          "source": "Tools/DecorSource/Blends/73_card-payment-terminal__default.blend",
+          "sizeMm": [
+            90.0,
+            54.0,
+            171.5
+          ],
+          "triangles": [
+            10156,
+            5281,
+            2234
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_plastic_ivory",
+            "NSD_screen",
+            "NSD_red",
+            "NSD_orange",
+            "NSD_green",
+            "NSD_rubber"
+          ],
+          "seconds": 0.26
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 74,
+      "AssetId": "neospace.decor.packing-tape-dispenser",
+      "Name": "Packing tape dispenser",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 68.00001525878906,
+        "y": 171.00001525878906,
+        "z": 201.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/packing-tape-dispenser.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/packing-tape-dispenser.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 74,
+          "id": "neospace.decor.packing-tape-dispenser",
+          "name": "Packing tape dispenser",
+          "variant": "default",
+          "model": "Assets/Decor/Models/74_packing-tape-dispenser__default.fbx",
+          "source": "Tools/DecorSource/Blends/74_packing-tape-dispenser__default.blend",
+          "sizeMm": [
+            68.0,
+            171.0,
+            201.0
+          ],
+          "triangles": [
+            6568,
+            3414,
+            1444
+          ],
+          "materials": [
+            "NSD_teal",
+            "NSD_steel",
+            "NSD_kraft",
+            "NSD_paper",
+            "NSD_graphite",
+            "NSD_rubber"
+          ],
+          "seconds": 0.19
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 75,
+      "AssetId": "neospace.decor.packing-paper-roll",
+      "Name": "Packing paper roll",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 601.5999755859375,
+        "y": 148.42127990722656,
+        "z": 239.00401306152344
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/packing-paper-roll.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/packing-paper-roll.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 75,
+          "id": "neospace.decor.packing-paper-roll",
+          "name": "Packing paper roll",
+          "variant": "default",
+          "model": "Assets/Decor/Models/75_packing-paper-roll__default.fbx",
+          "source": "Tools/DecorSource/Blends/75_packing-paper-roll__default.blend",
+          "sizeMm": [
+            601.6,
+            148.421,
+            239.004
+          ],
+          "triangles": [
+            25880,
+            13457,
+            5693
+          ],
+          "materials": [
+            "NSD_kraft",
+            "NSD_oak"
+          ],
+          "seconds": 0.37
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 76,
+      "AssetId": "neospace.decor.weighing-scale",
+      "Name": "Weighing scale",
+      "Category": "Retail & packing",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 245.00003051757812,
+        "y": 73.00003051757812,
+        "z": 297.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/weighing-scale.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/weighing-scale.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 76,
+          "id": "neospace.decor.weighing-scale",
+          "name": "Weighing scale",
+          "variant": "default",
+          "model": "Assets/Decor/Models/76_weighing-scale__default.fbx",
+          "source": "Tools/DecorSource/Blends/76_weighing-scale__default.blend",
+          "sizeMm": [
+            245.0,
+            73.0,
+            297.0
+          ],
+          "triangles": [
+            7596,
+            3949,
+            1671
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_plastic_ivory",
+            "NSD_graphite",
+            "NSD_steel",
+            "NSD_screen",
+            "NSD_teal"
+          ],
+          "seconds": 0.18
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 77,
+      "AssetId": "neospace.decor.work-gloves",
+      "Name": "Work gloves",
+      "Category": "Safety & science",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 244.4497528076172,
+        "y": 31.158479690551758,
+        "z": 219.7596435546875
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/work-gloves.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/work-gloves.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 77,
+          "id": "neospace.decor.work-gloves",
+          "name": "Work gloves",
+          "variant": "default",
+          "model": "Assets/Decor/Models/77_work-gloves__default.fbx",
+          "source": "Tools/DecorSource/Blends/77_work-gloves__default.blend",
+          "sizeMm": [
+            244.45,
+            31.158,
+            219.76
+          ],
+          "triangles": [
+            16320,
+            8486,
+            3590
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_rubber",
+            "NSD_graphite"
+          ],
+          "seconds": 0.46
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 78,
+      "AssetId": "neospace.decor.safety-goggles",
+      "Name": "Safety goggles",
+      "Category": "Safety & science",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 177.57090759277344,
+        "y": 59.0,
+        "z": 108.90977478027344
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/safety-goggles.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/safety-goggles.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 78,
+          "id": "neospace.decor.safety-goggles",
+          "name": "Safety goggles",
+          "variant": "default",
+          "model": "Assets/Decor/Models/78_safety-goggles__default.fbx",
+          "source": "Tools/DecorSource/Blends/78_safety-goggles__default.blend",
+          "sizeMm": [
+            177.571,
+            59.0,
+            108.91
+          ],
+          "triangles": [
+            9836,
+            5114,
+            2162
+          ],
+          "materials": [
+            "NSD_glass",
+            "NSD_graphite",
+            "NSD_steel",
+            "NSD_rubber"
+          ],
+          "seconds": 0.2
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 79,
+      "AssetId": "neospace.decor.safety-helmet",
+      "Name": "Safety helmet",
+      "Category": "Safety & science",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 237.6000213623047,
+        "y": 153.00003051757812,
+        "z": 303.6000061035156
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/safety-helmet.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/safety-helmet.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 79,
+          "id": "neospace.decor.safety-helmet",
+          "name": "Safety helmet",
+          "variant": "default",
+          "model": "Assets/Decor/Models/79_safety-helmet__default.fbx",
+          "source": "Tools/DecorSource/Blends/79_safety-helmet__default.blend",
+          "sizeMm": [
+            237.6,
+            153.0,
+            303.6
+          ],
+          "triangles": [
+            14804,
+            7698,
+            3256
+          ],
+          "materials": [
+            "NSD_orange",
+            "NSD_rubber",
+            "NSD_graphite"
+          ],
+          "seconds": 0.28
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 80,
+      "AssetId": "neospace.decor.sample-tray",
+      "Name": "Sample tray",
+      "Category": "Safety & science",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 300.0000305175781,
+        "y": 31.500019073486328,
+        "z": 201.0150146484375
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/sample-tray.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/sample-tray.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 80,
+          "id": "neospace.decor.sample-tray",
+          "name": "Sample tray",
+          "variant": "default",
+          "model": "Assets/Decor/Models/80_sample-tray__default.fbx",
+          "source": "Tools/DecorSource/Blends/80_sample-tray__default.blend",
+          "sizeMm": [
+            300.0,
+            31.5,
+            201.015
+          ],
+          "triangles": [
+            8024,
+            4171,
+            1764
+          ],
+          "materials": [
+            "NSD_aluminium",
+            "NSD_rubber",
+            "NSD_oak",
+            "NSD_paper",
+            "NSD_steel",
+            "NSD_ceramic",
+            "NSD_teal",
+            "NSD_brass",
+            "NSD_graphite"
+          ],
+          "seconds": 0.2
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 81,
+      "AssetId": "neospace.decor.laboratory-beaker",
+      "Name": "Laboratory beaker",
+      "Category": "Safety & science",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 72.00000762939453,
+        "y": 97.99925994873047,
+        "z": 77.999267578125
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/laboratory-beaker.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/laboratory-beaker.png",
+      "Variants": [
+        {
+          "Id": "500ml",
+          "Name": "500ml",
+          "SizeMm": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "ModelRoot": "Models/500ml",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 81,
+          "id": "neospace.decor.laboratory-beaker",
+          "name": "Laboratory beaker",
+          "variant": "500ml",
+          "model": "Assets/Decor/Models/81_laboratory-beaker__500ml.fbx",
+          "source": "Tools/DecorSource/Blends/81_laboratory-beaker__500ml.blend",
+          "sizeMm": [
+            90.0,
+            122.499,
+            97.499
+          ],
+          "triangles": [
+            4516,
+            2347,
+            993
+          ],
+          "materials": [
+            "NSD_glass",
+            "NSD_plastic_ivory"
+          ],
+          "seconds": 0.12
+        },
+        {
+          "number": 81,
+          "id": "neospace.decor.laboratory-beaker",
+          "name": "Laboratory beaker",
+          "variant": "default",
+          "model": "Assets/Decor/Models/81_laboratory-beaker__default.fbx",
+          "source": "Tools/DecorSource/Blends/81_laboratory-beaker__default.blend",
+          "sizeMm": [
+            72.0,
+            97.999,
+            77.999
+          ],
+          "triangles": [
+            4316,
+            2243,
+            949
+          ],
+          "materials": [
+            "NSD_glass",
+            "NSD_plastic_ivory"
+          ],
+          "seconds": 0.11
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 82,
+      "AssetId": "neospace.decor.test-tube",
+      "Name": "Test tube",
+      "Category": "Safety & science",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 73.20001983642578,
+        "y": 19.215017318725586,
+        "z": 162.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/test-tube.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/test-tube.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 82,
+          "id": "neospace.decor.test-tube",
+          "name": "Test tube",
+          "variant": "default",
+          "model": "Assets/Decor/Models/82_test-tube__default.fbx",
+          "source": "Tools/DecorSource/Blends/82_test-tube__default.blend",
+          "sizeMm": [
+            73.2,
+            19.215,
+            162.0
+          ],
+          "triangles": [
+            10596,
+            5509,
+            2331
+          ],
+          "materials": [
+            "NSD_glass",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.23
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 83,
+      "AssetId": "neospace.decor.pet-bowl",
+      "Name": "Pet bowl",
+      "Category": "Garden & leisure",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 180.00001525878906,
+        "y": 63.00001525878906,
+        "z": 180.0
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/pet-bowl.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/pet-bowl.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 83,
+          "id": "neospace.decor.pet-bowl",
+          "name": "Pet bowl",
+          "variant": "default",
+          "model": "Assets/Decor/Models/83_pet-bowl__default.fbx",
+          "source": "Tools/DecorSource/Blends/83_pet-bowl__default.blend",
+          "sizeMm": [
+            180.0,
+            63.0,
+            180.0
+          ],
+          "triangles": [
+            5112,
+            2658,
+            1124
+          ],
+          "materials": [
+            "NSD_steel",
+            "NSD_rubber",
+            "NSD_graphite"
+          ],
+          "seconds": 0.14
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 84,
+      "AssetId": "neospace.decor.seedling-pot",
+      "Name": "Seedling pot",
+      "Category": "Garden & leisure",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 86.00000762939453,
+        "y": 123.19208526611328,
+        "z": 86.00001525878906
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/seedling-pot.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/seedling-pot.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 84,
+          "id": "neospace.decor.seedling-pot",
+          "name": "Seedling pot",
+          "variant": "default",
+          "model": "Assets/Decor/Models/84_seedling-pot__default.fbx",
+          "source": "Tools/DecorSource/Blends/84_seedling-pot__default.blend",
+          "sizeMm": [
+            86.0,
+            123.192,
+            86.0
+          ],
+          "triangles": [
+            9924,
+            5160,
+            2183
+          ],
+          "materials": [
+            "NSD_terracotta",
+            "NSD_soil",
+            "NSD_green",
+            "NSD_foliage"
+          ],
+          "seconds": 0.31
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 85,
+      "AssetId": "neospace.decor.watering-can",
+      "Name": "Watering can",
+      "Category": "Garden & leisure",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 294.600341796875,
+        "y": 235.49085998535156,
+        "z": 189.40753173828125
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/watering-can.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/watering-can.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 85,
+          "id": "neospace.decor.watering-can",
+          "name": "Watering can",
+          "variant": "default",
+          "model": "Assets/Decor/Models/85_watering-can__default.fbx",
+          "source": "Tools/DecorSource/Blends/85_watering-can__default.blend",
+          "sizeMm": [
+            294.6,
+            235.491,
+            189.407
+          ],
+          "triangles": [
+            10064,
+            5233,
+            2214
+          ],
+          "materials": [
+            "NSD_teal",
+            "NSD_steel",
+            "NSD_graphite",
+            "NSD_plastic_ivory"
+          ],
+          "seconds": 0.33
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 86,
+      "AssetId": "neospace.decor.sports-accessory",
+      "Name": "Sports accessory",
+      "Category": "Garden & leisure",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 223.4000244140625,
+        "y": 223.40000915527344,
+        "z": 223.40003967285156
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/sports-accessory.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/sports-accessory.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 86,
+          "id": "neospace.decor.sports-accessory",
+          "name": "Sports accessory",
+          "variant": "default",
+          "model": "Assets/Decor/Models/86_sports-accessory__default.fbx",
+          "source": "Tools/DecorSource/Blends/86_sports-accessory__default.blend",
+          "sizeMm": [
+            223.4,
+            223.4,
+            223.4
+          ],
+          "triangles": [
+            12544,
+            6521,
+            2759
+          ],
+          "materials": [
+            "NSD_basketball",
+            "NSD_rubber",
+            "NSD_graphite"
+          ],
+          "seconds": 0.27
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 87,
+      "AssetId": "neospace.decor.mattress",
+      "Name": "Mattress",
+      "Category": "Soft furnishings",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 1530.0001220703125,
+        "y": 255.84483337402344,
+        "z": 2030.0
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/mattress.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/mattress.png",
+      "Variants": [
+        {
+          "Id": "single",
+          "Name": "Single",
+          "SizeMm": {
+            "x": 920.0001831054688,
+            "y": 255.8448028564453,
+            "z": 1880.0
+          },
+          "ModelRoot": "Models/single",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "long-single",
+          "Name": "Long Single",
+          "SizeMm": {
+            "x": 920.0001831054688,
+            "y": 255.84483337402344,
+            "z": 2030.0
+          },
+          "ModelRoot": "Models/long-single",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "king-single",
+          "Name": "King Single",
+          "SizeMm": {
+            "x": 1070.0001220703125,
+            "y": 255.84483337402344,
+            "z": 2030.0
+          },
+          "ModelRoot": "Models/king-single",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "double",
+          "Name": "Double",
+          "SizeMm": {
+            "x": 1370.0001220703125,
+            "y": 255.8448028564453,
+            "z": 1880.0001220703125
+          },
+          "ModelRoot": "Models/double",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "king",
+          "Name": "King",
+          "SizeMm": {
+            "x": 1830.0001220703125,
+            "y": 255.84483337402344,
+            "z": 2030.0
+          },
+          "ModelRoot": "Models/king",
+          "RendererMaterials": []
+        },
+        {
+          "Id": "super-king",
+          "Name": "Super King",
+          "SizeMm": {
+            "x": 2030.000244140625,
+            "y": 255.84483337402344,
+            "z": 2030.0
+          },
+          "ModelRoot": "Models/super-king",
+          "RendererMaterials": []
+        }
+      ],
+      "Models": [
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "default",
+          "model": "Assets/Decor/Models/87_mattress__default.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__default.blend",
+          "sizeMm": [
+            1530.0,
+            255.845,
+            2030.0
+          ],
+          "triangles": [
+            25776,
+            13402,
+            5669
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 1.45
+        },
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "double",
+          "model": "Assets/Decor/Models/87_mattress__double.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__double.blend",
+          "sizeMm": [
+            1370.0,
+            255.845,
+            1880.0
+          ],
+          "triangles": [
+            27736,
+            14422,
+            6100
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.48
+        },
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "king-single",
+          "model": "Assets/Decor/Models/87_mattress__king-single.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__king-single.blend",
+          "sizeMm": [
+            1070.0,
+            255.845,
+            2030.0
+          ],
+          "triangles": [
+            29140,
+            15151,
+            6410
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.49
+        },
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "king",
+          "model": "Assets/Decor/Models/87_mattress__king.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__king.blend",
+          "sizeMm": [
+            1830.0,
+            255.845,
+            2030.0
+          ],
+          "triangles": [
+            31084,
+            16162,
+            6838
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.55
+        },
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "long-single",
+          "model": "Assets/Decor/Models/87_mattress__long-single.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__long-single.blend",
+          "sizeMm": [
+            920.0,
+            255.845,
+            2030.0
+          ],
+          "triangles": [
+            25700,
+            13363,
+            5653
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.47
+        },
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "single",
+          "model": "Assets/Decor/Models/87_mattress__single.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__single.blend",
+          "sizeMm": [
+            920.0,
+            255.845,
+            1880.0
+          ],
+          "triangles": [
+            24536,
+            12758,
+            5397
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.43
+        },
+        {
+          "number": 87,
+          "id": "neospace.decor.mattress",
+          "name": "Mattress",
+          "variant": "super-king",
+          "model": "Assets/Decor/Models/87_mattress__super-king.fbx",
+          "source": "Tools/DecorSource/Blends/87_mattress__super-king.blend",
+          "sizeMm": [
+            2030.0,
+            255.845,
+            2030.0
+          ],
+          "triangles": [
+            30472,
+            15845,
+            6702
+          ],
+          "materials": [
+            "NSD_linen",
+            "NSD_cotton",
+            "NSD_paper",
+            "NSD_graphite"
+          ],
+          "seconds": 0.51
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 88,
+      "AssetId": "neospace.decor.monitor-or-television",
+      "Name": "Monitor or television",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 611.0,
+        "y": 360.9999694824219,
+        "z": 56.650089263916016
+      },
+      "Placement": 6,
+      "Prefab": "Assets/Resources/Decor/Prefabs/monitor-or-television.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/monitor-or-television.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 88,
+          "id": "neospace.decor.monitor-or-television",
+          "name": "Monitor or television",
+          "variant": "default",
+          "model": "Assets/Decor/Models/88_monitor-or-television__default.fbx",
+          "source": "Tools/DecorSource/Blends/88_monitor-or-television__default.blend",
+          "sizeMm": [
+            611.0,
+            361.0,
+            56.65
+          ],
+          "triangles": [
+            20068,
+            10434,
+            4414
+          ],
+          "materials": [
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_screen",
+            "NSD_teal",
+            "NSD_rubber",
+            "NSD_steel",
+            "NSD_print_white"
+          ],
+          "seconds": 0.52
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 89,
+      "AssetId": "neospace.decor.desktop-computer-tower",
+      "Name": "Desktop computer tower",
+      "Category": "Electronics",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 212.0000457763672,
+        "y": 453.0,
+        "z": 440.00006103515625
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/desktop-computer-tower.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/desktop-computer-tower.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 89,
+          "id": "neospace.decor.desktop-computer-tower",
+          "name": "Desktop computer tower",
+          "variant": "default",
+          "model": "Assets/Decor/Models/89_desktop-computer-tower__default.fbx",
+          "source": "Tools/DecorSource/Blends/89_desktop-computer-tower__default.blend",
+          "sizeMm": [
+            212.0,
+            453.0,
+            440.0
+          ],
+          "triangles": [
+            34244,
+            17806,
+            7532
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_felt",
+            "NSD_steel"
+          ],
+          "seconds": 0.95
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 90,
+      "AssetId": "neospace.decor.fdm-3d-printer",
+      "Name": "FDM 3D printer",
+      "Category": "Equipment",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 426.50006103515625,
+        "y": 470.0000305175781,
+        "z": 427.50006103515625
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/fdm-3d-printer.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/fdm-3d-printer.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 90,
+          "id": "neospace.decor.fdm-3d-printer",
+          "name": "FDM 3D printer",
+          "variant": "default",
+          "model": "Assets/Decor/Models/90_fdm-3d-printer__default.fbx",
+          "source": "Tools/DecorSource/Blends/90_fdm-3d-printer__default.blend",
+          "sizeMm": [
+            426.5,
+            470.0,
+            427.5
+          ],
+          "triangles": [
+            47884,
+            24899,
+            10533
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_steel",
+            "NSD_brass",
+            "NSD_felt",
+            "NSD_plastic_ivory",
+            "NSD_teal",
+            "NSD_screen",
+            "NSD_print_white"
+          ],
+          "seconds": 1.25
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 91,
+      "AssetId": "neospace.decor.resin-printer",
+      "Name": "Resin printer",
+      "Category": "Equipment",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 230.25001525878906,
+        "y": 445.0,
+        "z": 254.0250701904297
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/resin-printer.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/resin-printer.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 91,
+          "id": "neospace.decor.resin-printer",
+          "name": "Resin printer",
+          "variant": "default",
+          "model": "Assets/Decor/Models/91_resin-printer__default.fbx",
+          "source": "Tools/DecorSource/Blends/91_resin-printer__default.blend",
+          "sizeMm": [
+            230.25,
+            445.0,
+            254.025
+          ],
+          "triangles": [
+            18540,
+            9640,
+            4078
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_screen",
+            "NSD_amber_glass",
+            "NSD_steel",
+            "NSD_print_white"
+          ],
+          "seconds": 0.44
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 92,
+      "AssetId": "neospace.decor.coffee-machine",
+      "Name": "Coffee machine",
+      "Category": "Equipment",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 218.0000457763672,
+        "y": 321.7500305175781,
+        "z": 444.0000305175781
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/coffee-machine.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/coffee-machine.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 92,
+          "id": "neospace.decor.coffee-machine",
+          "name": "Coffee machine",
+          "variant": "default",
+          "model": "Assets/Decor/Models/92_coffee-machine__default.fbx",
+          "source": "Tools/DecorSource/Blends/92_coffee-machine__default.blend",
+          "sizeMm": [
+            218.0,
+            321.75,
+            444.0
+          ],
+          "triangles": [
+            30344,
+            15778,
+            6674
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_graphite",
+            "NSD_aluminium",
+            "NSD_steel",
+            "NSD_teal",
+            "NSD_plastic_ivory",
+            "NSD_glass",
+            "NSD_print_white"
+          ],
+          "seconds": 0.73
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 93,
+      "AssetId": "neospace.decor.sewing-machine",
+      "Name": "Sewing machine",
+      "Category": "Equipment",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 406.00006103515625,
+        "y": 335.0000305175781,
+        "z": 179.0000762939453
+      },
+      "Placement": 4,
+      "Prefab": "Assets/Resources/Decor/Prefabs/sewing-machine.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/sewing-machine.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 93,
+          "id": "neospace.decor.sewing-machine",
+          "name": "Sewing machine",
+          "variant": "default",
+          "model": "Assets/Decor/Models/93_sewing-machine__default.fbx",
+          "source": "Tools/DecorSource/Blends/93_sewing-machine__default.blend",
+          "sizeMm": [
+            406.0,
+            335.0,
+            179.0
+          ],
+          "triangles": [
+            31420,
+            16338,
+            6911
+          ],
+          "materials": [
+            "NSD_rubber",
+            "NSD_plastic_ivory",
+            "NSD_aluminium",
+            "NSD_graphite",
+            "NSD_screen",
+            "NSD_print_white",
+            "NSD_steel",
+            "NSD_glass",
+            "NSD_teal"
+          ],
+          "seconds": 0.77
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    },
+    {
+      "ChecklistNumber": 94,
+      "AssetId": "neospace.decor.musical-instrument",
+      "Name": "Musical instrument",
+      "Category": "Garden & leisure",
+      "Status": "Ready",
+      "SizeMm": {
+        "x": 374.8657531738281,
+        "y": 1040.2349853515625,
+        "z": 136.83779907226562
+      },
+      "Placement": 5,
+      "Prefab": "Assets/Resources/Decor/Prefabs/musical-instrument.prefab",
+      "Thumbnail": "Assets/Resources/Decor/Thumbnails/musical-instrument.png",
+      "Variants": [],
+      "Models": [
+        {
+          "number": 94,
+          "id": "neospace.decor.musical-instrument",
+          "name": "Musical instrument",
+          "variant": "default",
+          "model": "Assets/Decor/Models/94_musical-instrument__default.fbx",
+          "source": "Tools/DecorSource/Blends/94_musical-instrument__default.blend",
+          "sizeMm": [
+            374.866,
+            1040.235,
+            136.838
+          ],
+          "triangles": [
+            60000,
+            31198,
+            13200
+          ],
+          "materials": [
+            "NSD_walnut",
+            "NSD_oak",
+            "NSD_rubber",
+            "NSD_plastic_ivory",
+            "NSD_graphite",
+            "NSD_steel",
+            "NSD_aluminium"
+          ],
+          "seconds": 1.91
+        }
+      ],
+      "Checks": [
+        "editable source reopens with texture references",
+        "Unity prefab/material/thumbnail validation",
+        "front/back/underside visual review",
+        "stable identifier and editable save/reopen runtime checks"
+      ]
+    }
+  ]
+}

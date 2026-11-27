@@ -163,6 +163,12 @@ public static class ConfigurationCodeSelfTest
         // ------------------------------------------------------------
         Check(PartRegistry.TryGetCode("V13", out int v13) && v13 == 7, "V13 has permanent id 7");
         Check(PartRegistry.TryGetCode("T5", out int t5) && t5 == 66, "T5 has permanent id 66");
+        Check(PartRegistry.TryGetCode("L7", out int l7) && l7 == 98, "L7 (Load Bearing Bar H7) has permanent id 98");
+        Check(PartRegistry.TryGetPart(101, out string l15, out bool l15Retired) && l15 == "L15" && !l15Retired,
+            "id 101 is the produced L15 bar");
+        foreach (int size in CatalogueData.LoadBearingBarSizes)
+            Check(PartRegistry.TryGetCode(Naming.LoadBearingBarPartId(size), out _),
+                $"every produced load bearing bar size has a save id (L{size})");
         Check(PartRegistry.TryGetPart(14, out string v14, out bool retired) && v14 == "V14" && retired,
             "retired V14 still resolves (old codes stay readable)");
         Check(!PartRegistry.TryGetCode("V99", out _), "unknown part has no id");
@@ -180,6 +186,8 @@ public static class ConfigurationCodeSelfTest
         catch (ArgumentException) { encodeRejected = true; }
         Check(encodeRejected, "encoding an unregistered part code is rejected");
 
+        total += DecorPersistenceSelfTest.RunAll(out List<string> decorFailures);
+        failureList.AddRange(decorFailures);
         return total;
     }
 

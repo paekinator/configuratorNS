@@ -83,6 +83,13 @@ public static class PiecePersistenceSelfTest
 
             var model = ConfigurationCode.Decode(ConfigurationCodeSelfTest.GoldenCode);
             model.FinishApplied = true;
+            model.Decor.Add(new DecorRecord
+            {
+                InstanceId = "saved-decor-instance", AssetId = "unavailable/vendor-chair",
+                X = 2.34567f, Y = .45f, Z = -1.25f, ScaleX = 1.2f,
+                VariantId = "linen-natural", MaterialId = "oak-light",
+                ParentInstanceId = "missing-parent", LocalY = .15f
+            });
             record.code = ConfigurationCode.Encode(model);
             record.finishCount = 12;
             record.price = 173f;
@@ -92,11 +99,14 @@ public static class PiecePersistenceSelfTest
             var restoredRecord = JsonUtility.FromJson<PieceLibrary.PieceRecord>(reopened);
             Check(restoredRecord.name == record.name && ConfigurationCode.Decode(restoredRecord.code).FinishApplied,
                 "save/reopen preserves unicode name, geometry code, and finish toggle");
+            Check(DecorRecordCodec.Signature(ConfigurationCode.Decode(restoredRecord.code).Decor) == DecorRecordCodec.Signature(model.Decor),
+                "committed file reopens with unavailable decor identity, exact pose, variant and attachment intact");
             Check(restoredRecord.beamCount == 4 && restoredRecord.panelCount == 1 &&
                 restoredRecord.finishCount == 12 && restoredRecord.PartCount == 17 && restoredRecord.price == 173f,
                 "save/reopen preserves finish-inclusive card count and estimate metadata");
 
             model.FinishApplied = false;
+            model.Decor.Clear();
             record.code = ConfigurationCode.Encode(model);
             record.finishCount = 0;
             record.price = 125f;
@@ -106,6 +116,8 @@ public static class PiecePersistenceSelfTest
             Check(restoredRecord.finishCount == 0 && restoredRecord.PartCount == 5 &&
                 restoredRecord.price == 125f && !ConfigurationCode.Decode(restoredRecord.code).FinishApplied,
                 "updating with finish removed replaces the saved count and estimate");
+            Check(ConfigurationCode.Decode(restoredRecord.code).Decor.Count == 0,
+                "deleting decor and saving again replaces its previously committed record");
         }
         catch (Exception e) { issues.Add("Unexpected persistence test exception: " + e); }
         finally

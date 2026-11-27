@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// Rebuilds the beam prefabs (V*/H*/T*) from the FBX models in Assets/Models.
+/// Rebuilds the beam prefabs (V*/H*/T*/L*) from the FBX models in Assets/Models.
 ///
 /// It reproduces the convention used by the original OBJ-based prefabs:
 ///   - Prefab variant of the model, root named after the part id, on the Beam layer.
@@ -16,6 +16,8 @@ using UnityEngine;
 ///   - V posts: N holes on each of the 4 side faces named "AP_SideK_i".
 ///   - HT* models (horizontal twist) become the T* prefabs, with twistEndId 0/1 on
 ///     the pegs. If no HT model exists a twist variant is synthesized from the H mesh.
+///   - "Load Bearing Bar H{n}" models become the L{n} prefabs: a plain bar with
+///     "AP_Peg_A" / "AP_Peg_B" only (no side holes — nothing attaches to a bar).
 ///
 /// The H/HT meshes have real peg geometry protruding past both ends. The builder
 /// detects the peg length from the mesh cross-section profile and fits the collider,
@@ -39,6 +41,7 @@ public class BeamPrefabBuilder : EditorWindow
     string _verticalFolder = "Assets/Prefabs/Vertical";
     string _horizontalFolder = "Assets/Prefabs/Horizontal";
     string _twistFolder = "Assets/Prefabs/TwistBeams";
+    string _loadBearingFolder = "Assets/Prefabs/LoadBearingBars";
 
     bool _generateTwistVariants = true;
     bool _updatePartDatabase = true;
@@ -106,7 +109,8 @@ public class BeamPrefabBuilder : EditorWindow
         EditorGUILayout.HelpBox(
             "Generates beam prefabs from the FBX models. Part id comes from the file name: " +
             "V13 = vertical post with 13 holes per side, H9 = horizontal beam with 9 holes per side, " +
-            "HT9 = horizontal twist (becomes the T9 prefab). " +
+            "HT9 = horizontal twist (becomes the T9 prefab), " +
+            "\"Load Bearing Bar H9\" = load bearing bar (becomes the L9 prefab, end pegs only). " +
             "After generating, open a prefab and check the gizmos: green = peg, cyan = hole.",
             MessageType.Info);
 
@@ -115,6 +119,7 @@ public class BeamPrefabBuilder : EditorWindow
         _verticalFolder = EditorGUILayout.TextField("Vertical Output", _verticalFolder);
         _horizontalFolder = EditorGUILayout.TextField("Horizontal Output", _horizontalFolder);
         _twistFolder = EditorGUILayout.TextField("Twist Output", _twistFolder);
+        _loadBearingFolder = EditorGUILayout.TextField("Load Bearing Bar Output", _loadBearingFolder);
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField("Options", EditorStyles.boldLabel);
@@ -159,8 +164,11 @@ public class BeamPrefabBuilder : EditorWindow
             foreach (ModelEntry entry in _models)
             {
                 EditorGUILayout.BeginHorizontal();
+                string layout = entry.kind == BeamKind.LoadBearing
+                    ? "end pegs only"
+                    : $"{entry.holeCount} holes/side";
                 entry.include = EditorGUILayout.ToggleLeft(
-                    $"{entry.partId}  ({entry.kind}, {entry.holeCount} holes/side)",
+                    $"{entry.partId}  ({entry.kind}, {layout})",
                     entry.include);
                 EditorGUILayout.ObjectField(entry.asset, typeof(GameObject), false, GUILayout.Width(120));
                 EditorGUILayout.EndHorizontal();
@@ -174,7 +182,7 @@ public class BeamPrefabBuilder : EditorWindow
         }
         else
         {
-            EditorGUILayout.HelpBox("No V*/H*/HT* FBX models found. Check the models folder and press Scan.", MessageType.Warning);
+            EditorGUILayout.HelpBox("No V*/H*/HT*/Load Bearing Bar FBX models found. Check the models folder and press Scan.", MessageType.Warning);
         }
 
         EditorGUILayout.EndScrollView();
@@ -186,11 +194,31 @@ public class BeamPrefabBuilder : EditorWindow
 
         string[] guids = AssetDatabase.FindAssets("t:Model", new[] { _modelsFolder });
         var pattern = new Regex(@"^(HT|V|H)(\d+)$", RegexOptions.IgnoreCase);
+        // Catalogue-named CAD export ("Load Bearing Bar H7.fbx") → L7 prefab.
+        var barPattern = new Regex(@"^Load Bearing Bar H(\d+)$", RegexOptions.IgnoreCase);
 
         foreach (string guid in guids)
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
             string name = Path.GetFileNameWithoutExtension(path);
+
+            Match bar = barPattern.Match(name);
+            if (bar.Success)
+            {
+                var barAsset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (barAsset == null)
+                    continue;
+                int barSize = int.Parse(bar.Groups[1].Value);
+                _models.Add(new ModelEntry
+                {
+                    asset = barAsset,
+                    partId = Naming.LoadBearingBarPartId(barSize),
+                    kind = BeamKind.LoadBearing,
+                    holeCount = barSize
+                });
+                continue;
+            }
+
             Match match = pattern.Match(name);
             if (!match.Success)
                 continue;
@@ -239,6 +267,8 @@ public class BeamPrefabBuilder : EditorWindow
         EnsureFolder(_horizontalFolder);
         if (_generateTwistVariants)
             EnsureFolder(_twistFolder);
+        if (_models.Exists(m => m.include && m.kind == BeamKind.LoadBearing))
+            EnsureFolder(_loadBearingFolder);
 
         var generated = new List<(string partId, GameObject prefab)>();
 
@@ -273,6 +303,13 @@ public class BeamPrefabBuilder : EditorWindow
                 {
                     GameObject prefab = BuildPrefab(entry, BeamKind.TwistH, entry.partId,
                         $"{_twistFolder}/{entry.partId}.prefab", beamLayer);
+                    if (prefab != null)
+                        generated.Add((entry.partId, prefab));
+                }
+                else if (entry.kind == BeamKind.LoadBearing)
+                {
+                    GameObject prefab = BuildPrefab(entry, BeamKind.LoadBearing, entry.partId,
+                        $"{_loadBearingFolder}/{entry.partId}.prefab", beamLayer);
                     if (prefab != null)
                         generated.Add((entry.partId, prefab));
                 }
@@ -371,6 +408,8 @@ public class BeamPrefabBuilder : EditorWindow
 
             if (kind == BeamKind.V)
                 AddVerticalAttachmentPoints(instance.transform, bodyBounds, lengthAxis, crossA, crossB, entry.holeCount, beamLayer);
+            else if (kind == BeamKind.LoadBearing)
+                AddLoadBearingAttachmentPoints(instance.transform, bodyBounds, lengthAxis, crossB, beamLayer);
             else
                 AddHorizontalAttachmentPoints(instance.transform, bodyBounds, lengthAxis, crossA, crossB, entry.holeCount, kind, beamLayer);
 
@@ -385,6 +424,11 @@ public class BeamPrefabBuilder : EditorWindow
             if (selectable == null) selectable = instance.AddComponent<SelectableBeam>();
             if (_selectionMaterial != null)
                 selectable.selectionMaterial = _selectionMaterial;
+
+            // The bar CAD export carries a black "Frame Material"; dress it in
+            // the project's aluminium like the other frame parts.
+            if (kind == BeamKind.LoadBearing)
+                ApplyBeamMaterial(instance);
 
             // Overwriting an existing .prefab preserves its GUID, so references stay valid.
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath, out bool success);
@@ -591,6 +635,29 @@ public class BeamPrefabBuilder : EditorWindow
             AttachmentPoint.PointRole.Peg, kind, layer, twist ? 1 : -1);
     }
 
+    /// <summary>
+    /// Load bearing bar: the two end pegs of an H beam and nothing else. The
+    /// bar is a plain tube — no side holes — so no other part can ever join
+    /// it, and PanelSlotManager never reads it as a bay edge.
+    /// </summary>
+    void AddLoadBearingAttachmentPoints(Transform root, Bounds bounds, int lengthAxis, int crossB, int layer)
+    {
+        Vector3 lengthDir = AxisVector(lengthAxis);
+        Vector3 upDir = AxisVector(crossB);
+
+        Vector3 pegA = bounds.center;
+        pegA[lengthAxis] = bounds.max[lengthAxis] + _pegEndOutset;
+        Vector3 pegB = bounds.center;
+        pegB[lengthAxis] = bounds.min[lengthAxis] - _pegEndOutset;
+
+        CreateAttachmentPoint(root, "AP_Peg_A", pegA,
+            Quaternion.LookRotation(lengthDir, upDir),
+            AttachmentPoint.PointRole.Peg, BeamKind.LoadBearing, layer);
+        CreateAttachmentPoint(root, "AP_Peg_B", pegB,
+            Quaternion.LookRotation(-lengthDir, upDir),
+            AttachmentPoint.PointRole.Peg, BeamKind.LoadBearing, layer);
+    }
+
     void CreateAttachmentPoint(
         Transform root, string name, Vector3 localPos, Quaternion localRot,
         AttachmentPoint.PointRole role, BeamKind ownerKind, int layer, int twistEndId = -1)
@@ -716,6 +783,21 @@ public class BeamPrefabBuilder : EditorWindow
         body.center = center;
         body.size = size;
         return body;
+    }
+
+    static void ApplyBeamMaterial(GameObject instance)
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/MAT_Beam.mat");
+        if (material == null)
+            return;
+
+        foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] mats = renderer.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+                mats[i] = material;
+            renderer.sharedMaterials = mats;
+        }
     }
 
     /// <summary>True if any mesh in the prefab comes from the given model asset.</summary>

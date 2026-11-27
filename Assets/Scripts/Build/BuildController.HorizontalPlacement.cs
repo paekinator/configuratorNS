@@ -109,10 +109,13 @@ public partial class BuildController
         // H into an H hole: roll 90° around the beam's local Z. The peg is
         // re-fitted to the host hole after this rotation (see the trial
         // loop), so gizmos stay on the joint instead of swinging off it.
+        // A load bearing bar entering a beam's side hole (a shelf support
+        // running across a floor bay) is the same joint and gets the same roll.
         const float HOnHHoleRollZ = 90f;
         bool hOnHHole = useHoleHost &&
                         hostKind == HostKind.H &&
-                        BeamPartUtility.IsHorizontal(partId);
+                        (BeamPartUtility.IsHorizontal(partId) ||
+                         BeamPartUtility.IsLoadBearingBar(partId));
         if (hOnHHole)
             targetRotation *= Quaternion.Euler(0f, 0f, HOnHHoleRollZ);
 

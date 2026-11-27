@@ -47,9 +47,19 @@ public class FinishStyleController : MonoBehaviour
         _buildController = FindFirstObjectByType<BuildController>();
     }
 
-    void OnEnable() => FinishStyle.Changed += OnStyleChanged;
+    void OnEnable()
+    {
+        FinishStyle.Changed += OnStyleChanged;
+        PartColorTag.Changed += OnStyleChanged;
+        PartColorGroups.Changed += OnStyleChanged;
+    }
 
-    void OnDisable() => FinishStyle.Changed -= OnStyleChanged;
+    void OnDisable()
+    {
+        FinishStyle.Changed -= OnStyleChanged;
+        PartColorTag.Changed -= OnStyleChanged;
+        PartColorGroups.Changed -= OnStyleChanged;
+    }
 
     void OnDestroy()
     {
@@ -88,7 +98,6 @@ public class FinishStyleController : MonoBehaviour
     /// <summary>Restyles everything; true when a selected panel had to be skipped.</summary>
     bool SweepPanels()
     {
-        Material mat = FinishStyle.PanelMaterial;
         int ghostMask = GhostMask();
         bool skipped = false;
 
@@ -98,7 +107,7 @@ public class FinishStyleController : MonoBehaviour
                 continue;
             if ((ghostMask & (1 << pi.gameObject.layer)) != 0)
                 continue;
-            skipped |= Apply(pi.gameObject, mat);
+            skipped |= Apply(pi.gameObject, MaterialFor(pi.gameObject));
         }
 
         foreach (SpaceInstance inst in FindObjectsByType<SpaceInstance>(FindObjectsSortMode.None))
@@ -109,7 +118,7 @@ public class FinishStyleController : MonoBehaviour
             {
                 if (!child.gameObject.activeSelf || !child.name.Contains("Panel"))
                     continue;
-                skipped |= Apply(child.gameObject, mat);
+                skipped |= Apply(child.gameObject, MaterialFor(child.gameObject));
             }
         }
 
@@ -120,11 +129,27 @@ public class FinishStyleController : MonoBehaviour
             {
                 if (!child.gameObject.activeSelf || !child.name.Contains("Panel"))
                     continue;
-                skipped |= Apply(child.gameObject, mat);
+                skipped |= Apply(child.gameObject, MaterialFor(child.gameObject));
             }
         }
 
         return skipped;
+    }
+
+    /// <summary>
+    /// A panel wears its own colour when it has one (explicit swatch, or its
+    /// colour group's swatch); otherwise the palette's panel swatch. Frozen
+    /// Space panels carry their group colour baked in, so the same lookup
+    /// serves live and frozen panels alike.
+    /// </summary>
+    public static Material MaterialFor(GameObject panel) =>
+        FinishStyle.PanelMaterialFor(PartColorGroups.Resolve(PartColorTag.PanelColorOf(panel)));
+
+    /// <summary>Apply a panel's current colour immediately after its selection highlight ends.</summary>
+    public static void RestylePanelNow(GameObject panel)
+    {
+        if (panel != null)
+            Apply(panel, MaterialFor(panel));
     }
 
     /// <summary>Returns true when the panel was skipped because it is selected.</summary>

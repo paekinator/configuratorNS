@@ -299,19 +299,35 @@ public class PanelSlotManager : MonoBehaviour
         return $"Panel {NeospaceUnits.ToMm(slot.sizeXY.x):0}x{NeospaceUnits.ToMm(slot.sizeXY.y):0}mm (custom)";
     }
 
-    public void RemovePanel(PanelSlotHandle slot, int side)
+    /// <summary>
+    /// Take one panel out of its slot. Decor sitting on the panel goes with it
+    /// (DecorScene.RemoveAttached, read while the panel is still live) unless
+    /// <paramref name="removeDecor"/> is false — the move tools lift a panel
+    /// only to re-create it a moment later, which is a move, not a delete.
+    /// </summary>
+    public void RemovePanel(PanelSlotHandle slot, int side, bool removeDecor = true)
     {
         if (slot == null) return;
 
         bool removed = false;
         if (side > 0)
         {
-            if (slot.panelPlus != null) { Destroy(slot.panelPlus); removed = true; }
+            if (slot.panelPlus != null)
+            {
+                if (removeDecor) DecorScene.RemoveAttached(new[] { slot.panelPlus.transform }, null);
+                Destroy(slot.panelPlus);
+                removed = true;
+            }
             slot.panelPlus = null;
         }
         else
         {
-            if (slot.panelMinus != null) { Destroy(slot.panelMinus); removed = true; }
+            if (slot.panelMinus != null)
+            {
+                if (removeDecor) DecorScene.RemoveAttached(new[] { slot.panelMinus.transform }, null);
+                Destroy(slot.panelMinus);
+                removed = true;
+            }
             slot.panelMinus = null;
         }
 
@@ -333,7 +349,8 @@ public class PanelSlotManager : MonoBehaviour
     /// <summary>
     /// An H that plugged into another H's hole is a dead-end branch: keep the
     /// connecting peg so the host hole stays occupied, disable every other
-    /// attachment point so nothing else can join that beam.
+    /// attachment point so nothing else can join that beam. A load bearing
+    /// bar entering a beam's hole is the same kind of branch.
     /// </summary>
     void StripBranchHorizontalAttachments()
     {
@@ -353,8 +370,9 @@ public class PanelSlotManager : MonoBehaviour
             Transform holeRoot = hole.transform.root;
             if (pegRoot == null || holeRoot == null || pegRoot == holeRoot)
                 continue;
-            if (!BeamPartUtility.IsHorizontal(pegRoot.name) ||
-                !BeamPartUtility.IsHorizontal(holeRoot.name))
+            bool branchPeg = BeamPartUtility.IsHorizontal(pegRoot.name) ||
+                             BeamPartUtility.IsLoadBearingBar(pegRoot.name);
+            if (!branchPeg || !BeamPartUtility.IsHorizontal(holeRoot.name))
                 continue;
 
             keep.Add(peg);
@@ -781,7 +799,10 @@ public class PanelSlotManager : MonoBehaviour
                 if (otherRoot == null) continue;
                 if (otherRoot == hRoot) continue;
                 // A twist plugging into this beam is a branch, not a corner.
-                if (BeamPartUtility.IsTwistRoot(otherRoot)) continue;
+                // So is a load bearing bar: it supports a panel INSIDE the bay
+                // and must never split the bay's edge into two spans.
+                if (BeamPartUtility.IsTwistRoot(otherRoot) ||
+                    BeamPartUtility.IsLoadBearingRoot(otherRoot)) continue;
 
                 // Use HOLE-only position for corner generation (never peg position).
                 // If a matching mid(token) exists, ResolveApPoint() will use that midpoint object.

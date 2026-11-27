@@ -10,6 +10,7 @@ using UnityEngine;
 /// </summary>
 public class SpaceInstance : MonoBehaviour
 {
+    [HideInInspector] public string instanceId;
     [HideInInspector] public string pieceId;
     [HideInInspector] public string pieceName;
     [HideInInspector] public string code;
@@ -60,6 +61,7 @@ public class SpaceInstance : MonoBehaviour
 
     void Awake()
     {
+        instanceId = System.Guid.NewGuid().ToString("N");
         // A duplicate cloned from a selected instance carries a copy of the
         // pad; its mesh would be SHARED with the source's pad, so restyling
         // one would repaint the other. Drop it and rebuild fresh when needed.
@@ -71,8 +73,16 @@ public class SpaceInstance : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Bumped whenever a piece's selection state changes — the Colours
+    /// panel follows the Space selection through it without scene scans.
+    /// </summary>
+    public static int SelectionVersion { get; private set; } = 1;
+
     public void SetSelected(bool selected)
     {
+        if (IsSelected != selected)
+            SelectionVersion++;
         IsSelected = selected;
         RefreshPad();
     }

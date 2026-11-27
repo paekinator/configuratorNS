@@ -29,8 +29,16 @@ public static class BlockCollections
         Mine
     }
 
-    public const string NeospaceLabel = "NEOSPACE's Collection";
-    public const string MineLabel = "My Collections";
+    // The platform's own nouns: a saved, reusable, placeable thing is a
+    // DESIGN (a published one has a creator, a version and a price). "Block",
+    // "module" and "piece" were three internal words for it and none of them
+    // meant anything to a person fitting out a room.
+    public const string NeospaceLabel = "NEOSPACE range";
+    public const string MineLabel = "My designs";
+
+    /// <summary>The seeded home collection's display name, past and present.</summary>
+    public const string DefaultMineName = "My designs";
+    const string LegacyDefaultMineName = "My Blocks";
 
     /// <summary>Where uncollected blocks live, and the id seeded for it.</summary>
     public const string DefaultMineId = "mine-default";
@@ -76,6 +84,20 @@ public static class BlockCollections
         {
             store = Seed();
             Write(store);
+        }
+        else
+        {
+            // A store seeded before the rename still says "My Blocks". The
+            // word is gone from the interface, so the seeded name follows;
+            // a name the person typed themselves is left alone.
+            foreach (Collection c in store.collections)
+            {
+                if (c.id != DefaultMineId || c.name != LegacyDefaultMineName)
+                    continue;
+                c.name = DefaultMineName;
+                Write(store);
+                break;
+            }
         }
         return store.collections;
     }
@@ -147,7 +169,7 @@ public static class BlockCollections
 
         if (id == DefaultMineId)
         {
-            refusal = "That collection is where uncollected blocks live · it cannot be removed.";
+            refusal = "That collection is where uncollected designs live · it cannot be removed.";
             return false;
         }
 
@@ -158,7 +180,7 @@ public static class BlockCollections
         int held = BlocksIn(id).Count;
         if (held > 0 && !force)
         {
-            refusal = $"That collection still holds {held} block{(held == 1 ? "" : "s")} · "
+            refusal = $"That collection still holds {held} design{(held == 1 ? "" : "s")} · "
                       + "delete or move them first.";
             return false;
         }
@@ -204,12 +226,12 @@ public static class BlockCollections
     }
 
     /// <summary>
-    /// The name a freshly captured block gets: "Untitled Block", then
-    /// "Untitled Block 01", "Untitled Block 02"… once that name is taken.
+    /// The name a freshly saved design gets: "Untitled design", then
+    /// "Untitled design 01", "Untitled design 02"… once that name is taken.
     /// Scoped to the collection, because that is the list the user is looking
     /// at — the same name in two different collections reads fine.
     /// </summary>
-    public const string UntitledBlock = "Untitled Block";
+    public const string UntitledBlock = "Untitled design";
 
     public static string NextUntitledName(string collectionId)
     {
@@ -347,7 +369,7 @@ public static class BlockCollections
         {
             id = DefaultMineId,
             parent = Parent.Mine.ToString(),
-            name = "My Blocks"
+            name = DefaultMineName
         });
 
         return store;

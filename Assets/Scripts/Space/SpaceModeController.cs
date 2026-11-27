@@ -54,6 +54,8 @@ public class SpaceModeController : MonoBehaviour
 
     readonly List<Behaviour> _slept = new List<Behaviour>();
     readonly List<GameObject> _hiddenBuildRoots = new List<GameObject>();
+    readonly List<GameObject> _hiddenSpaceDecor = new List<GameObject>();
+    List<DecorRecord> _spaceDecorSnapshot = new List<DecorRecord>();
     // (There is no _hiddenUi list any more: SwapUi hides nothing, so there is
     // nothing to restore. See the note there.)
 
@@ -78,8 +80,8 @@ public class SpaceModeController : MonoBehaviour
     /// pointing at a panel that is not there is worse than no hint.
     /// </summary>
     public const string IdleStatus =
-        "Pick a block below, then click the floor to place it. " +
-        "Drag blocks to move them, R rotates.";
+        "Pick a design below, then click the floor to place it. " +
+        "Drag designs to move them, R rotates.";
 
     void OnEnable()
     {
@@ -170,6 +172,12 @@ public class SpaceModeController : MonoBehaviour
             marquee.ClearSelection();
             marquee.HideActionCard();
         }
+        // Pieces are rigid: their colours are read-only in Space Mode, so the
+        // veneer selection and its colour popover go down with the build.
+        PartColorSelection.ClearAll();
+        PartColorPopover.Hide();
+        // The free palette is a Design tool; Space colours through its groups.
+        FinishPaletteUI.Hide();
         var freeSession = FindFirstObjectByType<FreePartSession>();
         if (freeSession != null)
             freeSession.SetKind(FreePartKind.None);
@@ -208,6 +216,13 @@ public class SpaceModeController : MonoBehaviour
         RouteHistoryButtons(toSpace: true);
 
         interaction.ShowInstances(true);
+        foreach (GameObject decor in _hiddenSpaceDecor)
+            if (decor != null) decor.SetActive(true);
+        _hiddenSpaceDecor.Clear();
+        // "Decor off" is remembered for the session: a Space left with its
+        // decor hidden comes back that way. (Exit leaves the flags on the
+        // parked objects alone for the same reason.)
+        SpaceDecorVisibility.Apply();
         history.ResetBaseline(interaction.CurrentStates());
 
         _stats = FindFirstObjectByType<UIBuildStats>();
@@ -224,7 +239,18 @@ public class SpaceModeController : MonoBehaviour
 
         interaction.DisarmPlacement();
         interaction.DeselectAll();
+        PartColorPopover.Hide();   // its Lite content belongs to the pieces being hidden
+        // Snapshot while the pieces are still active, so each record keeps
+        // its "space:<id>" surface identity (Identity reads active objects).
+        _spaceDecorSnapshot = DecorScene.Capture();
         interaction.ShowInstances(false);
+        _hiddenSpaceDecor.Clear();
+        foreach (DecorInstance decor in FindObjectsByType<DecorInstance>(FindObjectsSortMode.None))
+        {
+            if (decor.IsPreview) continue;
+            decor.gameObject.SetActive(false);
+            _hiddenSpaceDecor.Add(decor.gameObject);
+        }
 
         foreach (GameObject go in _hiddenBuildRoots)
             if (go != null)
@@ -265,6 +291,8 @@ public class SpaceModeController : MonoBehaviour
             if ((ghostMask & (1 << pi.gameObject.layer)) == 0)
                 roots.Add(pi.transform);
         }
+        foreach (DecorInstance decor in FindObjectsByType<DecorInstance>(FindObjectsSortMode.None))
+            if (!decor.IsPreview) roots.Add(decor.transform);
         return new List<Transform>(roots);
     }
 
@@ -428,6 +456,11 @@ public class SpaceModeController : MonoBehaviour
 
     void HandleUndoKeys()
     {
+        GameObject selected = UnityEngine.EventSystems.EventSystem.current != null
+            ? UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject : null;
+        if (selected != null && selected.activeInHierarchy &&
+            (selected.GetComponentInParent<TMP_InputField>() != null || selected.GetComponentInParent<InputField>() != null))
+            return;
         bool mod = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
                    Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand);
         if (!mod)
@@ -468,15 +501,35 @@ public class SpaceModeController : MonoBehaviour
 
     public void SpaceClear()
     {
-        if (interaction.InstanceCount == 0)
+        int decorCount = DecorScene.Capture().Count;
+        if (interaction.InstanceCount == 0 && decorCount == 0)
         {
             SelectionStatus.Set("The space is already empty.", 2f);
             return;
         }
-        int n = interaction.InstanceCount;
+        int n = interaction.InstanceCount + decorCount;
         interaction.RebuildFromStates(new List<SpaceHistory.InstanceState>());
         history.Record(interaction.CurrentStates());
         SelectionStatus.Set($"Removed {n} piece{(n == 1 ? "" : "s")} · Ctrl+Z (Cmd+Z) to undo.", 4f);
+    }
+
+    /// <summary>Decor and structure use the same active-mode undo and dirty state.</summary>
+    public static void RecordDecorChange()
+    {
+        if (Active)
+        {
+            var mode = FindFirstObjectByType<SpaceModeController>();
+            if (mode != null && mode.history != null && mode.interaction != null)
+                mode.history.Record(mode.interaction.CurrentStates());
+        }
+        BuildHistory.NotifyChanged();
+    }
+
+    public static List<DecorRecord> CaptureDecorForSpace()
+    {
+        if (Active) return DecorScene.Capture();
+        var mode = FindFirstObjectByType<SpaceModeController>();
+        return mode != null ? DecorRecord.Copy(mode._spaceDecorSnapshot) : new List<DecorRecord>();
     }
 
     // ------------------------------------------------------------------

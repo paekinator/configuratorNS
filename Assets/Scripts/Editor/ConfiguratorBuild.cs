@@ -23,23 +23,35 @@ public static class ConfiguratorBuild
         Build(BuildTarget.WebGL, "WebGL", null);
     }
 
-    static void Build(BuildTarget target, string directoryName, string executableName)
+    /// <summary>Build an explicit, saved scene snapshot without changing the
+    /// editor's open scene or saving its unsaved edits. Used by the AI demo bridge.</summary>
+    public static void BuildWindowsSnapshot(string scenePath, string outputDirectory, bool development = false)
     {
+        if (string.IsNullOrEmpty(scenePath) || !scenePath.StartsWith("Assets/", StringComparison.Ordinal) ||
+            scenePath.Contains("..") || !scenePath.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+            throw new BuildFailedException("A saved scene asset inside Assets is required.");
+        Build(BuildTarget.StandaloneWindows64, "Windows", "configurator.exe", scenePath, outputDirectory, development);
+    }
+
+    static void Build(BuildTarget target, string directoryName, string executableName,
+        string sceneOverride = null, string outputOverride = null, bool? developmentOverride = null)
+    {
+        string entryScene = sceneOverride ?? EntryScene;
         BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(target);
         if (!BuildPipeline.IsBuildTargetSupported(group, target))
             throw new BuildFailedException($"{target} support is missing. Install its build module for Unity {Application.unityVersion} in Unity Hub.");
-        if (!File.Exists(EntryScene))
-            throw new BuildFailedException($"Configurator entry scene is missing: {EntryScene}");
+        if (!File.Exists(entryScene))
+            throw new BuildFailedException($"Configurator entry scene is missing: {entryScene}");
 
         string projectDirectory = Directory.GetParent(Application.dataPath).FullName;
         string buildsDirectory = Path.GetFullPath(Path.Combine(projectDirectory, "Builds"));
-        string requestedDirectory = Argument("-configuratorOutput") ?? Path.Combine(buildsDirectory, directoryName);
+        string requestedDirectory = outputOverride ?? Argument("-configuratorOutput") ?? Path.Combine(buildsDirectory, directoryName);
         string outputDirectory = Path.GetFullPath(Path.IsPathRooted(requestedDirectory)
             ? requestedDirectory : Path.Combine(projectDirectory, requestedDirectory));
         if (!outputDirectory.StartsWith(buildsDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new BuildFailedException("Build output must be a subdirectory of this project's Builds directory.");
 
-        bool development = Array.Exists(Environment.GetCommandLineArgs(), arg => arg == "-configuratorDevelopment");
+        bool development = developmentOverride ?? Array.Exists(Environment.GetCommandLineArgs(), arg => arg == "-configuratorDevelopment");
         string location = executableName == null ? outputDirectory : Path.Combine(outputDirectory, executableName);
         string previousTemplate = PlayerSettings.WebGL.template;
         // Release builds carry their git tag as the product version
@@ -57,7 +69,7 @@ public static class ConfiguratorBuild
                 PlayerSettings.WebGL.template = WebTemplate;
             report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { EntryScene },
+                scenes = new[] { entryScene },
                 locationPathName = location,
                 target = target,
                 options = development ? BuildOptions.Development : BuildOptions.None
@@ -82,7 +94,7 @@ public static class ConfiguratorBuild
             unityVersion = Application.unityVersion,
             productVersion = string.IsNullOrEmpty(version) ? PlayerSettings.bundleVersion : version,
             target = target.ToString(),
-            entryScene = EntryScene,
+            entryScene = entryScene,
             development = development,
             builtAtUtc = DateTime.UtcNow.ToString("O"),
             totalBytes = report.summary.totalSize.ToString(),

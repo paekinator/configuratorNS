@@ -82,7 +82,7 @@ public class ModulePickSession : MonoBehaviour
         _modules = ModuleSolver.FindAll(_build);
         if (_modules.Count == 0)
         {
-            SelectionStatus.Set("Nothing to make a block from · build something first.", 5f);
+            SelectionStatus.Set("Nothing to save as a design yet · build something first.", 5f);
             onCancelled?.Invoke();
             return;
         }
@@ -104,11 +104,11 @@ public class ModulePickSession : MonoBehaviour
     static string Describe(ModuleSolver.Module module)
     {
         if (module == null)
-            return "Point at a module to add it as a block · Esc to stop.";
+            return "Point at a structure to save it as a design · Esc to stop.";
 
         string frames = Count(module.Frames.Count, "frame");
         string panels = module.Panels.Count > 0 ? ", " + Count(module.Panels.Count, "panel") : string.Empty;
-        return $"Add this module · {frames}{panels} · "
+        return $"Save this as a design · {frames}{panels} · "
                + $"{module.WidthMm}×{module.DepthMm}×{module.HeightMm} mm · Esc to stop.";
 
         string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";

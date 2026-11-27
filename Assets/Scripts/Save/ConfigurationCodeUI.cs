@@ -41,9 +41,14 @@ public class ConfigurationCodeUI : MonoBehaviour
 
     // Share window: shows a code in a selectable box with a Copy button.
     RectTransform _shareDialog;
+    public bool IsDialogOpen => (_dialog != null && _dialog.gameObject.activeSelf) ||
+        (_shareDialog != null && _shareDialog.gameObject.activeSelf);
     TextMeshProUGUI _shareTitle;
     TMP_InputField _shareInput;
     TextMeshProUGUI _shareFeedback;
+    string _portableCode;
+    int _shareRequestVersion;
+    bool _portableSelected, _resolvingShortCode;
 
     readonly List<Behaviour> _suppressedCameraControls = new List<Behaviour>();
 
@@ -179,7 +184,9 @@ public class ConfigurationCodeUI : MonoBehaviour
         {
             string code = SpaceCodec.Encode(interaction.CurrentStates());
             int n = interaction.InstanceCount;
-            ShowShareDialog($"Space code · {n} piece{(n == 1 ? "" : "s")}", code);
+            int decor = DecorScene.Capture().Count;
+            ShowShareDialog($"Space code · {n} piece{(n == 1 ? "" : "s")}" +
+                (decor > 0 ? $" · {decor} decor" : string.Empty), code);
         }
         catch (ConfigurationCodeException e)
         {
@@ -207,7 +214,9 @@ public class ConfigurationCodeUI : MonoBehaviour
 
         _shareTitle.text = title;
         _shareInput.text = code;
-        _shareFeedback.text = hint ?? ShareHintText;
+        _portableCode = code;
+        _portableSelected = false;
+        _shareFeedback.text = "Creating a short sharing code…";
         _shareFeedback.color = Muted;
 
         _backdrop.SetActive(true);
@@ -218,6 +227,27 @@ public class ConfigurationCodeUI : MonoBehaviour
         // Focus the box with everything selected: Ctrl+C works immediately.
         _shareInput.Select();
         _shareInput.ActivateInputField();
+        int version = ++_shareRequestVersion;
+        StartCoroutine(AIDemoService.Save(new AIDemoService.SaveRequest
+        {
+            code = code, name = title, description = AIDesignChatUI.CurrentDesignForCode(code)?.summary,
+            design = AIDesignChatUI.CurrentDesignForCode(code), isExample = false
+        }, (result, error) =>
+        {
+            if (version != _shareRequestVersion || _portableSelected || _shareInput == null) return;
+            if (error == null && result != null && AIDemoService.IsShortCode(result.shareId))
+            {
+                _shareInput.text = result.shareId;
+                _shareFeedback.text = AIDemoService.IsLocal
+                    ? "Saved to this PC's demo database. Other PCs will need the same hosted service."
+                    : "Load this code in another copy of the app connected to the same service.";
+            }
+            else
+            {
+                _shareInput.text = _portableCode;
+                _shareFeedback.text = "Short-code service unavailable. This full backup code still contains your complete design.";
+            }
+        }));
     }
 
     void OnShareCopyClicked()
@@ -299,6 +329,7 @@ public class ConfigurationCodeUI : MonoBehaviour
 
     void OnLoadClicked()
     {
+        if (_resolvingShortCode) return;
         string code = _codeInput != null ? _codeInput.text.Trim() : string.Empty;
 
         if (string.IsNullOrEmpty(code))
@@ -307,11 +338,27 @@ public class ConfigurationCodeUI : MonoBehaviour
             return;
         }
 
+        if (AIDemoService.IsShortCode(code))
+        {
+            _resolvingShortCode = true;
+            _errorLabel.text = "Opening shared design…";
+            StartCoroutine(AIDemoService.Resolve(code, (result, error) =>
+            {
+                _resolvingShortCode = false;
+                if (_dialog == null || !_dialog.gameObject.activeSelf || _codeInput.text.Trim() != code) return;
+                if (error != null) { _errorLabel.text = error; return; }
+                _codeInput.text = result.code;
+                _errorLabel.text = string.Empty;
+                OnLoadClicked();
+            }));
+            return;
+        }
+
         if (!code.StartsWith("NS", System.StringComparison.OrdinalIgnoreCase))
         {
             _errorLabel.text =
-                "That doesn't look like a NEOSPACE code · piece codes start " +
-                "with NS1-, space codes with NSS1-.";
+                "Enter a short design ID (NS-…), a piece code (NS1-…), " +
+                "or a whole-space code (NSS1-…).";
             return;
         }
 
@@ -543,15 +590,15 @@ public class ConfigurationCodeUI : MonoBehaviour
             _theme.inkTexts.Add(title);
 
         TextMeshProUGUI hint = CreateText(_dialog, "Hint",
-            "Paste a code below · a piece code (NS1-…) or a whole space (NSS1-…). " +
-            "Loading replaces what's on screen; Ctrl+Z (Cmd+Z) brings it back.",
+            "Paste a short design ID (NS-…) or a full backup code (NS1-… / NSS1-…). " +
+            "Loading replaces what's on screen; Undo brings it back.",
             11.5f, Muted, false);
         PlaceTop(hint.rectTransform, 24f, -50f, 560f - 48f, 34f);
         hint.textWrappingMode = TextWrappingModes.Normal;
         if (_theme != null)
             _theme.mutedTexts.Add(hint);
 
-        _codeInput = CreateInputField(_dialog, "CodeInput", "NS1-… or NSS1-…");
+        _codeInput = CreateInputField(_dialog, "CodeInput", "NS-XXXX-XXXX-XXXX or full backup code");
         PlaceTop((RectTransform)_codeInput.transform, 24f, -96f, 560f - 48f, 44f);
 
         _errorLabel = CreateText(_dialog, "Error", string.Empty, 11.5f, Danger, false);
@@ -660,6 +707,19 @@ public class ConfigurationCodeUI : MonoBehaviour
         closeRt.anchoredPosition = new Vector2(-128f, 18f);
         closeRt.sizeDelta = new Vector2(88f, 40f);
         close.onClick.AddListener(CloseShareDialog);
+
+        Button portable = CreateButton(_shareDialog, "Btn_Portable", "Full backup code", Surface, Ink, out _);
+        var portableRt = (RectTransform)portable.transform;
+        portableRt.anchorMin = portableRt.anchorMax = Vector2.zero;
+        portableRt.pivot = Vector2.zero;
+        portableRt.anchoredPosition = new Vector2(24f, 18f);
+        portableRt.sizeDelta = new Vector2(164f, 40f);
+        portable.onClick.AddListener(() =>
+        {
+            _portableSelected = true;
+            _shareInput.text = _portableCode;
+            _shareFeedback.text = "Complete portable backup. It can be loaded without the sharing service.";
+        });
 
         _shareDialog.gameObject.SetActive(false);
     }

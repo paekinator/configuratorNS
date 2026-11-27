@@ -214,6 +214,10 @@ public partial class BuildController
                 }
                 if (lineMerge.Applies)
                 {
+                    // Decor on the rebuilt beams is journaled with them: read
+                    // while the beams are still active, destroyed on commit,
+                    // revived on abort.
+                    List<DecorInstance> retiredDecor = DecorScene.CollectAttached(lineMerge.RemoveBeams, null);
                     foreach (Transform old in lineMerge.RemoveBeams)
                     {
                         if (old == null)
@@ -221,6 +225,7 @@ public partial class BuildController
                         old.gameObject.SetActive(false);
                         journalRemoved.Add(old.gameObject);
                     }
+                    DecorScene.Retire(retiredDecor, journalRemoved);
                     Physics.SyncTransforms();
 
                     instance.SetActive(false);
@@ -487,6 +492,8 @@ public partial class BuildController
             foreach (GameObject go in journalRemoved)
                 if (go != null)
                     go.SetActive(true);
+            // Journaled decor came back with its frames: tell the Decor page.
+            DecorController.NotifyUI();
         }
 
         Physics.SyncTransforms();
@@ -583,11 +590,14 @@ public partial class BuildController
             }
 
             Quaternion rotation = rec.Root.rotation;
+            // Decor on the split beam goes with it, journaled the same way.
+            List<DecorInstance> retiredDecor = DecorScene.CollectAttached(new[] { rec.Root }, null);
             rec.Root.gameObject.SetActive(false);
             if (journalRemoved != null)
                 journalRemoved.Add(rec.Root.gameObject);
             else
                 Destroy(rec.Root.gameObject);
+            DecorScene.Retire(retiredDecor, journalRemoved);
 
             for (int s = 0; s < segments.Count; s++)
             {

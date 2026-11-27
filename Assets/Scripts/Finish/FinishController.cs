@@ -413,20 +413,43 @@ public class FinishController : MonoBehaviour
         go.transform.SetPositionAndRotation(pos, rot * info.BaseRotation);
         go.name = placement.Model;
         MakeDressingOnly(go);
+        Identify(go, placement);
         ApplyDressingMaterial(go);
         return true;
     }
 
     /// <summary>
-    /// Every veneer and cap wears the palette's dressing swatch — the FBX's
-    /// own material is replaced wholesale so the outline colour is uniform
-    /// across all plate models. The Foot is the one exception: it is always
-    /// black, whatever the palette (the object's name picks the material,
-    /// so restyling existing parts routes the same way).
+    /// Remember which frame the part dresses and where on it — the address
+    /// its individually chosen colour is stored under, and what a click on
+    /// the part resolves to.
+    /// </summary>
+    static void Identify(GameObject go, in FinishGenerator.Placement placement)
+    {
+        var part = go.AddComponent<FinishPartRef>();
+        part.Host = placement.Host;
+        part.Key = placement.Key;
+        part.Model = placement.Model;
+    }
+
+    /// <summary>
+    /// A veneer or cap wears its own colour when it has one (its entry on
+    /// the frame, or the frame's whole-frame colour, or its colour group),
+    /// otherwise the palette's dressing swatch — the FBX's own material is
+    /// replaced wholesale either way. The Foot is the one exception: it is
+    /// always black, whatever the palette.
     /// </summary>
     static void ApplyDressingMaterial(GameObject go)
     {
-        Material mat = go.name == "Foot" ? FinishStyle.FootMaterial : FinishStyle.DressingMaterial;
+        Material mat;
+        if (go.name == "Foot")
+        {
+            mat = FinishStyle.FootMaterial;
+        }
+        else
+        {
+            var part = go.GetComponent<FinishPartRef>();
+            mat = FinishStyle.DressingMaterialFor(part != null ? part.ResolvedSwatch : 0);
+        }
         foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
         {
             Material[] mats = r.sharedMaterials;
@@ -436,13 +459,165 @@ public class FinishController : MonoBehaviour
         }
     }
 
-    /// <summary>Palette changed: recolour the existing dressing in place.</summary>
+    /// <summary>Changes whenever the installed dressing is recoloured in place.</summary>
+    public static int StyleVersion { get; private set; }
+
+    /// <summary>Palette or part colours changed: recolour the existing dressing in place.</summary>
     public void RestyleDressing()
     {
         if (_root == null)
             return;
         for (int i = 0; i < _root.childCount; i++)
             ApplyDressingMaterial(_root.GetChild(i).gameObject);
+        StyleVersion++;
+    }
+
+    // ------------------------------------------------------------------
+    // Part identity (colour selection)
+    // ------------------------------------------------------------------
+
+    /// <summary>Every installed, colourable dressing part (feet excluded).</summary>
+    public void CollectParts(List<FinishPartRef> into)
+    {
+        if (_root == null || !_root.gameObject.activeInHierarchy)
+            return;
+        for (int i = 0; i < _root.childCount; i++)
+        {
+            Transform child = _root.GetChild(i);
+            if (!child.gameObject.activeInHierarchy)
+                continue;
+            var part = child.GetComponent<FinishPartRef>();
+            if (part != null && part.Colourable)
+                into.Add(part);
+        }
+    }
+
+    /// <summary>The installed part at this address, if it exists right now.</summary>
+    public FinishPartRef FindPart(Transform host, in DressingKey key)
+    {
+        if (_root == null)
+            return null;
+        for (int i = 0; i < _root.childCount; i++)
+        {
+            Transform child = _root.GetChild(i);
+            if (!child.gameObject.activeInHierarchy)
+                continue;
+            var part = child.GetComponent<FinishPartRef>();
+            if (part != null && part.Matches(host, key))
+                return part;
+        }
+        return null;
+    }
+
+    /// <summary>All colourable parts dressing one frame.</summary>
+    public void CollectPartsOn(Transform host, List<FinishPartRef> into)
+    {
+        if (_root == null || host == null)
+            return;
+        for (int i = 0; i < _root.childCount; i++)
+        {
+            Transform child = _root.GetChild(i);
+            if (!child.gameObject.activeInHierarchy)
+                continue;
+            var part = child.GetComponent<FinishPartRef>();
+            if (part != null && part.Colourable && part.Host == host)
+                into.Add(part);
+        }
+    }
+
+    /// <summary>
+    /// The colourable dressing part under a ray, nearest first. Finish parts
+    /// carry no colliders (they must stay invisible to placement physics),
+    /// so this is a slab test against each plate's own local bounds.
+    /// </summary>
+    public bool TryPickPart(Ray ray, out FinishPartRef part, out float distance)
+    {
+        part = null;
+        distance = float.PositiveInfinity;
+        if (_root == null || !_root.gameObject.activeInHierarchy)
+            return false;
+        for (int i = 0; i < _root.childCount; i++)
+        {
+            Transform child = _root.GetChild(i);
+            if (!child.gameObject.activeInHierarchy)
+                continue;
+            var candidate = child.GetComponent<FinishPartRef>();
+            if (candidate == null || !candidate.Colourable)
+                continue;
+            foreach (Renderer r in child.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled)
+                    continue;
+                if (RayHitsLocalBounds(ray, r, out float t) && t < distance)
+                {
+                    distance = t;
+                    part = candidate;
+                }
+            }
+        }
+        return part != null;
+    }
+
+    /// <summary>
+    /// Ray vs. the renderer's local bounds. The direction is transformed
+    /// but NOT renormalised, so the hit parameter stays the distance along
+    /// the world ray whatever the FBX import scale.
+    /// </summary>
+    static bool RayHitsLocalBounds(Ray ray, Renderer renderer, out float distance)
+    {
+        Matrix4x4 toLocal = renderer.transform.worldToLocalMatrix;
+        Vector3 o = toLocal.MultiplyPoint3x4(ray.origin);
+        Vector3 d = toLocal.MultiplyVector(ray.direction);
+        Bounds b = renderer.localBounds;
+        float tMin = 0f, tMax = float.PositiveInfinity;
+        distance = 0f;
+        for (int axis = 0; axis < 3; axis++)
+        {
+            float lo = b.min[axis], hi = b.max[axis];
+            if (Mathf.Abs(d[axis]) < 1e-9f)
+            {
+                if (o[axis] < lo || o[axis] > hi)
+                    return false;
+                continue;
+            }
+            float t1 = (lo - o[axis]) / d[axis];
+            float t2 = (hi - o[axis]) / d[axis];
+            if (t1 > t2)
+                (t1, t2) = (t2, t1);
+            tMin = Mathf.Max(tMin, t1);
+            tMax = Mathf.Min(tMax, t2);
+            if (tMin > tMax)
+                return false;
+        }
+        distance = tMin;
+        return true;
+    }
+
+    /// <summary>
+    /// Installed dressing per worn colour (label → count) and per colour
+    /// group (group → count), for the quote request. True when any part
+    /// carries its own colour rather than the palette's.
+    /// </summary>
+    public bool CollectDressingColors(IDictionary<string, int> countsByLabel, IDictionary<int, int> countsByGroup)
+    {
+        bool anyOwn = false;
+        var parts = new List<FinishPartRef>();
+        CollectParts(parts);
+        foreach (FinishPartRef part in parts)
+        {
+            PartColor color = part.Color;
+            anyOwn |= !color.IsDefault;
+            int code = PartColorGroups.Resolve(color);
+            string label = code > 0 ? FinishStyle.LabelOf(code) : FinishStyle.DressingSwatch.Label + " (palette)";
+            countsByLabel.TryGetValue(label, out int n);
+            countsByLabel[label] = n + 1;
+            if (color.Group > 0)
+            {
+                countsByGroup.TryGetValue(color.Group, out int g);
+                countsByGroup[color.Group] = g + 1;
+            }
+        }
+        return anyOwn;
     }
 
     /// <summary>
@@ -491,6 +666,7 @@ public class FinishController : MonoBehaviour
         go.transform.SetPositionAndRotation(pos, rot * info.BaseRotation);
         go.name = placement.Model;
         MakeDressingOnly(go);
+        Identify(go, placement);
         ApplyDressingMaterial(go);
         return true;
     }
@@ -632,6 +808,12 @@ public class FinishController : MonoBehaviour
     {
         int ghostMask = GhostMask();
         frames = spaceMode ? FinishGenerator.CollectSpaceFrames() : FrameOverlapResolver.CollectFrames(ghostMask);
+        // Load bearing bars are never dressed, but where a bar's peg enters a
+        // channel the covering must break like it does for a beam. The planner
+        // reads them as joint sources only (see FinishGenerator.Plan). Space
+        // frames already carry the bars frozen inside the placed pieces.
+        if (!spaceMode)
+            frames.AddRange(FrameOverlapResolver.CollectLoadBearingBars(ghostMask));
         panels = spaceMode ? FinishGenerator.CollectSpacePanels() : FinishGenerator.CollectPanels(ghostMask);
         var seen = new HashSet<Transform>();
         frames.RemoveAll(frame => frame.Root == null || !frame.Root.gameObject.activeInHierarchy || !seen.Add(frame.Root));
@@ -655,6 +837,13 @@ public class FinishController : MonoBehaviour
             foreach (FrameOverlapResolver.FrameRecord frame in frames)
             {
                 int part = (frame.PartId?.GetHashCode() ?? 0) * 31 + frame.Size;
+                // The dressing references its host frames (part colours,
+                // picking): a frame rebuilt at the same pose — undo, redo, a
+                // reload — is a different host, so it must regenerate even
+                // when no geometry moved.
+                part = part * 31 + (frame.Root != null
+                    ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(frame.Root)
+                    : 0);
                 part = VectorHash(part, frame.Center, 1000f);
                 part = VectorHash(part, frame.EndA, 1000f);
                 part = VectorHash(part, frame.EndB, 1000f);

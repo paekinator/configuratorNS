@@ -140,6 +140,20 @@ public static class Catalogue
         return table;
     }
 
+    /// <summary>
+    /// Span scale for load bearing bars: the same post-to-post skeleton
+    /// lengths as H beams, restricted to the produced bar sizes.
+    /// </summary>
+    public static List<SnapEntry> LoadBearingBarSpanSnapTable()
+    {
+        var table = new List<SnapEntry>(CatalogueData.LoadBearingBarSizes.Length);
+        int[] sizes = (int[])CatalogueData.LoadBearingBarSizes.Clone();
+        System.Array.Sort(sizes);
+        for (int i = 0; i < sizes.Length; i++)
+            table.Add(new SnapEntry(Skeleton.HSkeletonLength(sizes[i]), sizes[i]));
+        return table;
+    }
+
     public static List<SnapEntry> VHeightSnapTable()
     {
         var table = new List<SnapEntry>(CatalogueData.VSizes.Length);

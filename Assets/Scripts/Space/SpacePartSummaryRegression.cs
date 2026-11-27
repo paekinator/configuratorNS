@@ -85,6 +85,26 @@ public static class SpacePartSummaryRegression
             Check(!second.gameObject.activeInHierarchy && stats.Summary.FrameCount == 1 && stats.Summary.PanelCount == 1,
                 "same-frame delete excludes removed instance and obsolete derived boards");
 
+            // Decor that came with a design (ParentInstanceId = the piece, no
+            // SurfaceId) is removed with it, in the same frame, so the history
+            // record taken by DeleteSelection omits it.
+            SpaceInstance third = Piece("Third", out _, out _);
+            instances.Add(third);
+            const string attachedDecorId = "summary-attached-decor";
+            DecorInstance attachedDecor = DecorScene.Create(new DecorRecord
+            {
+                InstanceId = attachedDecorId, AssetId = "regression.unavailable.summary-decor",
+                ParentInstanceId = third.instanceId, LocalY = .5f
+            });
+            attachedDecor.ResolveAttachment();
+            Check(DecorScene.Capture().Exists(record => record.InstanceId == attachedDecorId),
+                "decor parented to a placed design is part of the Space capture");
+            ((List<SpaceInstance>)interaction.Selected).Add(third);
+            interaction.DeleteSelection();
+            Check(!third.gameObject.activeInHierarchy && !attachedDecor.gameObject.activeInHierarchy &&
+                !DecorScene.Capture().Exists(record => record.InstanceId == attachedDecorId),
+                "removing a design removes the decor that came with it in the same frame");
+
             interaction.RebuildFromStates(new List<SpaceHistory.InstanceState>());
             stats.RefreshNow();
             Check(!first.gameObject.activeInHierarchy && stats.PartCount == 0 && stats.Summary.TotalPrice == 0m,

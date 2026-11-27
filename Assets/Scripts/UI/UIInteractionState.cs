@@ -88,6 +88,9 @@ public static class ActiveInteraction
 {
     public static void Exit()
     {
+        if (DecorController.Instance != null)
+            DecorController.Instance.CancelPlacement();
+
         ModulePickSession picker = FindSceneObject<ModulePickSession>();
         if (ModulePickSession.Armed && picker != null)
             picker.Cancel();
@@ -119,6 +122,52 @@ public static class ActiveInteraction
 
         if (BeamResizeSession.Instance != null && BeamResizeSession.Instance.IsActive)
             BeamResizeSession.Instance.Cancel();
+    }
+
+    /// <summary>
+    /// Whether a cursor-owned placement action is live — the next click in
+    /// the scene will place or pick something. The same sessions
+    /// <see cref="Exit"/> puts down, less the ones that are gestures rather
+    /// than tools: a beam being resized is mid-drag, not armed.
+    ///
+    /// DockCollapse reads this every frame to get the dock out of the way of
+    /// that click, so it stays a read of the sessions' own state and never
+    /// touches them.
+    /// </summary>
+    public static bool IsArmed
+    {
+        get
+        {
+            if (DecorController.Instance != null && DecorController.Instance.IsPlacing)
+                return true;
+
+            if (ModulePickSession.Armed)
+                return true;
+
+            // isActiveAndEnabled: Space mode puts the builder sessions to
+            // sleep with their state intact, and a sleeping tool is not armed.
+            TemplateSession guided = FindSceneObject<TemplateSession>();
+            if (guided != null && guided.isActiveAndEnabled && guided.ActiveTool != GuidedTemplateTool.None)
+                return true;
+
+            FreePartSession freePart = FindSceneObject<FreePartSession>();
+            if (freePart != null && freePart.isActiveAndEnabled && freePart.ActiveKind != FreePartKind.None)
+                return true;
+
+            PanelGhostController panel = FindSceneObject<PanelGhostController>();
+            if (panel != null && panel.isActiveAndEnabled && panel.panelToolEnabled)
+                return true;
+
+            BuildController build = FindSceneObject<BuildController>();
+            if (build != null && build.isActiveAndEnabled && !string.IsNullOrEmpty(build.currentPartId))
+                return true;
+
+            if (StructureClipboard.Active != null && StructureClipboard.Active.IsActive)
+                return true;
+
+            SpaceInteractionController space = FindSceneObject<SpaceInteractionController>();
+            return space != null && space.PlacementArmed;
+        }
     }
 
     static T FindSceneObject<T>() where T : MonoBehaviour

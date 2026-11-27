@@ -90,8 +90,20 @@ public class ProjectPanelUI : MonoBehaviour
 
     public void ClosePanel()
     {
+        if (nameInput != null)
+        {
+            nameInput.DeactivateInputField();
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            GameObject selected = events != null ? events.currentSelectedGameObject : null;
+            if (selected != null && (selected == nameInput.gameObject ||
+                selected.transform.IsChildOf(nameInput.transform)))
+                events.SetSelectedGameObject(null);
+        }
         if (panel != null)
             panel.SetActive(false);
+        // Start again can open another modal in this same callback. Restore
+        // the camera before that modal records the enabled controls.
+        RestoreCameraControls();
     }
 
     /// <summary>
@@ -149,7 +161,7 @@ public class ProjectPanelUI : MonoBehaviour
     /// </summary>
     void SuppressCameraWhileTyping()
     {
-        bool typing = nameInput != null && nameInput.isFocused;
+        bool typing = nameInput != null && nameInput.isActiveAndEnabled && nameInput.isFocused;
 
         if (typing && _suppressedCameraControls.Count == 0)
         {
@@ -169,11 +181,16 @@ public class ProjectPanelUI : MonoBehaviour
         }
         else if (!typing && _suppressedCameraControls.Count > 0)
         {
-            foreach (Behaviour b in _suppressedCameraControls)
-                if (b != null)
-                    b.enabled = true;
-            _suppressedCameraControls.Clear();
+            RestoreCameraControls();
         }
+    }
+
+    void RestoreCameraControls()
+    {
+        foreach (Behaviour b in _suppressedCameraControls)
+            if (b != null)
+                b.enabled = true;
+        _suppressedCameraControls.Clear();
     }
 
     // ------------------------------------------------------------------
@@ -256,9 +273,9 @@ public class ProjectPanelUI : MonoBehaviour
     bool CapturePro(ProjectLibrary.ProjectRecord record)
     {
         ConfigurationModel model = ConfigurationCapture.Capture(buildController);
-        if (model.Beams.Count == 0 && model.Panels.Count == 0)
+        if (model.Beams.Count == 0 && model.Panels.Count == 0 && model.Decor.Count == 0)
         {
-            SelectionStatus.Set("The grid is empty · build something before saving a project.", 4f);
+            SelectionStatus.Set("The grid is empty · add a structure or decor before saving a project.", 4f);
             return false;
         }
 
@@ -272,11 +289,13 @@ public class ProjectPanelUI : MonoBehaviour
 
         bool hasBounds = StructureBounds.TryCompute(buildController, out StructureBounds.Info info);
         Bounds bounds = hasBounds ? info.WorldBounds : default;
+        IncludeDecorBounds(ref hasBounds, ref bounds);
+        record.widthMm = record.depthMm = record.heightMm = 0;
         if (hasBounds)
         {
-            record.widthMm = Mathf.RoundToInt(info.WidthMm);
-            record.depthMm = Mathf.RoundToInt(info.DepthMm);
-            record.heightMm = Mathf.RoundToInt(info.HeightMm);
+            record.widthMm = Mathf.RoundToInt(bounds.size.x * NeospaceUnits.MetersToMm);
+            record.depthMm = Mathf.RoundToInt(bounds.size.z * NeospaceUnits.MetersToMm);
+            record.heightMm = Mathf.RoundToInt(bounds.size.y * NeospaceUnits.MetersToMm);
         }
 
         StoreThumbnail(record, hasBounds, bounds);
@@ -286,9 +305,9 @@ public class ProjectPanelUI : MonoBehaviour
     bool CaptureLite(ProjectLibrary.ProjectRecord record)
     {
         SpaceInteractionController space = Space;
-        if (space == null || space.InstanceCount == 0)
+        if (space == null || space.InstanceCount == 0 && DecorScene.Capture().Count == 0)
         {
-            SelectionStatus.Set("The scene is empty · place a block before saving a project.", 4f);
+            SelectionStatus.Set("The scene is empty · place a design or decor before saving a project.", 4f);
             return false;
         }
 
@@ -311,6 +330,8 @@ public class ProjectPanelUI : MonoBehaviour
         record.price = SpaceModeController.TotalPrice(space);
 
         bool hasBounds = TryComputeSpaceBounds(space, out Bounds bounds);
+        IncludeDecorBounds(ref hasBounds, ref bounds);
+        record.widthMm = record.depthMm = record.heightMm = 0;
         if (hasBounds)
         {
             float toMm = NeospaceUnits.MetersToMm;
@@ -356,6 +377,16 @@ public class ProjectPanelUI : MonoBehaviour
         }
 
         return any;
+    }
+
+    static void IncludeDecorBounds(ref bool any, ref Bounds bounds)
+    {
+        foreach (DecorInstance instance in FindObjectsByType<DecorInstance>(FindObjectsSortMode.None))
+        {
+            if (instance.IsPreview || !instance.TryBounds(out Bounds decorBounds)) continue;
+            if (any) bounds.Encapsulate(decorBounds);
+            else { bounds = decorBounds; any = true; }
+        }
     }
 
     void StoreThumbnail(ProjectLibrary.ProjectRecord record, bool hasBounds, Bounds bounds)

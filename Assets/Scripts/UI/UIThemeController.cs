@@ -242,8 +242,8 @@ public class UIThemeController : MonoBehaviour
     /// </summary>
     void CollectRuntimeChrome()
     {
-        RegisterSurface(FindImg("Btn_Fullscreen"));
-        RegisterMutedIcon(FindImg("Btn_Fullscreen/Icon"));
+        RegisterSurface(FindImg("ControlSettingsPanel/Btn_Fullscreen"));
+        RegisterInkText(FindTmp("ControlSettingsPanel/Btn_Fullscreen/Label"));
         // No Btn_Settings entries. The gear moved to the utility rail, where
         // RailButtonVisual owns both its colours — registering it here would
         // repaint over that on every Apply(). These two paths had been dead

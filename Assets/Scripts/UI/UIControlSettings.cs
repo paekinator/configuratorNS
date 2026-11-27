@@ -3,8 +3,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Drives the control-settings card opened by the gear button: two scheme
-/// options (Walkthrough / CAD) with a legend explaining the active mappings.
+/// Drives the View card opened by the camera button: two camera schemes
+/// (Walkthrough / Precise) with a legend of the active mappings, and the
+/// Controls selector (Simple / Full / Engineering) that sets how much of
+/// the software is shown — see WorkspaceProfile.
 /// </summary>
 public class UIControlSettings : MonoBehaviour
 {
@@ -19,6 +21,19 @@ public class UIControlSettings : MonoBehaviour
     public TMP_Text walkthroughLabel;
     public TMP_Text cadLabel;
     public TMP_Text legendText;
+
+    [Header("Controls selector")]
+    public Image simpleBg;
+    public Image fullBg;
+    public Image engineeringBg;
+    public TMP_Text simpleLabel;
+    public TMP_Text fullLabel;
+    public TMP_Text engineeringLabel;
+    public TMP_Text controlsNote;
+
+    [Header("Display")]
+    public TMP_Text fullscreenLabel;
+    bool _shownFullscreen;
 
     [Header("Colors (legacy: selection colors now come from the theme)")]
     public Color activeBg = new Color(0.15f, 0.13f, 0.12f);
@@ -41,10 +56,15 @@ public class UIControlSettings : MonoBehaviour
         "Scroll · zoom to cursor\n" +
         "Double middle-click / F · zoom extents";
 
+    const string SimpleNote = "Starts on quick tools. Single parts stay one click away on the Parts row.";
+    const string FullNote = "Starts on the Parts row: every single part, plus quick tools.";
+    const string EngineeringNote = "Full controls, the Precise camera, and the design code in the Build Kit for hand-off.";
+
     void OnEnable()
     {
         CameraControlManager.OnSchemeChanged += HandleSchemeChanged;
         UIThemeController.ThemeChanged += Refresh;
+        WorkspaceProfile.Changed += Refresh;
         Refresh();
     }
 
@@ -52,6 +72,27 @@ public class UIControlSettings : MonoBehaviour
     {
         CameraControlManager.OnSchemeChanged -= HandleSchemeChanged;
         UIThemeController.ThemeChanged -= Refresh;
+        WorkspaceProfile.Changed -= Refresh;
+    }
+
+    void Update()
+    {
+        // Fullscreen changes asynchronously; the browser's Escape action can
+        // also change it without clicking this button.
+        if (_shownFullscreen != Screen.fullScreen) RefreshFullscreen();
+    }
+
+    public void ToggleFullscreen()
+    {
+        // Keep the request directly in the click handler for browser user gestures.
+        Screen.fullScreen = !Screen.fullScreen;
+    }
+
+    void RefreshFullscreen()
+    {
+        _shownFullscreen = Screen.fullScreen;
+        if (fullscreenLabel != null)
+            fullscreenLabel.text = _shownFullscreen ? "Exit fullscreen" : "Enter fullscreen";
     }
 
     public void TogglePanel()
@@ -87,10 +128,35 @@ public class UIControlSettings : MonoBehaviour
             manager.SetCad();
     }
 
+    /// <summary>Simple keeps Furnish if that is what the person is doing; otherwise Customise.</summary>
+    public void SelectSimple()
+    {
+        WorkspaceProfile.Set(WorkspaceProfile.Current == WorkspaceProfileKind.Furnish
+            ? WorkspaceProfileKind.Furnish
+            : WorkspaceProfileKind.Customise);
+        Refresh();
+    }
+
+    public void SelectFull()
+    {
+        WorkspaceProfile.Set(WorkspaceProfileKind.Design);
+        Refresh();
+    }
+
+    /// <summary>Engineering also switches the camera to Precise; the legend follows.</summary>
+    public void SelectEngineering()
+    {
+        WorkspaceProfile.Set(WorkspaceProfileKind.Engineering);
+        if (manager != null && manager.Scheme != CameraControlScheme.Cad)
+            manager.SetCad();
+        Refresh();
+    }
+
     void HandleSchemeChanged(CameraControlScheme scheme) => Refresh();
 
     void Refresh()
     {
+        RefreshFullscreen();
         if (manager == null)
             manager = FindFirstObjectByType<CameraControlManager>();
 
@@ -115,6 +181,16 @@ public class UIControlSettings : MonoBehaviour
             legendText.color = UIThemeController.MutedColor;
         }
 
+        string controls = WorkspaceProfile.ControlsLabel(WorkspaceProfile.Current);
+        Paint(simpleBg, simpleLabel, controls == "Simple");
+        Paint(fullBg, fullLabel, controls == "Full");
+        Paint(engineeringBg, engineeringLabel, controls == "Engineering");
+        if (controlsNote != null)
+        {
+            controlsNote.text = controls == "Simple" ? SimpleNote : controls == "Full" ? FullNote : EngineeringNote;
+            controlsNote.color = UIThemeController.MutedColor;
+        }
+
         // The card itself: runtime-injected panels are not registered with the
         // theme lists, so they'd stay a light card in dark mode. Style the
         // panel and its title directly from the theme tokens.
@@ -123,5 +199,11 @@ public class UIControlSettings : MonoBehaviour
         var title = panel != null ? panel.transform.Find("Title") : null;
         if (title != null && title.TryGetComponent(out TMP_Text titleText))
             titleText.color = UIThemeController.InkColor;
+
+        void Paint(Image bg, TMP_Text label, bool on)
+        {
+            if (bg != null) bg.color = on ? selectedBg : idleBg;
+            if (label != null) label.color = on ? Color.white : idleText;
+        }
     }
 }

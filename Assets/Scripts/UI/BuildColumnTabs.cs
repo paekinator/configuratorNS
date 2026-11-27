@@ -47,6 +47,8 @@ public class BuildColumnTabs : MonoBehaviour
     {
         UIInteractionState.OnExperienceChanged += Refresh;
         UIThemeController.ThemeChanged += RefreshCurrent;
+        WorkspaceProfile.Changed += LandOnProfile;
+        ShowEveryRow();
         Refresh(UIInteractionState.CurrentExperience);
     }
 
@@ -54,6 +56,39 @@ public class BuildColumnTabs : MonoBehaviour
     {
         UIInteractionState.OnExperienceChanged -= Refresh;
         UIThemeController.ThemeChanged -= RefreshCurrent;
+        WorkspaceProfile.Changed -= LandOnProfile;
+    }
+
+    /// <summary>
+    /// Both rows are always on offer, whatever the profile: a person building
+    /// with quick tools must reach single parts in one click. An earlier
+    /// version hid the Parts row for the simple profiles, which read as "the
+    /// Parts button no longer exists". A scene or session still carrying a
+    /// hidden row gets it back here.
+    /// </summary>
+    void ShowEveryRow()
+    {
+        foreach (Row row in rows)
+        {
+            if (row.button != null && !row.button.gameObject.activeSelf)
+                row.button.gameObject.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// The profile only decides where the column lands when it changes: the
+    /// simple profiles on Quick tools, Full and Engineering on Parts. On a
+    /// change only, never on enable, so switching dock tabs does not undo the
+    /// row the person chose. See WorkspaceProfile.
+    /// </summary>
+    void LandOnProfile()
+    {
+        ShowEveryRow();
+        if (!Application.isPlaying)
+            return;
+        UIInteractionState.CurrentExperience = WorkspaceProfile.StartsOnParts
+            ? UIInteractionState.Experience.Expert
+            : UIInteractionState.Experience.Guided;
     }
 
     /// <summary>

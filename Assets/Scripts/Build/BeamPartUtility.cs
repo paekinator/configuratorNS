@@ -2,8 +2,15 @@ using System;
 using UnityEngine;
 
 /// <summary>
-/// Centralizes the V/H/T part-id convention and twist peg identity
+/// Centralizes the V/H/T/L part-id convention and twist peg identity
 /// (Peg A attaches to H / Peg B attaches to V).
+///
+/// L* is the Load Bearing Bar (catalogue "Load Bearing Bar H{n}", see
+/// <see cref="Naming"/>). It is "horizontal-like" for placement — it plugs
+/// a peg into a free hole and spans between frames exactly like an H — but
+/// it is deliberately NOT "horizontal": only H roots define panel bays, so a
+/// bar never creates, splits or removes a panel slot, and it may live inside
+/// a bay that already holds a panel.
 /// </summary>
 internal static class BeamPartUtility
 {
@@ -22,9 +29,15 @@ internal static class BeamPartUtility
         return StartsWith(partId, 'T');
     }
 
+    public static bool IsLoadBearingBar(string partId)
+    {
+        return StartsWith(partId, 'L');
+    }
+
+    /// <summary>Parts that place through the H pipeline: H, T (twist) and L (load bearing bar).</summary>
     public static bool IsHorizontalLike(string partId)
     {
-        return IsHorizontal(partId) || IsTwist(partId);
+        return IsHorizontal(partId) || IsTwist(partId) || IsLoadBearingBar(partId);
     }
 
     public static bool IsBeam(string partId)
@@ -37,7 +50,15 @@ internal static class BeamPartUtility
         if (IsVertical(partId)) return BeamKind.V;
         if (IsHorizontal(partId)) return BeamKind.H;
         if (IsTwist(partId)) return BeamKind.TwistH;
+        if (IsLoadBearingBar(partId)) return BeamKind.LoadBearing;
         return BeamKind.Unknown;
+    }
+
+    public static bool IsLoadBearingRoot(Transform root)
+    {
+        if (root == null)
+            return false;
+        return IsLoadBearingBar(root.name);
     }
 
     /// <summary>

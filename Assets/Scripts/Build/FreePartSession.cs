@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum FreePartKind { None, Vertical, Horizontal, Twist }
+public enum FreePartKind { None, Vertical, Horizontal, Twist, LoadBearing }
 
 /// <summary>
 /// Category part tools for the Parts tab: one tool per part TYPE instead of
@@ -11,9 +11,12 @@ public enum FreePartKind { None, Vertical, Horizontal, Twist }
 ///    bridging rule) or a marker on a frame (peg) to stack — then a scale appears
 ///    and EVERY catalogue height is a tick; click when the label shows the
 ///    size you want. Aiming below a peg hangs the frame instead.
-///  - Horizontal / Twist: click a blue ring (free hole on a frame) — then
-///    aim along a direction and every catalogue length is a tick; click to
-///    place. The far end may land on another frame or hang free.
+///  - Horizontal / Twist / LoadBearing: click a blue ring (free hole on a
+///    frame) — then aim along a direction and every catalogue length is a
+///    tick; click to place. The far end may land on another frame or hang
+///    free. A load bearing bar uses the same scale (only its produced sizes
+///    are ticks) but is not a bay edge: it may run through a panelled bay
+///    and never changes the panel slots around it.
 ///
 /// All placements run through the strict Expert pipeline (holes/pegs, faces,
 /// overlap, occupancy, undo), so the freedom is in the interaction, not in
@@ -64,16 +67,7 @@ public class FreePartSession : MonoBehaviour
         if (kind != FreePartKind.None && buildController != null)
             buildController.SetCurrentPart(null);   // category tools replace per-size arming
 
-        StatusMessage = kind switch
-        {
-            FreePartKind.Vertical =>
-                "Step 1 of 2 · Click the ground where the frame goes · or a marker on a frame to stack on it.",
-            FreePartKind.Horizontal =>
-                "Step 1 of 2 · Click a blue ring on a frame · the beam starts there.",
-            FreePartKind.Twist =>
-                "Step 1 of 2 · Click a blue ring on a frame · the twist beam starts there.",
-            _ => string.Empty
-        };
+        SetKindStatusOnly();
     }
 
     void Update()
@@ -120,7 +114,8 @@ public class FreePartSession : MonoBehaviour
                 break;
             case FreePartKind.Horizontal:
             case FreePartKind.Twist:
-                UpdateSpan(ActiveKind == FreePartKind.Twist);
+            case FreePartKind.LoadBearing:
+                UpdateSpan(ActiveKind);
                 break;
         }
     }
@@ -322,12 +317,46 @@ public class FreePartSession : MonoBehaviour
     }
 
     // ------------------------------------------------------------------
-    // Horizontal / Twist: anchor at a hole, then a length scale
+    // Horizontal / Twist / Load bearing bar: anchor at a hole, then a length scale
     // ------------------------------------------------------------------
 
-    void UpdateSpan(bool twist)
+    /// <summary>What the span tool says, snaps to and places for each kind.</summary>
+    readonly struct SpanKind
     {
-        string noun = twist ? "twist beam" : "beam";
+        public readonly string Noun;                 // "beam", "twist beam", "load bearing bar"
+        public readonly string Prefix;               // Unity part id prefix: H / T / L
+        public readonly List<Catalogue.SnapEntry> Table;
+        public readonly System.Func<int, string> Label;
+
+        public SpanKind(string noun, string prefix, List<Catalogue.SnapEntry> table, System.Func<int, string> label)
+        {
+            Noun = noun;
+            Prefix = prefix;
+            Table = table;
+            Label = label;
+        }
+
+        public string PartId(int size) => Prefix + size;
+    }
+
+    static SpanKind SpanKindFor(FreePartKind kind)
+    {
+        switch (kind)
+        {
+            case FreePartKind.Twist:
+                return new SpanKind("twist beam", "T", Catalogue.HSpanSnapTable(), TwistLabel);
+            case FreePartKind.LoadBearing:
+                return new SpanKind("load bearing bar", "L",
+                    Catalogue.LoadBearingBarSpanSnapTable(), TemplateSnapping.LoadBearingBarLabel);
+            default:
+                return new SpanKind("beam", "H", Catalogue.HSpanSnapTable(), TemplateSnapping.HLabel);
+        }
+    }
+
+    void UpdateSpan(FreePartKind kind)
+    {
+        SpanKind span = SpanKindFor(kind);
+        string noun = span.Noun;
 
         if (!_hasAnchor)
         {
@@ -356,7 +385,7 @@ public class FreePartSession : MonoBehaviour
 
         // Length scale along the aimed direction, at the anchor's height.
         Vector3 hover = HoverOnAnchorPlane();
-        TemplateSnapping.Result snap = TemplateSnapping.GroundSpan(_anchor, hover);
+        TemplateSnapping.Result snap = TemplateSnapping.GroundSpan(_anchor, hover, span.Table, span.Label);
 
         if (snap.IsSameSpot)
         {
@@ -367,7 +396,7 @@ public class FreePartSession : MonoBehaviour
         }
 
         // Live ghost of the exact beam the pipeline would commit here.
-        string previewId = (twist ? "T" : "H") + snap.Size;
+        string previewId = span.PartId(snap.Size);
         if (previewId != _spanGhostPartId ||
             (snap.End - _spanGhostEnd).sqrMagnitude > 1e-8f)
         {
@@ -386,7 +415,7 @@ public class FreePartSession : MonoBehaviour
         else
             ghosts.Hide();
 
-        string label = twist ? TwistLabel(snap.Size) : TemplateSnapping.HLabel(snap.Size);
+        string label = snap.Label;
         guide.ShowMeasure(_anchor, snap.End, snap.Axis, label, _spanGhostValid, snap.Stops, snap.ActiveStop);
         StatusMessage = _spanGhostValid
             ? $"Step 2 of 2 · {label} · click to place the {noun}. Esc goes back."
@@ -394,7 +423,7 @@ public class FreePartSession : MonoBehaviour
 
         if (LeftClickGesture.ClickReleased && LeftClickGesture.PressClaim == null)
         {
-            string partId = (twist ? "T" : "H") + snap.Size;
+            string partId = span.PartId(snap.Size);
             bool ok = buildController.TryPlaceConnectorSpan(partId, _anchor, snap.End, out string message);
             if (ok)
             {
@@ -427,6 +456,8 @@ public class FreePartSession : MonoBehaviour
                 "Step 1 of 2 · Click a blue ring on a frame · the beam starts there.",
             FreePartKind.Twist =>
                 "Step 1 of 2 · Click a blue ring on a frame · the twist beam starts there.",
+            FreePartKind.LoadBearing =>
+                "Step 1 of 2 · Click a blue ring on a frame · the load bearing bar starts there. It may run through a panelled bay.",
             _ => string.Empty
         };
     }

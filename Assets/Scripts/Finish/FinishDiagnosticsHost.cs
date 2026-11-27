@@ -498,6 +498,8 @@ public class FinishDiagnosticsHost : MonoBehaviour
     {
         int ghostMask = _build.ghostLayerMask.value;
         List<FrameOverlapResolver.FrameRecord> frames = spaceMode ? FinishGenerator.CollectSpaceFrames() : FrameOverlapResolver.CollectFrames(ghostMask);
+        if (!spaceMode)
+            frames.AddRange(FrameOverlapResolver.CollectLoadBearingBars(ghostMask)); // joint sources, same as the live planner
         List<FinishGenerator.PanelBox> panels = spaceMode ? FinishGenerator.CollectSpacePanels() : FinishGenerator.CollectPanels(ghostMask);
         var seen = new HashSet<Transform>();
         frames.RemoveAll(f => f.Root == null || !f.Root.gameObject.activeInHierarchy || !seen.Add(f.Root));
