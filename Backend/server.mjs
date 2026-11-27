@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { loadLocalEnv, readConfig, backendRoot } from './config.mjs';
 import { Store } from './store.mjs';
 import { DesignAI } from './ai.mjs';
+import { loadRulebook } from './rulebook.mjs';
 import { validateDesign } from './design-schema.mjs';
 import { HttpError, fail, text, plainObject, validateConfiguration, normalizeShareId, imageInput } from './validation.mjs';
 
@@ -60,7 +61,8 @@ export function createService(config, {store=new Store(config.dbPath),fetchImpl,
       }
       const url=new URL(request.url,'http://localhost');
       if (request.method==='GET' && url.pathname==='/health') {
-        json(response,200,{status:'ok',service:'neospace-demo',schemaVersion:1,aiConfigured:!!config.apiKey,model:config.model,budgetUsd:config.maxUsd,...store.usage()}); return;
+        const rulebook=loadRulebook(ai.rulebookPath);
+        json(response,200,{status:'ok',service:'neospace-demo',schemaVersion:1,aiConfigured:!!config.apiKey,model:config.model,budgetUsd:config.maxUsd,rulebookRules:rulebook.rules.length,rulebookSkipped:rulebook.dropped,...store.usage()}); return;
       }
       if (!authorised(request,config.token)) throw new HttpError(401,'unauthorised','The demo access token is missing or invalid.');
       if (request.method==='POST' && url.pathname==='/v1/designs') {

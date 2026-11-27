@@ -37,6 +37,7 @@ export function readConfig(env = process.env) {
   return {
     host, port: number(env, 'PORT', 8787, 1, 65535), token,
     dbPath: env.DATABASE_PATH ? resolve(env.DATABASE_PATH) : resolve(backendRoot, 'data', 'demo.sqlite'),
+    rulebookPath: env.RULEBOOK_PATH ? resolve(env.RULEBOOK_PATH) : resolve(backendRoot, 'rulebook.md'),
     apiKey: env.OPENAI_API_KEY || '', model,
     apiUrl: 'https://api.openai.com/v1/responses',
     maxUsd: number(env, 'DEMO_BUDGET_USD', 25, 0, 25),

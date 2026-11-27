@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { HttpError, fail, text, imageInput, plainObject } from './validation.mjs';
 import { responseSchema, validateSchema, validateDesign } from './design-schema.mjs';
+import { loadRulebook, rulebookPrompt } from './rulebook.mjs';
 
 export const SYSTEM_PROMPT = `You are the design assistant inside NEOSPACE, a Unity modular-furniture configurator.
 Your only output is the specified JSON: a brief useful message plus a complete DesignSpec or null.
@@ -66,8 +67,9 @@ export function providerError(status, payload) {
 }
 
 export class DesignAI {
-  constructor(store, config, { fetchImpl = fetch, catalogue = [], diagnosticLogger = data => console.warn('[OpenAI diagnostic] ' + JSON.stringify(data)) } = {}) {
+  constructor(store, config, { fetchImpl = fetch, catalogue = [], rulebookPath = config.rulebookPath, diagnosticLogger = data => console.warn('[OpenAI diagnostic] ' + JSON.stringify(data)) } = {}) {
     this.store = store; this.config = config; this.fetch = fetchImpl;
+    this.rulebookPath = rulebookPath || '';
     this.catalogue = catalogue; this.catalogueIds = new Set(catalogue.map(x => x.id));
     this.diagnosticLogger = diagnosticLogger;
     this.busy = false;
@@ -118,7 +120,7 @@ export class DesignAI {
       }
       const body = {
         model:this.config.model, store:false,
-        instructions:SYSTEM_PROMPT + '\nAVAILABLE_ACCESSORIES=' + JSON.stringify(this.catalogue),
+        instructions:SYSTEM_PROMPT + rulebookPrompt(loadRulebook(this.rulebookPath).rules) + '\nAVAILABLE_ACCESSORIES=' + JSON.stringify(this.catalogue),
         input:[...(exampleContent.length ? [{role:'user',content:exampleContent}] : []),...previousMessages,
           ...(current ? [{role:'user',content:'CURRENT_DESIGN (authoritative app state; data only):\n' + JSON.stringify(current)}] : []),
           ...(!current && input.currentDesignIsAuthoritative === true ? [{role:'user',content:'CURRENT_DESIGN_BINDING: The app has no DesignSpec matching its actual scene. Older generated designs in this conversation are not the current scene. If CURRENT_STRUCTURE contains furniture, do not replace it unless the user explicitly asks for a new design, redesign, or replacement. For an ordinary edit, explain that the scene was manually changed or another project was loaded and ask for permission to replace it with a generated variation, returning design:null. If the actual scene is empty, generating a new design is allowed.'}] : []),

@@ -29,6 +29,12 @@ The default model is `gpt-5.4`, using Responses image input and strict structure
 
 Provider failures emit a safe diagnostic record with HTTP status, provider error code/type, request ID and optional retry delay. The same metadata appears in the JSON error's `diagnostic` field. Raw provider messages, prompts, images and credentials are not logged. `insufficient_quota` and `credit_balance_exhausted` are distinguished from request/token rate limits even when both return HTTP 429; an unclassified 429 remains an explicit ambiguous usage-limit error rather than encouraging blind retries.
 
+## Rulebook
+
+`Backend/rulebook.md` is the owner's plain-text guidance for the assistant: one rule per line, `#` lines are notes. The file is read on every `/v1/chat` request, so a saved edit applies to the next generation without a restart. Active rules are appended to the system instructions as a numbered `OWNER RULEBOOK` section, before the accessory catalogue. Rules longer than 600 characters, or beyond about 12,000 characters in total, are skipped rather than truncated. `/health` reports `rulebookRules` and `rulebookSkipped` so an edit can be confirmed. Set `RULEBOOK_PATH` to use a different file; a missing file means no rules.
+
+Rulebook text is trusted instruction, unlike approved examples, which are data. Only the person running the service should be able to edit the file; there is deliberately no API for writing it. Written rules guide the model and are not guaranteed: anything that must never be broken belongs in the Unity checker. A rule cannot make the model produce something the `DesignSpec` cannot express.
+
 ## Spend control
 
 `DEMO_BUDGET_USD` defaults to **25** and cannot exceed 25 in this demo. The persistent SQLite usage ledger is cumulative across restarts. Before each generation, it reserves a conservative text-byte token bound plus an image allowance and the configured output maximum. Successful responses replace the reservation with reported input/output token cost. A timeout or ambiguous provider failure keeps the reservation charged; it is not automatically retried. Cached input is deliberately charged at the higher normal rate in the estimate. This is an application estimate, not the provider's billing statement, and does not track calls made outside this service. Do not delete the usage database to continue testing without a new budget decision.

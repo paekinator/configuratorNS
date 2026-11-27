@@ -24,7 +24,8 @@ function spec() { return {
   objects:[{id:'bed',kind:'bed',xMm:0,zMm:0,yawDegrees:0,widthMm:1800,depthMm:2150,heightMm:400,levels:1,bays:2,
     headboardHeightMm:1100,panelColor:'#A1B2C3',frameColor:'#EEEEDD',accentColor:'#ABC4B2',backPanel:false,sidePanels:false}],decor:[]
 }; }
-function config(overrides={}) { return {...readConfig({}),apiKey:'test-only-not-a-real-key',...overrides}; }
+// rulebookPath is blank so the owner's real rulebook never changes these tests.
+function config(overrides={}) { return {...readConfig({}),apiKey:'test-only-not-a-real-key',rulebookPath:'',...overrides}; }
 function output(value, usage={input_tokens:1000,output_tokens:100}) {
   return {ok:true,status:200,json:async()=>({status:'completed',usage,output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(value)}]}]})};
 }
